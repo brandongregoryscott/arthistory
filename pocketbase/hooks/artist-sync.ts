@@ -153,7 +153,7 @@ const run = (options: RunOptions) => {
     const claim = claimed.value;
 
     if (claim == null) {
-        return { status: "idle" };
+        return { mode, status: "idle" };
     }
 
     let page: PageResult;
@@ -281,7 +281,7 @@ const run = (options: RunOptions) => {
         tx.save(state);
     });
 
-    return { artistId: claim.artistId, httpStatus: page.status, status };
+    return { artistId: claim.artistId, httpStatus: page.status, mode, status };
 };
 
 const saveSnapshot = (

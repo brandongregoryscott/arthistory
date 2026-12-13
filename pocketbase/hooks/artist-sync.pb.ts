@@ -27,6 +27,8 @@ cronAdd("artist-sync", "* * * * *", () => {
                 "Artist sync",
                 "status",
                 result.status,
+                "mode",
+                result.mode,
                 "artistId",
                 result.artistId,
                 "httpStatus",
