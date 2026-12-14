@@ -23,6 +23,19 @@ cronAdd("artist-sync", "* * * * *", () => {
         });
 
         if (result.status !== "idle") {
+            // eslint-disable-next-line no-console -- We need these logs to hit stdout/stdderr to be picked up by the logging service
+            console.log(
+                JSON.stringify({
+                    coverage: job.coverage(
+                        $app as unknown as ArtistSync.SyncApp
+                    ),
+                    httpStatus: result.httpStatus,
+                    message: "Artist sync",
+                    mode: result.mode,
+                    status: result.status,
+                })
+            );
+
             $app.logger().info(
                 "Artist sync",
                 "status",
@@ -38,6 +51,15 @@ cronAdd("artist-sync", "* * * * *", () => {
             );
         }
     } catch (_) {
+        // eslint-disable-next-line no-console -- We need these logs to hit stdout/stdderr to be picked up by the logging service
+        console.error(
+            JSON.stringify({
+                message: "Artist sync",
+                mode: "unknown",
+                status: "failed",
+            })
+        );
+
         $app.logger().error(
             "Artist sync failed; persisted reservation retained for recovery"
         );
