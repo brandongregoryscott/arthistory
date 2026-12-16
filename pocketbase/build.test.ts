@@ -107,10 +107,15 @@ describe("compiled PocketBase hooks", () => {
 
         const runInTransaction = vi.fn();
         const error = vi.fn();
+        const settings = { getInt: () => 5 };
 
         runInNewContext(`(${String(scheduled)})()`, {
             __hooks: HOOKS,
-            $app: { logger: () => ({ error }), runInTransaction },
+            $app: {
+                findFirstRecordByData: () => settings,
+                logger: () => ({ error }),
+                runInTransaction,
+            },
             require: loadCommonJS,
         });
         expect(error).not.toHaveBeenCalled();
