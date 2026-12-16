@@ -396,13 +396,60 @@ const monday = (timestamp: number) => {
     return value.getTime();
 };
 
-const scheduled = (app: SyncApp, dependencies: SyncDependencies) => {
-    const first =
-        Math.floor(dependencies.now() / 60000) % 2 === 0 ? collect : tick;
+const scheduled = (
+    app: SyncApp,
+    dependencies: SyncDependencies,
+    firstMode?: RunOptions["mode"]
+) => {
+    const preferredMode =
+        firstMode ??
+        (Math.floor(dependencies.now() / 60000) % 2 === 0
+            ? "snapshots"
+            : "names");
+    const first = preferredMode === "names" ? tick : collect;
     const second = first === collect ? tick : collect;
     const result = first(app, dependencies);
 
     return result.status === "idle" ? second(app, dependencies) : result;
+};
+
+const scheduledBatch = (
+    app: SyncApp,
+    dependencies: SyncDependencies,
+    wait: (milliseconds: number) => void
+) => {
+    const settings = app.findFirstRecordByData(
+        "sync_settings",
+        "key",
+        "global"
+    );
+    const maxArtists = Math.max(1, settings.getInt("maxArtistsPerTick"));
+    const intervalMs = settings.getInt("requestIntervalSeconds") * 1000;
+    const results = [];
+    let preferredMode: RunOptions["mode"] | undefined;
+
+    for (let attempt = 0; attempt < maxArtists; attempt += 1) {
+        const result = scheduled(app, dependencies, preferredMode);
+
+        if (result.status === "idle") {
+            break;
+        }
+
+        results.push(result);
+        preferredMode = result.mode === "names" ? "snapshots" : "names";
+
+        if (
+            result.status === "failed" ||
+            result.status === "stale" ||
+            attempt + 1 === maxArtists
+        ) {
+            break;
+        }
+
+        wait(intervalMs);
+    }
+
+    return results;
 };
 
 const stampOwnerName = (record: DataRecord, now: number) => {
@@ -448,5 +495,5 @@ const timestampOrZero = (value: string) => {
 const date = (timestamp: number) =>
     new Date(timestamp).toISOString().replace("T", " ");
 
-export { collect, coverage, scheduled, stampOwnerName, tick };
+export { collect, coverage, scheduled, scheduledBatch, stampOwnerName, tick };
 export type { Claim, DataRecord, PageResult, SyncApp, SyncDependencies };
