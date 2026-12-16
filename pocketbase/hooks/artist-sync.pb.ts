@@ -5,27 +5,32 @@ cronAdd("artist-sync", "* * * * *", () => {
     const job = require(__hooks + "/artist-sync.js") as typeof ArtistSync;
 
     try {
-        const result = job.scheduled($app as unknown as ArtistSync.SyncApp, {
-            now: () => Date.now(),
-            readPage: (id, timeoutSeconds) =>
-                (
-                    require(
-                        __hooks + "/artist-page-http.js"
-                    ) as typeof ArtistPageHttp
-                ).readArtistName({
-                    execute: (args) =>
-                        toString($os.cmd("curl", ...args).output()),
-                    id,
-                    now: () => Date.now(),
-                    timeoutSeconds,
-                }),
-            token: () => $security.randomString(32),
-        });
+        const results = job.scheduledBatch(
+            $app as unknown as ArtistSync.SyncApp,
+            {
+                now: () => Date.now(),
+                readPage: (id, timeoutSeconds) =>
+                    (
+                        require(
+                            __hooks + "/artist-page-http.js"
+                        ) as typeof ArtistPageHttp
+                    ).readArtistName({
+                        execute: (args) =>
+                            toString($os.cmd("curl", ...args).output()),
+                        id,
+                        now: () => Date.now(),
+                        timeoutSeconds,
+                    }),
+                token: () => $security.randomString(32),
+            },
+            (milliseconds) => sleep(milliseconds)
+        );
 
-        if (result.status !== "idle") {
+        for (const [index, result] of results.entries()) {
             // eslint-disable-next-line no-console -- We need these logs to hit stdout/stdderr to be picked up by the logging service
             console.log(
                 JSON.stringify({
+                    batchAttempt: index + 1,
                     coverage: job.coverage(
                         $app as unknown as ArtistSync.SyncApp
                     ),
