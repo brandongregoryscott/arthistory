@@ -6,6 +6,8 @@ services:
         environment:
             POCKETBASE_SUPERUSER_EMAIL: ${POCKETBASE_SUPERUSER_EMAIL:-}
             POCKETBASE_SUPERUSER_PASSWORD: ${POCKETBASE_SUPERUSER_PASSWORD:-}
+        labels:
+            observability.service: arthistory-pocketbase
         ports:
             # Use an app-specific host port; other PocketBase apps share this host.
             - "127.0.0.1:${DB_PORT:-6769}:8090"
