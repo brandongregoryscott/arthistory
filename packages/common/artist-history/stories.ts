@@ -1,11 +1,7 @@
 import type { HistoryPoint } from "./history.js";
+import { DAY_MS, WEEK_MS } from "../readings/index.js";
 import { formatLongMonth, formatNumber } from "./format.js";
-import {
-    DAY_MS,
-    getLatestWeeklyGain,
-    getWeeklyGains,
-    WEEK_MS,
-} from "./history.js";
+import { getLatestWeeklyGain, getWeeklyGains } from "./history.js";
 import { getMilestones } from "./milestones.js";
 
 type StoryKind = "climb" | "milestone" | "steady" | "surge" | "year";
@@ -42,36 +38,36 @@ const getSurge = (points: HistoryPoint[]): Story | undefined => {
     const earlier = gains
         .filter((week) => latest.time - week.time > RECENT_MS)
         .slice(-26);
-    const [best] = [...recent].sort((a, b) => b.gain - a.gain);
+    const [best] = [...recent].sort((a, b) => b.value - a.value);
 
     if (best === undefined || earlier.length < 8) {
         return undefined;
     }
 
-    const usual = getMedian(earlier.map((week) => week.gain));
+    const usual = getMedian(earlier.map((week) => week.value));
 
     // Must be unusual for them, and big enough to notice at their size.
     if (
         usual <= 0 ||
-        best.gain < 500 ||
-        best.gain < latest.followers * 0.005 ||
-        best.gain < usual * 3
+        best.value < 500 ||
+        best.value < latest.followers * 0.005 ||
+        best.value < usual * 3
     ) {
         return undefined;
     }
 
-    const ratio = best.gain / usual;
+    const ratio = best.value / usual;
     const unusual = Math.min(0.5, Math.log10(ratio) / 3);
-    const relative = Math.min(0.4, (best.gain / latest.followers) * 4);
+    const relative = Math.min(0.4, (best.value / latest.followers) * 4);
     // 1K followers scores nothing, 1M scores in full.
-    const absolute = clamp((Math.log10(best.gain) - 3) / 3) * 0.8;
+    const absolute = clamp((Math.log10(best.value) - 3) / 3) * 0.8;
 
     return {
         detail: `That week in ${formatLongMonth(best.time)} was ${formatRatio(ratio)} times the usual pace.`,
-        headline: `+${formatApproximate(best.gain)} in one week`,
+        headline: `+${formatApproximate(best.value)} in one week`,
         kind: "surge",
         score: 0.8 + unusual + relative + absolute,
-        size: best.gain,
+        size: best.value,
     };
 };
 

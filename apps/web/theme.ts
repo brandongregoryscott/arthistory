@@ -5,6 +5,7 @@ const config = defineConfig({
     theme: {
         tokens: {
             colors: {
+                bar: { value: "#d9cfd2" },
                 ink: { value: DARK },
                 soft: { value: "#6b6266" },
             },

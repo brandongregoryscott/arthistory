@@ -3,15 +3,9 @@ import { bucketSnapshots, ValidationError } from "@repo/common";
 import { isEmpty, uniq } from "lodash";
 import type { PocketBaseClient } from "../storage/pocketbase";
 import { MISSING_METRIC } from "../../../../pocketbase/hooks/constants.js";
-import {
-    isPocketBaseRecordId,
-    isSpotifyArtistId,
-} from "../utilities/validation";
-
-type ArtistIdentityRecord = {
-    id: string;
-    spotifyId: string;
-};
+import { isSpotifyId } from "../utilities/validation";
+import { listArtistIdentities } from "./artist-identity";
+import { MAX_SNAPSHOTS, PAGE_SIZE, READ_TIMEOUT_MS } from "./read-limits";
 
 type SnapshotRecord = {
     artist: string;
@@ -34,12 +28,6 @@ type ArtistSnapshotStoreOptions = {
 };
 
 const MAX_ARTISTS_PER_REQUEST = 50;
-
-const PAGE_SIZE = 500;
-
-const MAX_SNAPSHOTS = 50000;
-
-const READ_TIMEOUT_MS = 10000;
 
 class ArtistSnapshotStore {
     readonly #client: PocketBaseClient;
@@ -77,7 +65,7 @@ class ArtistSnapshotStore {
 
         if (
             requestedIds.length > MAX_ARTISTS_PER_REQUEST ||
-            requestedIds.some((id) => !isSpotifyArtistId(id))
+            requestedIds.some((id) => !isSpotifyId(id))
         ) {
             throw new ValidationError(
                 `Provide at most ${MAX_ARTISTS_PER_REQUEST} valid Spotify artist IDs.`
@@ -90,34 +78,13 @@ class ArtistSnapshotStore {
 
         const signal = AbortSignal.timeout(READ_TIMEOUT_MS);
         const snapshots: ArtistSnapshot[] = [];
-        const artists = await this.#client.run((pb) =>
-            pb
-                .collection("artists")
-                .getList<ArtistIdentityRecord>(1, MAX_ARTISTS_PER_REQUEST, {
-                    fields: "id,spotifyId",
-                    filter: requestedIds
-                        .map((id) => pb.filter("spotifyId = {:id}", { id }))
-                        .join(" || "),
-                    signal,
-                    skipTotal: true,
-                    sort: "spotifyId",
-                })
-        );
-        const seen = new Set<string>();
+        const artists = await listArtistIdentities({
+            client: this.#client,
+            signal,
+            spotifyIds: requestedIds,
+        });
 
-        for (const artist of artists.items) {
-            if (
-                !isPocketBaseRecordId(artist.id) ||
-                !requestedIds.includes(artist.spotifyId) ||
-                seen.has(artist.spotifyId)
-            ) {
-                throw new Error(
-                    "Snapshot lookup returned an invalid artist identity."
-                );
-            }
-
-            seen.add(artist.spotifyId);
-
+        for (const artist of artists) {
             let cursor = "";
 
             while (true) {
@@ -193,4 +160,3 @@ class ArtistSnapshotStore {
 }
 
 export { ArtistSnapshotStore };
-export type { ArtistIdentityRecord };

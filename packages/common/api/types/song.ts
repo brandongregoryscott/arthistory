@@ -9,4 +9,10 @@ type SongSnapshot = {
     listenCount: null | number;
 } & Song;
 
-export type { Song, SongSnapshot };
+/** One weekly reading of a song on an artist's top list. */
+type SongHistoryObservation = {
+    capturedAt: string;
+    timestamp: string;
+} & SongSnapshot;
+
+export type { Song, SongHistoryObservation, SongSnapshot };

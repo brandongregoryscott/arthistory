@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TOKEN } from "../../test/test-utils";
 import { PocketBaseClient } from "../storage/pocketbase";
 import { ArtistSnapshotStore } from "./artist-snapshot-store";
 
@@ -7,8 +8,6 @@ const config = {
     password: "test-password",
     url: "http://pocketbase.invalid",
 };
-
-const TOKEN = `test.${Buffer.from(JSON.stringify({ exp: 4000000000 })).toString("base64url")}.test`;
 
 const artistId = (number: number) => String(number).padStart(22, "0");
 

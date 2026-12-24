@@ -3,8 +3,9 @@ import { Box, Heading, Spinner, Text } from "@chakra-ui/react";
 import {
     getMilestones,
     getStories,
+    getTopSongs,
+    isRecent,
     isValidationError,
-    MAX_STEP_MS,
     toHistoryPoints,
 } from "@repo/common";
 import { createFileRoute } from "@tanstack/react-router";
@@ -13,7 +14,11 @@ import { useTitle } from "react-use";
 import { ArtistDetails } from "@/components/artist-details";
 import { ArtistHero } from "@/components/artist-hero";
 import { GUTTER, PageLayout } from "@/components/page-layout";
-import { useGetArtistSnapshots, useListArtists } from "@/hooks";
+import {
+    useGetArtistSnapshots,
+    useListArtists,
+    useListSongSnapshots,
+} from "@/hooks";
 import { getArtistName } from "@/utils/artist-name";
 import { DEFAULT_PALETTE, getArtistPalette } from "@/utils/artist-palette";
 
@@ -45,6 +50,8 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
         error: snapshotsError,
         isLoading: isHistoryLoading,
     } = useGetArtistSnapshots({ id, resolution: "weekly" });
+    // Not part of the loading or error states, so a songs failure never hides the history.
+    const { data: songSnapshots = [] } = useListSongSnapshots({ id });
     const { milestones, points, stories } = useMemo(() => {
         const points = toHistoryPoints(snapshots ?? []);
 
@@ -148,6 +155,7 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
                 latest={latest}
                 milestones={milestones}
                 palette={palette}
+                topSongs={getTopSongs(songSnapshots)}
             />
         </PageLayout>
     );
@@ -172,9 +180,6 @@ const Message: React.FC<MessageProps> = (props) => {
         </Box>
     );
 };
-
-/** Weekly artists stay well inside this, even after a missed sync. */
-const isRecent = (time: number): boolean => Date.now() - time <= MAX_STEP_MS;
 
 const Route = createFileRoute("/artists/$id")({ component: ArtistRoute });
 

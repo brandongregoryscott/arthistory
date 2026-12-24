@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ArtistSnapshot } from "../api/types/index.js";
 import type { HistoryPoint } from "./history.js";
+import { DAY_MS, WEEK_MS } from "../readings/index.js";
 import {
-    DAY_MS,
     getLatestWeeklyGain,
     getWeeklyGains,
     toHistoryPoints,
-    WEEK_MS,
 } from "./history.js";
 import { getMilestones } from "./milestones.js";
 import { getStories } from "./stories.js";
@@ -72,7 +71,7 @@ describe("artist history", () => {
             ]);
 
             expect(gains).toStrictEqual([
-                { gain: 100, time: START + 14 * DAY_MS },
+                { time: START + 14 * DAY_MS, value: 100 },
             ]);
         });
 

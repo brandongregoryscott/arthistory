@@ -5,6 +5,7 @@ import {
     LIST_ARTIST_SNAPSHOTS_ROUTE,
     GET_ARTIST_SNAPSHOTS_ROUTE,
     LIST_ARTISTS_ROUTE,
+    LIST_SONG_SNAPSHOTS_ROUTE,
     GET_LATEST_META_ROUTE,
 } from "@repo/common";
 import cors from "cors";
@@ -41,6 +42,8 @@ app.post(REQUEST_ARTIST_ROUTE, ArtistsController.requestArtist);
 app.get(SEARCH_ARTISTS_BY_NAME_ROUTE, ArtistsController.searchArtistsByName);
 
 app.get(GET_ARTIST_SNAPSHOTS_ROUTE, ArtistsController.getArtistSnapshots);
+
+app.get(LIST_SONG_SNAPSHOTS_ROUTE, ArtistsController.listSongSnapshots);
 
 app.get(LIST_ARTISTS_ROUTE, ArtistsController.listArtists);
 

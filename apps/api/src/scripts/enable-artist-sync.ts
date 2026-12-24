@@ -1,6 +1,6 @@
 import { chunk, sampleSize } from "lodash";
 import { parseArgs } from "node:util";
-import type { ArtistIdentityRecord } from "../snapshots/artist-snapshot-store";
+import type { ArtistIdentityRecord } from "../snapshots/artist-identity";
 import { loadPocketBaseConfig } from "../config";
 import { PocketBaseClient } from "../storage/pocketbase";
 
