@@ -26,7 +26,7 @@ The Spotify API _used_ to provide follower count and a popularity score for an a
 
 The Express API serves stored artist metadata and weekly snapshots from a PocketBase sidecar.
 
-Not every artist on Spotify is tracked, but new artists can be requested through the web UI.
+Not every artist on Spotify is tracked, but anyone can add one by pasting their Spotify link into the search box, or turn weekly updates back on from an artist's page. Both go through the same endpoint, limited to 30 requests an hour per IP address.
 
 ## Development
 

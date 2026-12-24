@@ -2,7 +2,11 @@ import type { RecordModel } from "pocketbase";
 import type { PocketBaseClient } from "../storage/pocketbase";
 import type { ArtistRecord, IndexLimits } from "./artist-search-index";
 import { PAGE_SIZE } from "../storage/pocketbase";
-import { ArtistSearchIndex, MAX_INDEX_ARTISTS } from "./artist-search-index";
+import {
+    ARTIST_RECORD_FIELDS,
+    ArtistSearchIndex,
+    MAX_INDEX_ARTISTS,
+} from "./artist-search-index";
 
 type CacheOptions = {
     client: PocketBaseClient;
@@ -24,6 +28,8 @@ class ArtistCache {
     #index: ArtistSearchIndex | undefined;
 
     #refreshing: Promise<void> | undefined;
+
+    #savedDuringRefresh: ArtistRecord[] = [];
 
     #timer: ReturnType<typeof setInterval> | undefined;
 
@@ -53,6 +59,16 @@ class ArtistCache {
         });
 
         return this.#refreshing;
+    }
+
+    /** Shows a stored change right away, instead of after the next refresh. */
+    save(record: ArtistRecord) {
+        this.#readyIndex().save(record);
+
+        // The refresh may have read past this artist already.
+        if (this.#refreshing != null) {
+            this.#savedDuringRefresh.push(record);
+        }
     }
 
     search(query: string) {
@@ -99,9 +115,7 @@ class ArtistCache {
                 return pb
                     .collection("artists")
                     .getList<RecordModel>(1, PAGE_SIZE, {
-                        fields: historyOnly
-                            ? "id"
-                            : "id,spotifyId,displayName,aliases,syncEnabled",
+                        fields: historyOnly ? "id" : ARTIST_RECORD_FIELDS,
                         filter: filters.join(" && "),
                         signal,
                         skipTotal: true,
@@ -138,6 +152,7 @@ class ArtistCache {
         const controller = new AbortController();
 
         this.#controller = controller;
+        this.#savedDuringRefresh = [];
 
         const next = new ArtistSearchIndex(this.#limits);
 
@@ -147,6 +162,10 @@ class ArtistCache {
 
         for await (const row of this.#pages(true, controller.signal)) {
             next.markHistory(row.id);
+        }
+
+        for (const record of this.#savedDuringRefresh) {
+            next.save(record);
         }
 
         next.finish();

@@ -1,15 +1,16 @@
 import type { ButtonProps } from "@chakra-ui/react";
 import { Button, Text } from "@chakra-ui/react";
+import { isNotFoundError, isRateLimitError } from "@repo/common";
 import { useRequestArtist } from "@/hooks";
 
 /** `children` is the label before the request is sent. */
 type RequestArtistButtonProps = {
     id: string;
-} & Omit<ButtonProps, "disabled" | "id" | "onClick">;
+} & Omit<ButtonProps, "disabled" | "id" | "loading" | "onClick">;
 
 const RequestArtistButton: React.FC<RequestArtistButtonProps> = (props) => {
     const { children, id, ...buttonProps } = props;
-    const { isError, isPending, isSuccess, mutate } = useRequestArtist();
+    const { error, isPending, isSuccess, mutate } = useRequestArtist();
 
     const handleRequestClick = () => mutate({ id });
 
@@ -17,18 +18,32 @@ const RequestArtistButton: React.FC<RequestArtistButtonProps> = (props) => {
         <>
             <Button
                 {...buttonProps}
-                disabled={isPending || isSuccess}
+                disabled={isSuccess}
+                loading={isPending}
+                loadingText="Adding…"
                 onClick={handleRequestClick}>
-                {isSuccess ? "Request sent" : children}
+                {isSuccess ? "Added" : children}
             </Button>
-            {isError && (
+            {error !== null && (
                 // A span, so this can also sit inside a paragraph.
                 <Text as="span" display="block" mt="3" role="alert">
-                    That didn't go through. Try again in a minute.
+                    {getErrorMessage(error)}
                 </Text>
             )}
         </>
     );
+};
+
+const getErrorMessage = (error: Error) => {
+    if (isNotFoundError(error)) {
+        return "Spotify doesn't have this artist. Check the link and try again.";
+    }
+
+    if (isRateLimitError(error)) {
+        return "That's a lot of requests in one hour. Try again later.";
+    }
+
+    return "That didn't go through. Try again in a minute.";
 };
 
 export { RequestArtistButton };

@@ -5,9 +5,9 @@ import { isEmpty } from "lodash";
 import type { ArtistPalette } from "@/utils/artist-palette";
 import { formatCompact } from "@/utils/format";
 import { GUTTER } from "./page-layout";
-import { RequestArtistButton } from "./request-artist-button";
 import { SectionHeading } from "./section-heading";
 import { TopSongsSection } from "./top-songs-section";
+import { WeeklyUpdatesButton } from "./weekly-updates-button";
 
 type ArtistDetailsProps = {
     first: HistoryPoint;
@@ -85,27 +85,20 @@ const PausedHistory: React.FC<PausedHistoryProps> = (props) => {
             {isSyncEnabled ? (
                 <Text fontSize="19px" maxW="46ch" mt="4">
                     Weekly updates are on for this artist. New numbers will show
-                    up here after the next one.
+                    up here soon.
                 </Text>
             ) : (
                 <>
                     <Text fontSize="19px" maxW="46ch" mt="4">
-                        This artist isn't on weekly updates right now. Send a
-                        request if you'd like to see this history continue.
+                        This artist isn't on weekly updates right now. Turn them
+                        back on to pick this history up again.
                     </Text>
-                    <RequestArtistButton
-                        _disabled={{ opacity: 1 }}
+                    <WeeklyUpdatesButton
                         bg={palette.background}
-                        borderRadius="full"
                         color={palette.foreground}
-                        fontSize="17px"
-                        fontWeight="600"
-                        h="52px"
-                        id={id}
-                        mt="6"
-                        px="7">
-                        Request weekly updates
-                    </RequestArtistButton>
+                        id={id}>
+                        Turn on weekly updates
+                    </WeeklyUpdatesButton>
                 </>
             )}
         </Box>

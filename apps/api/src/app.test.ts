@@ -40,6 +40,8 @@ let app: Express;
 
 let readRateLimiter: rateLimitModule.RateLimitRequestHandler;
 
+let requestRateLimiter: rateLimitModule.RateLimitRequestHandler;
+
 let server: Server | undefined;
 
 let origin: string;
@@ -107,7 +109,8 @@ describe("app", () => {
 
         const { metrics } = application;
 
-        ({ readRateLimiter } = await import("./utilities/rate-limiter.js"));
+        ({ readRateLimiter, requestRateLimiter } =
+            await import("./utilities/rate-limiter.js"));
         ({ registry } = metrics);
 
         const activeServer = app.listen(0, "127.0.0.1");
@@ -149,6 +152,7 @@ describe("app", () => {
 
         for (const ip of [CLIENT, OTHER_CLIENT, "127.0.0.1"]) {
             readRateLimiter.resetKey(ip);
+            requestRateLimiter.resetKey(ip);
         }
     });
 
@@ -360,6 +364,32 @@ describe("app", () => {
             expect(second.status).toBe(200);
             expect(blocked.status).toBe(429);
             expect(independent.status).toBe(200);
+        });
+
+        test("limits artist requests to 30 an hour without blocking reads", async () => {
+            generalQuota.max = 1000;
+
+            const send = async (ip = CLIENT) =>
+                fetch(`${origin}/artists/test/request`, {
+                    headers: headers(ip),
+                    method: "POST",
+                });
+
+            for (let attempt = 0; attempt < 30; attempt += 1) {
+                expect((await send()).status).toBe(200);
+            }
+
+            const blocked = await send();
+            const read = await fetch(`${origin}/meta/latest`, {
+                headers: headers(),
+            });
+
+            expect(blocked.status).toBe(429);
+            expect(await blocked.json()).toMatchObject({
+                error: { name: "ERROR_RATE_LIMIT" },
+            });
+            expect(read.status).toBe(200);
+            expect((await send(OTHER_CLIENT)).status).toBe(200);
         });
 
         test("keeps health checks and CORS preflights outside the quota", async () => {

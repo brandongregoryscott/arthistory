@@ -2,9 +2,16 @@ import type { Request } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createResponse } from "../../test/test-utils";
 import { ArtistsController } from "./artist-controller";
+import { ArtistPageHttpError } from "./artist-page";
 import { ArtistSearchIndex } from "./artist-search-index";
 
-const cache = vi.hoisted(() => ({ list: vi.fn(), search: vi.fn() }));
+const cache = vi.hoisted(() => ({
+    list: vi.fn(),
+    save: vi.fn(),
+    search: vi.fn(),
+}));
+
+const track = vi.hoisted(() => vi.fn());
 
 vi.mock("../config", () => ({
     loadPocketBaseConfig: () => ({
@@ -18,12 +25,19 @@ vi.mock("../artists/artist-cache", () => ({
     ArtistCache: class {
         list = cache.list;
 
+        save = cache.save;
+
         search = cache.search;
     },
 }));
 
+vi.mock("./artist-registry", () => ({
+    ArtistRegistry: class {
+        track = track;
+    },
+}));
+
 vi.mock("../analytics", () => ({
-    artistRequested: vi.fn(),
     searchQueryEntered: vi.fn(),
 }));
 
@@ -104,20 +118,59 @@ describe("local artist metadata controllers", () => {
         });
     });
 
-    it("leaves public artist requests as analytics-only operations", async () => {
+    it("tracks a requested artist and shows the change right away", async () => {
         const response = createResponse();
+        const artist = {
+            aliases: [],
+            displayName: "Duster",
+            id: "111111111111111",
+            spotifyId: SPOTIFY_ID,
+            syncEnabled: true,
+        };
+
+        track.mockResolvedValue(artist);
 
         await ArtistsController.requestArtist(
             { params: { id: SPOTIFY_ID } } as unknown as Request,
             response.value
         );
 
+        expect(cache.save).toHaveBeenCalledExactlyOnceWith(artist);
         expect(response.json).toHaveBeenCalledWith({
-            data: { requested: true },
+            data: expect.objectContaining({
+                hasHistory: true,
+                id: SPOTIFY_ID,
+                name: "Duster",
+                syncEnabled: true,
+            }),
             error: null,
         });
-        expect(cache.search).not.toHaveBeenCalled();
-        expect(cache.list).not.toHaveBeenCalled();
+    });
+
+    it("reports a requested artist that Spotify doesn't have as not found", async () => {
+        track.mockRejectedValue(
+            new ArtistPageHttpError({ retryAfterMs: null, status: 404 })
+        );
+
+        await expect(
+            ArtistsController.requestArtist(
+                { params: { id: SPOTIFY_ID } } as unknown as Request,
+                createResponse().value
+            )
+        ).rejects.toMatchObject({ name: "ERROR_NOT_FOUND" });
+
+        expect(cache.save).not.toHaveBeenCalled();
+    });
+
+    it("rejects an invalid requested ID before contacting Spotify", async () => {
+        await expect(
+            ArtistsController.requestArtist(
+                { params: { id: "bad-id" } } as unknown as Request,
+                createResponse().value
+            )
+        ).rejects.toMatchObject({ name: "ERROR_VALIDATION" });
+
+        expect(track).not.toHaveBeenCalled();
     });
 
     it.each([undefined, ["Duster"], "x".repeat(101)])(

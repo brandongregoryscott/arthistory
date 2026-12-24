@@ -260,4 +260,30 @@ describe("ArtistCache", () => {
 
         expect(remote.fetch).toHaveBeenCalledTimes(requests);
     });
+
+    it("shows saved artists right away and keeps them when a refresh had already started", async () => {
+        const remote = source(1);
+        const cache = new ArtistCache({
+            client: new PocketBaseClient(config),
+        });
+
+        await cache.refresh();
+
+        const refreshing = cache.refresh();
+
+        cache.save({ ...record(1), syncEnabled: true });
+        cache.save({ ...record(2), displayName: "Codeine" });
+
+        expect(cache.search("Codeine")[0]?.name).toBe("Codeine");
+        expect(cache.search("Dustr")[0]?.syncEnabled).toBe(true);
+
+        await refreshing;
+
+        expect(remote.records).toHaveLength(1);
+        expect(cache.search("Codeine")[0]?.name).toBe("Codeine");
+        expect(cache.search("Dustr")[0]).toMatchObject({
+            hasHistory: true,
+            syncEnabled: true,
+        });
+    });
 });

@@ -18,7 +18,7 @@ import { requestLogging } from "./logging";
 import { MetaController } from "./meta/meta-controller";
 import { createMetrics } from "./metrics";
 import { HomeController } from "./stories/home-controller";
-import { readRateLimiter } from "./utilities/rate-limiter";
+import { readRateLimiter, requestRateLimiter } from "./utilities/rate-limiter";
 
 const app = express();
 
@@ -41,7 +41,11 @@ app.get(GET_HOME_ROUTE, HomeController.get);
 
 app.get(GET_LATEST_META_ROUTE, MetaController.latest);
 
-app.post(REQUEST_ARTIST_ROUTE, ArtistsController.requestArtist);
+app.post(
+    REQUEST_ARTIST_ROUTE,
+    requestRateLimiter,
+    ArtistsController.requestArtist
+);
 
 app.get(SEARCH_ARTISTS_BY_NAME_ROUTE, ArtistsController.searchArtistsByName);
 

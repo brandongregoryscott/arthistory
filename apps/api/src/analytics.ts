@@ -4,14 +4,6 @@ import { POSTHOG_KEY } from "./config";
 
 posthog.init(POSTHOG_KEY);
 
-type ArtistRequestedProperties = {
-    id: string;
-};
-
-const artistRequested = (properties: ArtistRequestedProperties): void => {
-    posthog.capture("Artist Requested", properties);
-};
-
 type ArtistSelectedProperties = {
     id: string;
 };
@@ -36,4 +28,4 @@ const searchQueryEntered = (properties: SearchQueryEnteredProperties): void => {
     posthog.capture("Search Query Entered", properties);
 };
 
-export { artistRequested, artistSelected, searchQueryEntered };
+export { artistSelected, searchQueryEntered };
