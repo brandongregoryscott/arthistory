@@ -1,8 +1,9 @@
-import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
+import { ChakraProvider } from "@chakra-ui/react";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { routeTree } from "./routeTree.gen";
+import { system } from "./theme";
 import "./global.css";
 
 const router = createRouter({ routeTree });
@@ -22,7 +23,7 @@ if (root === null) {
 
 createRoot(root).render(
     <StrictMode>
-        <ChakraProvider value={defaultSystem}>
+        <ChakraProvider value={system}>
             <RouterProvider router={router} />
         </ChakraProvider>
     </StrictMode>

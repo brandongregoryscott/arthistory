@@ -1,5 +1,4 @@
 import type {
-    Artist,
     ArtistSnapshot,
     ArtistWithTrackingStatus,
     SnapshotResolution,
@@ -25,7 +24,7 @@ const artistCache = new ArtistCache({
 class ArtistService {
     static async listArtists(
         options: ListArtistsOptions
-    ): Promise<Record<string, Artist>> {
+    ): Promise<Record<string, ArtistWithTrackingStatus>> {
         return artistCache.list(options.ids);
     }
 

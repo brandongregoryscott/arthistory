@@ -14,7 +14,7 @@ import {
 } from "@chakra-ui/react";
 import { alignMonthlyFollowers, DEFAULT_ARTIST_IDS } from "@repo/common";
 import { Footer, Header, SearchSelect } from "@repo/ui";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
     Chart as ChartJS,
     CategoryScale,
@@ -323,10 +323,15 @@ const HomePage: React.FC = () => {
     const getRemovableBadgeProps = useCallback(
         (artist: Artist): RemovableBadgeProps => {
             return {
-                children: artist.name,
+                children: (
+                    <Link params={{ id: artist.id }} to="/artists/$id">
+                        {artist.name}
+                    </Link>
+                ),
                 onRemove: () => {
                     removeArtist(artist.id);
                 },
+                removeLabel: `Remove ${artist.name}`,
             };
         },
         [removeArtist]

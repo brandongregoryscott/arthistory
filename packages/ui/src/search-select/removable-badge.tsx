@@ -1,24 +1,20 @@
 import type { PropsWithChildren } from "react";
 import { Tag } from "@chakra-ui/react";
-import { isString } from "lodash";
 
 type RemovableBadgeProps = {
     onRemove: () => void;
+    removeLabel: string;
 } & PropsWithChildren;
 
 const RemovableBadge: React.FC<RemovableBadgeProps> = (props) => {
-    const { children } = props;
+    const { children, removeLabel } = props;
 
     return (
         <Tag.Root colorPalette="teal" size="lg">
             <Tag.Label>{children}</Tag.Label>
             <Tag.EndElement>
                 <Tag.CloseTrigger
-                    aria-label={
-                        isString(children)
-                            ? `Remove ${children}`
-                            : "Remove artist"
-                    }
+                    aria-label={removeLabel}
                     onClick={props.onRemove}
                 />
             </Tag.EndElement>

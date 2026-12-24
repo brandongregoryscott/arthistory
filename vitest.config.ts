@@ -4,6 +4,7 @@ const config = defineConfig({
     test: {
         projects: [
             { test: { name: "api", root: "./apps/api" } },
+            { test: { name: "common", root: "./packages/common" } },
             {
                 extends: "./apps/web/vite.config.ts",
                 test: { name: "web", root: "./apps/web" },

@@ -1,0 +1,230 @@
+import { DAY_MS } from "@repo/common";
+
+/** A stretch of regular captures. `from` and `to` are its horizontal pixels. */
+type RecordedSpan = {
+    end: number;
+    from: number;
+    start: number;
+    to: number;
+};
+
+/** An unrecorded stretch, folded down to a fixed width. */
+type Seam = {
+    days: number;
+    from: number;
+    to: number;
+};
+
+type HistoryScale = {
+    seams: Seam[];
+    spans: RecordedSpan[];
+    toX: (time: number) => number;
+};
+
+type HistoryScaleOptions = {
+    left: number;
+    right: number;
+    times: number[];
+};
+
+type TimeTick = {
+    label: string;
+    x: number;
+};
+
+type TimeTickOptions = {
+    maxX: number;
+    minDistance: number;
+    scale: HistoryScale;
+    shortYear: boolean;
+};
+
+/** Anything longer than this between captures is treated as "not recorded". */
+const GAP_MS = 45 * DAY_MS;
+
+const LONG_SEAM_DAYS = 200;
+
+const WIDE_CHART = 600;
+
+/** Splits points wherever recording stopped, so gaps are never drawn as measured data. */
+const splitAtGaps = <TPoint extends { time: number }>(
+    points: TPoint[]
+): TPoint[][] => {
+    const parts: TPoint[][] = [];
+    let previous: TPoint | undefined;
+
+    for (const point of points) {
+        const current = parts.at(-1);
+
+        if (
+            current === undefined ||
+            previous === undefined ||
+            point.time - previous.time > GAP_MS
+        ) {
+            parts.push([point]);
+        } else {
+            current.push(point);
+        }
+
+        previous = point;
+    }
+
+    return parts;
+};
+
+/**
+ * Linear time, except that unrecorded stretches fold down to a narrow seam. Otherwise the
+ * four unrecorded years would take up most of the chart. `times` must be sorted.
+ */
+const createHistoryScale = (options: HistoryScaleOptions): HistoryScale => {
+    const { left, right, times } = options;
+    const isWide = right - left > WIDE_CHART;
+    const ranges = splitAtGaps(times.map((time) => ({ time }))).map((part) => ({
+        end: part.at(-1)?.time ?? 0,
+        start: part[0]?.time ?? 0,
+    }));
+    const gaps = ranges.slice(1).map((range, index) => {
+        const days = (range.start - (ranges[index]?.end ?? 0)) / DAY_MS;
+
+        return { days, width: getSeamWidth(days, isWide) };
+    });
+    const minSpan = isWide ? 36 : 14;
+    const recorded = ranges.reduce(
+        (total, range) => total + range.end - range.start,
+        0
+    );
+    const free = Math.max(
+        0,
+        right -
+            left -
+            gaps.reduce((total, gap) => total + gap.width, 0) -
+            minSpan * ranges.length
+    );
+    const spans: RecordedSpan[] = [];
+    const seams: Seam[] = [];
+    let x = left;
+
+    ranges.forEach((range, index) => {
+        const share = recorded === 0 ? 0 : (range.end - range.start) / recorded;
+        const to = x + minSpan + share * free;
+        const gap = gaps[index];
+
+        spans.push({ ...range, from: x, to });
+        x = to;
+
+        if (gap !== undefined) {
+            x = to + gap.width;
+            seams.push({ days: gap.days, from: to, to: x });
+        }
+    });
+
+    const toX = (time: number) => {
+        const span =
+            spans.find((parameter) => {
+                const { end } = parameter;
+
+                return time <= end;
+            }) ?? spans.at(-1);
+
+        if (span === undefined || time <= span.start) {
+            return span?.from ?? left;
+        }
+
+        const progress = (time - span.start) / (span.end - span.start);
+
+        return span.from + Math.min(1, progress) * (span.to - span.from);
+    };
+
+    return { seams, spans, toX };
+};
+
+/** Labels where recording starts or resumes, then each January that fits between them. */
+const getTimeTicks = (options: TimeTickOptions): TimeTick[] => {
+    const { maxX, minDistance, scale, shortYear } = options;
+    const { spans, toX } = scale;
+    const start = spans[0]?.start;
+    const end = spans.at(-1)?.end;
+
+    if (start === undefined || end === undefined) {
+        return [];
+    }
+
+    const isShort = end - start < 120 * DAY_MS;
+    const firstYear = new Date(start).getUTCFullYear();
+    const lastYear = new Date(end).getUTCFullYear();
+    const januaries = Array.from({ length: lastYear - firstYear }, (_, index) =>
+        Date.UTC(firstYear + index + 1, 0, 1)
+    ).filter((time) =>
+        spans.some((span) => time > span.start && time < span.end)
+    );
+    const times = [
+        ...spans.map((span) => span.start),
+        ...(isShort ? [start + (end - start) / 2] : januaries),
+    ];
+    const ticks: TimeTick[] = [];
+
+    for (const time of times) {
+        const x = toX(time);
+
+        if (
+            x <= maxX &&
+            ticks.every((tick) => Math.abs(tick.x - x) >= minDistance)
+        ) {
+            ticks.push({
+                label: new Date(time).toLocaleDateString("en-US", {
+                    month: "short",
+                    timeZone: "UTC",
+                    ...(isShort
+                        ? { day: "numeric" }
+                        : { year: shortYear ? "2-digit" : "numeric" }),
+                }),
+                x,
+            });
+        }
+    }
+
+    return ticks;
+};
+
+/** Round values from zero up to `max`, never closer than one follower apart. */
+const getFollowerTicks = (max: number, count: number): number[] => {
+    const rough = max / count;
+    const magnitude = 10 ** Math.floor(Math.log10(rough));
+    const step = Math.max(
+        1,
+        [1, 2, 2.5, 5, 10]
+            .map((multiple) => multiple * magnitude)
+            .find((candidate) => candidate >= rough) ?? rough
+    );
+
+    return Array.from(
+        { length: Math.floor(max / step) + 1 },
+        (_, index) => index * step
+    );
+};
+
+const formatSeam = (days: number): string => {
+    if (days > 700) {
+        return `${Math.round(days / 365)} years not recorded`;
+    }
+
+    return `${Math.round(days / 30.4)} months not recorded`;
+};
+
+const getSeamWidth = (days: number, isWide: boolean): number => {
+    if (days > LONG_SEAM_DAYS) {
+        return isWide ? 84 : 34;
+    }
+
+    return isWide ? 22 : 10;
+};
+
+export {
+    createHistoryScale,
+    formatSeam,
+    getFollowerTicks,
+    getTimeTicks,
+    LONG_SEAM_DAYS,
+    splitAtGaps,
+};
+export type { HistoryScale };
