@@ -4,7 +4,7 @@ import { isSnapshotResolution, ValidationError } from "@repo/common";
 import { isEmpty, isString, uniq } from "lodash";
 import { artistRequested, searchQueryEntered } from "../analytics";
 import { ok } from "../utilities/responses";
-import { isSpotifyArtistId } from "../utilities/validation";
+import { isSpotifyId } from "../utilities/validation";
 import { normalizeSearchQuery } from "./artist-search-index";
 import { ArtistService } from "./artist-service";
 
@@ -13,11 +13,7 @@ class ArtistsController {
         request: Request,
         response: Response
     ): Promise<Response> {
-        const { id } = request.params;
-
-        if (!isSpotifyArtistId(id)) {
-            throw new ValidationError("Provide a Spotify artist ID.");
-        }
+        const id = parseArtistId(request.params.id);
 
         const resolution = parseResolution(request.query.resolution);
 
@@ -62,6 +58,17 @@ class ArtistsController {
         return ok(response, snapshots);
     }
 
+    static async listSongSnapshots(
+        request: Request,
+        response: Response
+    ): Promise<Response> {
+        const id = parseArtistId(request.params.id);
+
+        const snapshots = await ArtistService.listSongSnapshots({ id });
+
+        return ok(response, snapshots);
+    }
+
     static async requestArtist(
         request: Request,
         response: Response
@@ -92,6 +99,14 @@ class ArtistsController {
     }
 }
 
+const parseArtistId = (value: unknown): string => {
+    if (!isSpotifyId(value)) {
+        throw new ValidationError("Provide a Spotify artist ID.");
+    }
+
+    return value;
+};
+
 const parseArtistIds = (value: unknown) => {
     if (!isString(value) || value.length > 50 * 23) {
         throw new ValidationError("Provide comma-separated artist IDs.");
@@ -99,7 +114,7 @@ const parseArtistIds = (value: unknown) => {
 
     const ids = uniq(value.split(",").filter((id) => id !== ""));
 
-    if (ids.length > 50 || ids.some((id) => !isSpotifyArtistId(id))) {
+    if (ids.length > 50 || ids.some((id) => !isSpotifyId(id))) {
         throw new ValidationError(
             "Provide at most 50 valid Spotify artist IDs."
         );

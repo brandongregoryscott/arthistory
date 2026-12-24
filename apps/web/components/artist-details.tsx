@@ -1,11 +1,13 @@
-import type { HistoryPoint, Milestone } from "@repo/common";
-import { Box, Grid, Heading, Text } from "@chakra-ui/react";
+import type { HistoryPoint, Milestone, TopSongs } from "@repo/common";
+import { Box, Flex, Grid, Text } from "@chakra-ui/react";
 import { formatShortMonth } from "@repo/common";
 import { isEmpty } from "lodash";
 import type { ArtistPalette } from "@/utils/artist-palette";
 import { formatCompact } from "@/utils/format";
 import { GUTTER } from "./page-layout";
 import { RequestArtistButton } from "./request-artist-button";
+import { SectionHeading } from "./section-heading";
+import { TopSongsSection } from "./top-songs-section";
 
 type ArtistDetailsProps = {
     first: HistoryPoint;
@@ -15,6 +17,7 @@ type ArtistDetailsProps = {
     latest: HistoryPoint;
     milestones: Milestone[];
     palette: ArtistPalette;
+    topSongs: TopSongs | undefined;
 };
 
 type PausedHistoryProps = Pick<
@@ -24,10 +27,18 @@ type PausedHistoryProps = Pick<
 
 type MilestonesProps = Pick<ArtistDetailsProps, "first" | "milestones">;
 
-const HEADING_SIZE = { base: "40px", md: "56px" };
-
 const ArtistDetails: React.FC<ArtistDetailsProps> = (props) => {
-    const { first, id, isCurrent, isSyncEnabled, latest, milestones } = props;
+    const {
+        first,
+        id,
+        isCurrent,
+        isSyncEnabled,
+        latest,
+        milestones,
+        palette,
+        topSongs,
+    } = props;
+    const hasMainColumn = !isCurrent || topSongs !== undefined;
 
     return (
         <Grid
@@ -36,17 +47,27 @@ const ArtistDetails: React.FC<ArtistDetailsProps> = (props) => {
             py={{ base: "12", md: "20" }}
             templateColumns={{
                 base: "minmax(0,1fr)",
-                lg: isCurrent
-                    ? "minmax(0,1fr)"
-                    : "minmax(0,1.35fr) minmax(0,1fr)",
+                lg: hasMainColumn
+                    ? "minmax(0,1.35fr) minmax(0,1fr)"
+                    : "minmax(0,1fr)",
             }}>
-            {!isCurrent && (
-                <PausedHistory
-                    id={id}
-                    isSyncEnabled={isSyncEnabled}
-                    latest={latest}
-                    palette={props.palette}
-                />
+            {hasMainColumn && (
+                <Flex direction="column" gap="14">
+                    {!isCurrent && (
+                        <PausedHistory
+                            id={id}
+                            isSyncEnabled={isSyncEnabled}
+                            latest={latest}
+                            palette={palette}
+                        />
+                    )}
+                    {topSongs !== undefined && (
+                        <TopSongsSection
+                            palette={palette}
+                            topSongs={topSongs}
+                        />
+                    )}
+                </Flex>
             )}
             <Milestones first={first} milestones={milestones} />
         </Grid>
@@ -58,13 +79,9 @@ const PausedHistory: React.FC<PausedHistoryProps> = (props) => {
 
     return (
         <Box as="section">
-            <Heading
-                as="h2"
-                fontSize={HEADING_SIZE}
-                fontWeight="900"
-                lineHeight="1">
+            <SectionHeading>
                 This history pauses in {formatShortMonth(latest.time)}
-            </Heading>
+            </SectionHeading>
             {isSyncEnabled ? (
                 <Text fontSize="19px" maxW="46ch" mt="4">
                     Weekly updates are on for this artist. New numbers will show
@@ -100,22 +117,16 @@ const Milestones: React.FC<MilestonesProps> = (props) => {
 
     return (
         <Box as="section">
-            <Heading
-                as="h2"
-                fontSize={HEADING_SIZE}
-                fontWeight="900"
-                lineHeight="1"
-                mb="6">
-                Milestones
-            </Heading>
+            <SectionHeading>Milestones</SectionHeading>
             {isEmpty(milestones) ? (
-                <Text color="soft">
+                <Text color="soft" mt="6">
                     None passed since tracking began in{" "}
                     {formatShortMonth(first.time)}.
                 </Text>
             ) : (
                 <Grid
                     columnGap="10"
+                    mt="6"
                     rowGap="7"
                     // As many 250px columns as fit, up to three.
                     templateColumns="repeat(auto-fill, minmax(min(100%, max(250px, 30%)), 1fr))">

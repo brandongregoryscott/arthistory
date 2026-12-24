@@ -1,11 +1,7 @@
 import type { HistoryPoint } from "./history.js";
+import { DAY_MS, WEEK_MS } from "../readings/index.js";
 import { formatLongMonth, formatNumber } from "./format.js";
-import {
-    DAY_MS,
-    getLatestWeeklyGain,
-    getWeeklyGains,
-    WEEK_MS,
-} from "./history.js";
+import { getLatestWeeklyGain, getWeeklyGains } from "./history.js";
 import { getMilestones } from "./milestones.js";
 
 type StoryKind = "climb" | "milestone" | "steady" | "surge" | "year";

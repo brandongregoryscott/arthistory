@@ -3,7 +3,7 @@ import {
     MAX_ARTIST_PAGE_BYTES,
     parseArtistPage as parsePage,
 } from "../../../../pocketbase/hooks/artist-page-parser.js";
-import { isSpotifyArtistId } from "../utilities/validation";
+import { isSpotifyId } from "../utilities/validation";
 
 type ArtistPage = {
     displayName: string;
@@ -78,7 +78,7 @@ const parseArtistPage = (html: string, id: string): ArtistPage => {
 };
 
 const parseSpotifyArtistId = (input: string): string => {
-    if (isSpotifyArtistId(input)) {
+    if (isSpotifyId(input)) {
         return input;
     }
 
@@ -97,7 +97,7 @@ const parseSpotifyArtistId = (input: string): string => {
         url.host !== "open.spotify.com" ||
         url.username !== "" ||
         url.password !== "" ||
-        !isSpotifyArtistId(id)
+        !isSpotifyId(id)
     ) {
         throw new Error("Provide a Spotify artist ID or HTTPS artist URL.");
     }

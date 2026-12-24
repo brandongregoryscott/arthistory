@@ -1,5 +1,5 @@
 import type { HistoryPoint } from "./history.js";
-import { MAX_STEP_MS } from "./history.js";
+import { MAX_STEP_MS } from "../readings/index.js";
 
 /** `isExact` is false when the number was passed during a stretch nobody recorded. */
 type Milestone = {

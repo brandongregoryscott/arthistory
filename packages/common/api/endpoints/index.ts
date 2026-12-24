@@ -3,6 +3,7 @@ import type { SnapshotResolution } from "../snapshot-resolution.js";
 import type {
     ArtistSnapshot,
     ArtistWithTrackingStatus,
+    SongHistoryObservation,
 } from "../types/index.js";
 
 type GetLatestMetaResult =
@@ -31,6 +32,13 @@ type ListArtistsResult =
     | ApiErrorResponse
     | ApiSuccessResponse<Record<string, ArtistWithTrackingStatus>>;
 
+type ListSongSnapshotsOptions = {
+    id: string;
+};
+
+type ListSongSnapshotsResult =
+    ApiErrorResponse | ApiSuccessResponse<SongHistoryObservation[]>;
+
 type RequestArtistOptions = {
     id: string;
 };
@@ -52,6 +60,8 @@ export type {
     ListArtistSnapshotsResult,
     ListArtistsOptions,
     ListArtistsResult,
+    ListSongSnapshotsOptions,
+    ListSongSnapshotsResult,
     RequestArtistOptions,
     RequestArtistResult,
     SearchArtistByNameResult,

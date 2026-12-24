@@ -3,10 +3,7 @@ import type { FuseSortFunctionArg } from "fuse.js";
 import { ValidationError } from "@repo/common";
 import Fuse from "fuse.js";
 import { isArray, isBoolean, isString, uniq } from "lodash";
-import {
-    isPocketBaseRecordId,
-    isSpotifyArtistId,
-} from "../utilities/validation";
+import { isPocketBaseRecordId, isSpotifyId } from "../utilities/validation";
 
 type ArtistRecord = {
     aliases: null | string[];
@@ -92,7 +89,7 @@ class ArtistSearchIndex {
 
         if (
             !isPocketBaseRecordId(record.id) ||
-            !isSpotifyArtistId(record.spotifyId) ||
+            !isSpotifyId(record.spotifyId) ||
             !isString(record.displayName) ||
             record.displayName.length > 500 ||
             !isBoolean(record.syncEnabled) ||

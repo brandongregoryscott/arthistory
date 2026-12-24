@@ -1,9 +1,12 @@
 import { loadPocketBaseConfig } from "../config";
 import { PocketBaseClient } from "../storage/pocketbase";
 import { ArtistSnapshotStore } from "./artist-snapshot-store";
+import { SongSnapshotStore } from "./song-snapshot-store";
 
-const artistSnapshotStore = new ArtistSnapshotStore({
-    client: new PocketBaseClient(loadPocketBaseConfig()),
-});
+const client = new PocketBaseClient(loadPocketBaseConfig());
 
-export { artistSnapshotStore, ArtistSnapshotStore };
+const artistSnapshotStore = new ArtistSnapshotStore({ client });
+
+const songSnapshotStore = new SongSnapshotStore({ client });
+
+export { artistSnapshotStore, ArtistSnapshotStore, songSnapshotStore };

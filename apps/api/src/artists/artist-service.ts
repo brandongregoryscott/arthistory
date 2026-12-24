@@ -1,10 +1,12 @@
 import type {
     ArtistSnapshot,
     ArtistWithTrackingStatus,
+    ListSongSnapshotsOptions,
     SnapshotResolution,
+    SongHistoryObservation,
 } from "@repo/common";
 import { loadPocketBaseConfig } from "../config";
-import { artistSnapshotStore } from "../snapshots";
+import { artistSnapshotStore, songSnapshotStore } from "../snapshots";
 import { PocketBaseClient } from "../storage/pocketbase";
 import { ArtistCache } from "./artist-cache";
 
@@ -32,6 +34,12 @@ class ArtistService {
         options: ListArtistSnapshotsOptions
     ): Promise<ArtistSnapshot[]> {
         return artistSnapshotStore.list(options);
+    }
+
+    static async listSongSnapshots(
+        options: ListSongSnapshotsOptions
+    ): Promise<SongHistoryObservation[]> {
+        return songSnapshotStore.list(options.id);
     }
 
     static async searchArtists(name: string): Promise<ArtistSearchPage> {
