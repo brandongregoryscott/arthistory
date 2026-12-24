@@ -1,6 +1,6 @@
 import type { ApiErrorResponse, ApiSuccessResponse } from "../responses.js";
+import type { SnapshotResolution } from "../snapshot-resolution.js";
 import type {
-    Artist,
     ArtistSnapshot,
     ArtistWithTrackingStatus,
 } from "../types/index.js";
@@ -10,6 +10,7 @@ type GetLatestMetaResult =
 
 type GetArtistSnapshotsOptions = {
     id: string;
+    resolution?: SnapshotResolution;
 };
 
 type GetArtistSnapshotsResult =
@@ -27,7 +28,8 @@ type ListArtistsOptions = {
 };
 
 type ListArtistsResult =
-    ApiErrorResponse | ApiSuccessResponse<Record<string, Artist>>;
+    | ApiErrorResponse
+    | ApiSuccessResponse<Record<string, ArtistWithTrackingStatus>>;
 
 type RequestArtistOptions = {
     id: string;

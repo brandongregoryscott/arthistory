@@ -172,8 +172,8 @@ class ArtistSearchIndex {
         });
     }
 
-    list(ids: string[]): Record<string, Artist> {
-        const result: Record<string, Artist> = {};
+    list(ids: string[]): Record<string, ArtistWithTrackingStatus> {
+        const result: Record<string, ArtistWithTrackingStatus> = {};
 
         for (const id of ids) {
             const entry = this.#artists.get(id);
