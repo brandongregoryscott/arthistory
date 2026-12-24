@@ -224,6 +224,7 @@ describe("ArtistRegistry", () => {
             expect(writes).toEqual([
                 {
                     body: expect.objectContaining({
+                        prioritized: true,
                         spotifyId: ID,
                         syncEnabled: true,
                     }),
@@ -247,16 +248,22 @@ describe("ArtistRegistry", () => {
 
             expect(writes).toEqual([
                 {
-                    body: { nextAttemptAt: "", syncEnabled: true },
+                    body: {
+                        nextAttemptAt: "",
+                        prioritized: true,
+                        syncEnabled: true,
+                    },
                     method: "PATCH",
                 },
             ]);
         });
 
-        it("leaves an artist who is already syncing alone", async () => {
+        it("only prioritizes an artist who is waiting for their first sync", async () => {
             const { pages, registry, writes } = setup({
                 displayName: "Alex G",
                 id: "111111111111111",
+                nextAttemptAt: "",
+                prioritized: false,
                 spotifyId: ID,
                 syncEnabled: true,
             });
@@ -264,8 +271,34 @@ describe("ArtistRegistry", () => {
             await registry.track(ID);
 
             expect(pages.read).not.toHaveBeenCalled();
-            expect(writes).toEqual([]);
+            expect(writes).toEqual([
+                { body: { prioritized: true }, method: "PATCH" },
+            ]);
         });
+
+        it.each([
+            { nextAttemptAt: "", prioritized: true },
+            {
+                nextAttemptAt: "2026-12-28 00:00:00.000Z",
+                prioritized: false,
+            },
+        ])(
+            "leaves an artist who was already requested or synced alone: %j",
+            async (queue) => {
+                const { pages, registry, writes } = setup({
+                    ...queue,
+                    displayName: "Alex G",
+                    id: "111111111111111",
+                    spotifyId: ID,
+                    syncEnabled: true,
+                });
+
+                await registry.track(ID);
+
+                expect(pages.read).not.toHaveBeenCalled();
+                expect(writes).toEqual([]);
+            }
+        );
 
         it("doesn't turn syncing on when the artist's page can't be read", async () => {
             const { pages, registry, writes } = setup({

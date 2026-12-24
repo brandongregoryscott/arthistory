@@ -369,4 +369,41 @@ describe("weekly song collection", () => {
         expect(songs).toEqual([]);
         expect(songSnapshots).toEqual([]);
     });
+
+    it("asks for the artists visitors requested first", () => {
+        const { app, dependencies } = setup();
+        const find = vi.spyOn(app, "findRecordsByFilter");
+
+        collect(app, dependencies);
+
+        const [collection, , sort] = find.mock.calls[0] ?? [];
+
+        expect(collection).toBe("artists");
+        expect(sort).toBe("-prioritized,nextAttemptAt,id");
+    });
+
+    it("keeps an artist's priority until a sync succeeds", () => {
+        const { advance, app, artist, dependencies } = setup();
+
+        artist.set("prioritized", true);
+        advance("2026-11-18T12:00:00Z", {
+            displayName: null,
+            retryAfterMs: null,
+            status: 500,
+        });
+
+        expect(collect(app, dependencies).status).toBe("failed");
+        expect(artist.getBool("prioritized")).toBe(true);
+
+        advance("2026-11-20T12:00:00Z", {
+            displayName: "Alex G",
+            metrics: { followers: 10, monthlyListeners: 20, popularity: null },
+            retryAfterMs: null,
+            songs: [],
+            status: 200,
+        });
+
+        expect(collect(app, dependencies).status).toBe("collected");
+        expect(artist.getBool("prioritized")).toBe(false);
+    });
 });
