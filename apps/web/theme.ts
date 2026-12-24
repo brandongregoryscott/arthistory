@@ -1,10 +1,11 @@
 import { createSystem, defaultConfig, defineConfig } from "@chakra-ui/react";
+import { DARK } from "@/utils/artist-palette";
 
 const config = defineConfig({
     theme: {
         tokens: {
             colors: {
-                ink: { value: "#161214" },
+                ink: { value: DARK },
                 soft: { value: "#6b6266" },
             },
             fonts: {

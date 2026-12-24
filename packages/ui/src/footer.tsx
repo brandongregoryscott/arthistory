@@ -1,7 +1,8 @@
 import type { SetStateAction } from "react";
-import { Flex, IconButton, Link, Text } from "@chakra-ui/react";
+import { Flex, IconButton, Text } from "@chakra-ui/react";
 import { isUndefined } from "lodash";
 import { Moon, Sun } from "lucide-react";
+import { FooterLinks } from "./footer-links";
 
 type FooterProps = {
     breakpoint: "desktop" | "mobile";
@@ -45,11 +46,7 @@ const Footer: React.FC<FooterProps> = (props) => {
                 </Text>
             )}
             <Flex flexWrap="wrap" fontSize="sm" gap="3">
-                <Link href="https://github.com/brandongregoryscott/arthistory">
-                    GitHub
-                </Link>
-                <Link href="https://ko-fi.com/bscott">Buy me a coffee</Link>
-                <Link href="mailto:contact@brandonscott.me">Contact</Link>
+                <FooterLinks />
             </Flex>
         </Flex>
     );

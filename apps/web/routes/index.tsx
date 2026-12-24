@@ -28,6 +28,7 @@ import { compact, isEmpty } from "lodash";
 import { ChartNoAxesCombined, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bar } from "react-chartjs-2";
+import { useTitle } from "react-use";
 import {
     useBreakpoint,
     useGetLatestMeta,
@@ -37,7 +38,7 @@ import {
     useSearchArtistsByName,
 } from "@/hooks";
 import { hideEmptyFollowerMonths } from "@/utils/follower-chart";
-import { humanizeNumber } from "@/utils/number-utils";
+import { formatCompact } from "@/utils/format";
 
 ChartJS.register(
     CategoryScale,
@@ -51,6 +52,8 @@ ChartJS.register(
 const EMPTY_ARTISTS: Record<string, Artist> = {};
 
 const HomePage: React.FC = () => {
+    useTitle("arthistory");
+
     const breakpoint = useBreakpoint();
     const [darkMode, setDarkMode] = useState<boolean>(getDefaultDarkMode);
     const [hideGaps, setHideGaps] = useState(false);
@@ -216,7 +219,7 @@ const HomePage: React.FC = () => {
                     ticks: {
                         callback: (value: number | string) => {
                             if (typeof value === "number") {
-                                return humanizeNumber(value);
+                                return formatCompact(value);
                             }
 
                             return value;

@@ -4,6 +4,7 @@ type ArtistPalette = {
     foreground: string;
 };
 
+/** Also the `ink` color in the theme. */
 const DARK = "#161214";
 
 const LIGHT = "#ffffff";
@@ -45,5 +46,5 @@ const hash = (value: string): number => {
     return (result ^ (result >>> 16)) >>> 0;
 };
 
-export { ARTIST_PALETTES, DEFAULT_PALETTE, getArtistPalette };
+export { ARTIST_PALETTES, DARK, DEFAULT_PALETTE, getArtistPalette };
 export type { ArtistPalette };

@@ -1,16 +1,11 @@
 import type { ArtistWithTrackingStatus } from "@repo/common";
-import {
-    Box,
-    Button,
-    Combobox,
-    createListCollection,
-    Text,
-} from "@chakra-ui/react";
+import { Box, Combobox, createListCollection, Text } from "@chakra-ui/react";
 import { useNavigate } from "@tanstack/react-router";
 import { isEmpty } from "lodash";
 import { useState } from "react";
 import { useDebounce } from "react-use";
-import { useRequestArtist, useSearchArtistsByName } from "@/hooks";
+import { useSearchArtistsByName } from "@/hooks";
+import { RequestArtistButton } from "./request-artist-button";
 
 type ArtistSearchProps = {
     color: string;
@@ -118,26 +113,22 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
 
 const UntrackedArtist: React.FC<UntrackedArtistProps> = (props) => {
     const { artist } = props;
-    const { isPending, isSuccess, mutate } = useRequestArtist();
-
-    const handleRequestClick = () => mutate({ id: artist.id });
 
     return (
         <Box px="2" py="1.5">
             <Text>{artist.name}</Text>
             <Text color="fg.muted" fontSize="sm">
                 Not tracked yet.{" "}
-                <Button
-                    disabled={isPending || isSuccess}
+                <RequestArtistButton
                     h="auto"
+                    id={artist.id}
                     minW="0"
-                    onClick={handleRequestClick}
                     p="0"
                     size="sm"
                     textDecoration="underline"
                     variant="plain">
-                    {isSuccess ? "Request sent" : "Request"}
-                </Button>
+                    Request
+                </RequestArtistButton>
             </Text>
         </Box>
     );

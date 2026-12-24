@@ -1,4 +1,5 @@
 import type { HistoryPoint } from "./history.js";
+import { formatLongMonth, formatNumber } from "./format.js";
 import {
     DAY_MS,
     getLatestWeeklyGain,
@@ -66,7 +67,7 @@ const getSurge = (points: HistoryPoint[]): Story | undefined => {
     const absolute = clamp((Math.log10(best.gain) - 3) / 3) * 0.8;
 
     return {
-        detail: `That week in ${formatMonth(best.time)} was ${formatRatio(ratio)} times the usual pace.`,
+        detail: `That week in ${formatLongMonth(best.time)} was ${formatRatio(ratio)} times the usual pace.`,
         headline: `+${formatApproximate(best.gain)} in one week`,
         kind: "surge",
         score: 0.8 + unusual + relative + absolute,
@@ -99,7 +100,7 @@ const getRecentMilestone = (points: HistoryPoint[]): Story | undefined => {
 
     return {
         detail: `${formatNumber(latest.followers)} followers at the last count.`,
-        headline: `Passed ${formatRound(followers)} in ${formatMonth(after)}`,
+        headline: `Passed ${formatRound(followers)} in ${formatLongMonth(after)}`,
         kind: "milestone",
         score: isMajor ? 1.45 : 1.1,
         size: followers,
@@ -126,7 +127,7 @@ const getClimb = (points: HistoryPoint[]): Story | undefined => {
 
     return {
         detail: formatRange(first, latest),
-        headline: `${formatNumber(times)}× since ${formatMonth(first.time)}`,
+        headline: `${formatNumber(times)}× since ${formatLongMonth(first.time)}`,
         kind: "climb",
         score: 0.6 + Math.min(1, Math.log10(times) / 2),
         size: times,
@@ -186,11 +187,11 @@ const getSteady = (points: HistoryPoint[]): Story | undefined => {
             : `, ${direction} ${formatApproximate(Math.abs(gain))} in the latest week`;
 
     return {
-        detail: `${formatNumber(latest.followers)} followers in ${formatMonth(latest.time)}${change}.`,
+        detail: `${formatNumber(latest.followers)} followers in ${formatLongMonth(latest.time)}${change}.`,
         headline:
             points.length === 1
-                ? `Counted once, in ${formatMonth(first.time)}`
-                : `Tracked since ${formatMonth(first.time)}`,
+                ? `Counted once, in ${formatLongMonth(first.time)}`
+                : `Tracked since ${formatLongMonth(first.time)}`,
         kind: "steady",
         score: 0,
         size: latest.followers,
@@ -207,9 +208,6 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 const getMedian = (values: number[]) =>
     [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
-
-const formatNumber = (value: number) =>
-    Math.round(value).toLocaleString("en-US");
 
 const formatApproximate = (value: number) => {
     if (value >= MILLION) {
@@ -232,15 +230,8 @@ const formatRatio = (ratio: number) => {
     return ratio >= 10 ? formatNumber(ratio) : ratio.toFixed(1);
 };
 
-const formatMonth = (time: number) =>
-    new Date(time).toLocaleDateString("en-US", {
-        month: "long",
-        timeZone: "UTC",
-        year: "numeric",
-    });
-
 const formatRange = (from: HistoryPoint, to: HistoryPoint) =>
-    `From ${formatNumber(from.followers)} followers in ${formatMonth(from.time)} to ${formatNumber(to.followers)} in ${formatMonth(to.time)}.`;
+    `From ${formatNumber(from.followers)} followers in ${formatLongMonth(from.time)} to ${formatNumber(to.followers)} in ${formatLongMonth(to.time)}.`;
 
 export { getStories };
 export type { Story, StoryKind };

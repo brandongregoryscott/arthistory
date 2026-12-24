@@ -11,9 +11,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useTitle } from "react-use";
 import { ArtistDetails } from "@/components/artist-details";
-import { ArtistHero, getArtistName } from "@/components/artist-hero";
+import { ArtistHero } from "@/components/artist-hero";
 import { GUTTER, PageLayout } from "@/components/page-layout";
 import { useGetArtistSnapshots, useListArtists } from "@/hooks";
+import { getArtistName } from "@/utils/artist-name";
 import { DEFAULT_PALETTE, getArtistPalette } from "@/utils/artist-palette";
 
 type ArtistPageProps = {
@@ -61,9 +62,7 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
     const [story] = stories;
     const name = artist === undefined ? undefined : getArtistName(artist);
 
-    useTitle(name === undefined ? "arthistory" : `${name} · arthistory`, {
-        restoreOnUnmount: true,
-    });
+    useTitle(name === undefined ? "arthistory" : `${name} · arthistory`);
 
     if (isArtistLoading || isHistoryLoading) {
         return (

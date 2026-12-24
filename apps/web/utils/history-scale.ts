@@ -1,3 +1,4 @@
+import type { HistoryPoint, Milestone } from "@repo/common";
 import { DAY_MS } from "@repo/common";
 
 /** A stretch of regular captures. `from` and `to` are its horizontal pixels. */
@@ -25,6 +26,28 @@ type HistoryScaleOptions = {
     left: number;
     right: number;
     times: number[];
+};
+
+type FollowerTickOptions = {
+    count: number;
+    max: number;
+};
+
+/** A milestone and the capture that first showed it. */
+type MilestonePin = {
+    milestone: Milestone;
+    point: HistoryPoint;
+};
+
+type MilestonePinOptions = {
+    milestones: Milestone[];
+    points: HistoryPoint[];
+};
+
+type NearestPointOptions = {
+    points: HistoryPoint[];
+    scale: HistoryScale;
+    x: number;
 };
 
 type TimeTick = {
@@ -70,6 +93,45 @@ const splitAtGaps = <TPoint extends { time: number }>(
     }
 
     return parts;
+};
+
+/** The points on either side of each unrecorded stretch, in the same order as a scale's seams. */
+const getBridges = (parts: HistoryPoint[][]): HistoryPoint[][] =>
+    parts.slice(1).map((part, index) => {
+        const before = parts[index]?.at(-1);
+        const [after] = part;
+
+        return before === undefined || after === undefined
+            ? []
+            : [before, after];
+    });
+
+const getMilestonePins = (options: MilestonePinOptions): MilestonePin[] => {
+    const { milestones, points } = options;
+
+    return milestones.flatMap((milestone) => {
+        const point = points.find((point) => point.time === milestone.after);
+
+        return point === undefined ? [] : [{ milestone, point }];
+    });
+};
+
+/** The point drawn closest to `x`. The earlier one wins a tie. */
+const getNearestPoint = (
+    options: NearestPointOptions
+): HistoryPoint | undefined => {
+    const { points, scale, x } = options;
+
+    const distance = (point: HistoryPoint) =>
+        Math.abs(scale.toX(point.time) - x);
+
+    return points.reduce<HistoryPoint | undefined>(
+        (nearest, point) =>
+            nearest === undefined || distance(point) < distance(nearest)
+                ? point
+                : nearest,
+        undefined
+    );
 };
 
 /**
@@ -119,12 +181,7 @@ const createHistoryScale = (options: HistoryScaleOptions): HistoryScale => {
     });
 
     const toX = (time: number) => {
-        const span =
-            spans.find((parameter) => {
-                const { end } = parameter;
-
-                return time <= end;
-            }) ?? spans.at(-1);
+        const span = spans.find((span) => time <= span.end) ?? spans.at(-1);
 
         if (span === undefined || time <= span.start) {
             return span?.from ?? left;
@@ -187,7 +244,8 @@ const getTimeTicks = (options: TimeTickOptions): TimeTick[] => {
 };
 
 /** Round values from zero up to `max`, never closer than one follower apart. */
-const getFollowerTicks = (max: number, count: number): number[] => {
+const getFollowerTicks = (options: FollowerTickOptions): number[] => {
+    const { count, max } = options;
     const rough = max / count;
     const magnitude = 10 ** Math.floor(Math.log10(rough));
     const step = Math.max(
@@ -222,9 +280,12 @@ const getSeamWidth = (days: number, isWide: boolean): number => {
 export {
     createHistoryScale,
     formatSeam,
+    getBridges,
     getFollowerTicks,
+    getMilestonePins,
+    getNearestPoint,
     getTimeTicks,
     LONG_SEAM_DAYS,
     splitAtGaps,
 };
-export type { HistoryScale };
+export type { HistoryScale, MilestonePin, Seam };

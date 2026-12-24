@@ -1,5 +1,6 @@
 import type { PropsWithChildren, ReactNode } from "react";
 import { Box, Link as ChakraLink, Flex } from "@chakra-ui/react";
+import { FooterLinks } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
 import type { ArtistPalette } from "@/utils/artist-palette";
 import { ArtistSearch } from "./artist-search";
@@ -18,31 +19,33 @@ const PageLayout: React.FC<PageLayoutProps> = (props) => {
 
     return (
         <Flex bg="white" color="ink" direction="column" minH="100dvh">
-            <Box bg={background} color={foreground}>
-                <Flex
-                    align="center"
-                    as="header"
-                    gap={{ base: "4", md: "8" }}
-                    justify="space-between"
-                    px={GUTTER}
-                    py="5">
-                    <ChakraLink
-                        _hover={{ textDecoration: "none" }}
-                        asChild={true}
-                        color={foreground}
-                        fontFamily="heading"
-                        fontSize="30px"
-                        fontWeight="900"
-                        lineHeight="1">
-                        <Link to="/">arthistory</Link>
-                    </ChakraLink>
-                    <Box flex="1" maxW="420px">
-                        <ArtistSearch color={foreground} />
-                    </Box>
-                </Flex>
-                {hero}
-            </Box>
+            <Flex
+                align="center"
+                as="header"
+                bg={background}
+                color={foreground}
+                gap={{ base: "4", md: "8" }}
+                justify="space-between"
+                px={GUTTER}
+                py="5">
+                <ChakraLink
+                    _hover={{ textDecoration: "none" }}
+                    asChild={true}
+                    color={foreground}
+                    fontFamily="heading"
+                    fontSize="30px"
+                    fontWeight="900"
+                    lineHeight="1">
+                    <Link to="/">arthistory</Link>
+                </ChakraLink>
+                <Box flex="1" maxW="420px">
+                    <ArtistSearch color={foreground} />
+                </Box>
+            </Flex>
             <Box as="main" flex="1">
+                <Box bg={background} color={foreground}>
+                    {hero}
+                </Box>
                 {children}
             </Box>
             <Flex
@@ -54,11 +57,7 @@ const PageLayout: React.FC<PageLayoutProps> = (props) => {
                 justify={{ md: "flex-end" }}
                 px={GUTTER}
                 py="8">
-                <a href="https://github.com/brandongregoryscott/arthistory">
-                    GitHub
-                </a>
-                <a href="https://ko-fi.com/bscott">Buy me a coffee</a>
-                <a href="mailto:contact@brandonscott.me">Contact</a>
+                <FooterLinks color="inherit" />
             </Flex>
         </Flex>
     );

@@ -1,28 +1,26 @@
 import type { HistoryPoint, Milestone } from "@repo/common";
-import { Box, Button, Grid, Heading, Text } from "@chakra-ui/react";
+import { Box, Grid, Heading, Text } from "@chakra-ui/react";
+import { formatShortMonth } from "@repo/common";
 import { isEmpty } from "lodash";
 import type { ArtistPalette } from "@/utils/artist-palette";
-import { useRequestArtist } from "@/hooks";
-import { formatCompact, formatMonth } from "@/utils/format";
+import { formatCompact } from "@/utils/format";
 import { GUTTER } from "./page-layout";
+import { RequestArtistButton } from "./request-artist-button";
 
 type ArtistDetailsProps = {
     first: HistoryPoint;
+    id: string;
     isCurrent: boolean;
+    isSyncEnabled: boolean;
     latest: HistoryPoint;
     milestones: Milestone[];
     palette: ArtistPalette;
-} & PausedHistoryActionProps;
+};
 
 type PausedHistoryProps = Pick<
     ArtistDetailsProps,
     "id" | "isSyncEnabled" | "latest" | "palette"
 >;
-
-type PausedHistoryActionProps = {
-    id: string;
-    isSyncEnabled: boolean;
-};
 
 type MilestonesProps = Pick<ArtistDetailsProps, "first" | "milestones">;
 
@@ -57,9 +55,6 @@ const ArtistDetails: React.FC<ArtistDetailsProps> = (props) => {
 
 const PausedHistory: React.FC<PausedHistoryProps> = (props) => {
     const { id, isSyncEnabled, latest, palette } = props;
-    const { isError, isPending, isSuccess, mutate } = useRequestArtist();
-
-    const handleRequestClick = () => mutate({ id });
 
     return (
         <Box as="section">
@@ -68,7 +63,7 @@ const PausedHistory: React.FC<PausedHistoryProps> = (props) => {
                 fontSize={HEADING_SIZE}
                 fontWeight="900"
                 lineHeight="1">
-                This history pauses in {formatMonth(latest.time)}
+                This history pauses in {formatShortMonth(latest.time)}
             </Heading>
             {isSyncEnabled ? (
                 <Text fontSize="19px" maxW="46ch" mt="4">
@@ -81,25 +76,19 @@ const PausedHistory: React.FC<PausedHistoryProps> = (props) => {
                         This artist isn't on weekly updates right now. Send a
                         request if you'd like to see this history continue.
                     </Text>
-                    <Button
+                    <RequestArtistButton
                         _disabled={{ opacity: 1 }}
                         bg={palette.background}
                         borderRadius="full"
                         color={palette.foreground}
-                        disabled={isPending || isSuccess}
                         fontSize="17px"
                         fontWeight="600"
                         h="52px"
+                        id={id}
                         mt="6"
-                        onClick={handleRequestClick}
                         px="7">
-                        {isSuccess ? "Request sent" : "Request weekly updates"}
-                    </Button>
-                    {isError && (
-                        <Text mt="3" role="alert">
-                            That didn't go through. Try again in a minute.
-                        </Text>
-                    )}
+                        Request weekly updates
+                    </RequestArtistButton>
                 </>
             )}
         </Box>
@@ -122,7 +111,7 @@ const Milestones: React.FC<MilestonesProps> = (props) => {
             {isEmpty(milestones) ? (
                 <Text color="soft">
                     None passed since tracking began in{" "}
-                    {formatMonth(first.time)}.
+                    {formatShortMonth(first.time)}.
                 </Text>
             ) : (
                 <Grid
@@ -156,10 +145,10 @@ const Milestones: React.FC<MilestonesProps> = (props) => {
 
 const formatMilestoneDate = (milestone: Milestone): string => {
     const { after, before, isExact } = milestone;
+    const from = formatShortMonth(before);
+    const to = formatShortMonth(after);
 
-    return isExact
-        ? formatMonth(after)
-        : `Between ${formatMonth(before)} and ${formatMonth(after)}`;
+    return isExact || from === to ? to : `Between ${from} and ${to}`;
 };
 
 export { ArtistDetails };

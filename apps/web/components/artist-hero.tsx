@@ -5,9 +5,10 @@ import type {
     Story,
 } from "@repo/common";
 import { Box, Link as ChakraLink, Flex, Heading, Text } from "@chakra-ui/react";
-import { getLatestWeeklyGain } from "@repo/common";
+import { formatNumber, getLatestWeeklyGain } from "@repo/common";
 import type { ArtistPalette } from "@/utils/artist-palette";
-import { formatChange, formatDay, formatNumber } from "@/utils/format";
+import { getArtistName } from "@/utils/artist-name";
+import { formatChange, formatDay } from "@/utils/format";
 import { HistoryChart } from "./history-chart";
 import { GUTTER } from "./page-layout";
 
@@ -21,6 +22,8 @@ type ArtistHeroProps = {
     story: Story;
 };
 
+type FactsOptions = Pick<ArtistHeroProps, "isCurrent" | "latest" | "points">;
+
 type Fact = {
     label: string;
     value: string;
@@ -30,7 +33,7 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
     const { artist, isCurrent, latest, milestones, palette, points, story } =
         props;
     const name = getArtistName(artist);
-    const facts = getFacts(points, latest, isCurrent);
+    const facts = getFacts({ isCurrent, latest, points });
     const spotifyUrl = artist.external_urls.spotify;
 
     return (
@@ -62,8 +65,8 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
                 flexWrap="wrap"
                 mt={{ base: "6", md: "8" }}
                 rowGap="4">
-                {facts.map((parameter) => {
-                    const { label, value } = parameter;
+                {facts.map((fact) => {
+                    const { label, value } = fact;
 
                     return (
                         <Box key={label}>
@@ -93,11 +96,7 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
                     <HistoryChart
                         label={`${name}'s Spotify followers over time. ${story.detail}`}
                         milestones={milestones
-                            .filter((parameter) => {
-                                const { isExact } = parameter;
-
-                                return isExact;
-                            })
+                            .filter((milestone) => milestone.isExact)
                             .slice(-3)}
                         palette={palette}
                         points={points}
@@ -110,15 +109,8 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
     );
 };
 
-/** The API falls back to the ID for artists whose name hasn't been collected. */
-const getArtistName = (artist: ArtistWithTrackingStatus): string =>
-    artist.name === artist.id ? "Unnamed artist" : artist.name;
-
-const getFacts = (
-    points: HistoryPoint[],
-    latest: HistoryPoint,
-    isCurrent: boolean
-): Fact[] => {
+const getFacts = (options: FactsOptions): Fact[] => {
+    const { isCurrent, latest, points } = options;
     const { followers, monthlyListeners, time } = latest;
     const facts = [
         {
@@ -170,4 +162,4 @@ const getNameSize = (name: string) => {
     };
 };
 
-export { ArtistHero, getArtistName };
+export { ArtistHero };
