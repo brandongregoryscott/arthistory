@@ -1,3 +1,5 @@
+const GET_HOME_ROUTE = "/home";
+
 const GET_LATEST_META_ROUTE = "/meta/latest";
 
 const REQUEST_ARTIST_ROUTE = "/artists/:id/request";
@@ -14,6 +16,7 @@ const LIST_SONG_SNAPSHOTS_ROUTE = "/artists/:id/songs/snapshots";
 
 export {
     GET_ARTIST_SNAPSHOTS_ROUTE,
+    GET_HOME_ROUTE,
     GET_LATEST_META_ROUTE,
     LIST_ARTIST_SNAPSHOTS_ROUTE,
     LIST_ARTISTS_ROUTE,

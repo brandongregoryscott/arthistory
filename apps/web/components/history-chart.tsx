@@ -56,6 +56,9 @@ const LINE_WIDTH = 3.5;
 
 const SMALL_WIDTH = 600;
 
+/** In pixels. */
+const CHART_HEIGHT = { base: 290, md: 420 };
+
 const TOOLTIP_WIDTH = 170;
 
 /** Followers over time, with unrecorded stretches folded and drawn as dotted lines. */
@@ -65,7 +68,7 @@ const HistoryChart: React.FC<HistoryChartProps> = (props) => {
     const [ref, { width }] = useMeasure<HTMLDivElement>();
     const [pointerX, setPointerX] = useState<number>();
     const isSmall = width < SMALL_WIDTH;
-    const height = isSmall ? 290 : 420;
+    const height = isSmall ? CHART_HEIGHT.base : CHART_HEIGHT.md;
     const left = isSmall ? 46 : 54;
     const right = width - 14;
     const top = milestones.length > 0 ? 46 : 16;
@@ -346,4 +349,4 @@ const getPinAnchor = (x: number, width: number) => {
     return x < 50 ? "start" : "middle";
 };
 
-export { HistoryChart };
+export { CHART_HEIGHT, HistoryChart };

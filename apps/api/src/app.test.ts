@@ -74,8 +74,11 @@ describe("app", () => {
             await import("./artists/artist-controller.js");
         const { MetaController } = await import("./meta/meta-controller.js");
 
+        const { HomeController } = await import("./stories/home-controller.js");
+
         // Stub dependencies before Express captures the controllers, then exercise
         // the actual HTTP router without contacting PocketBase.
+        vi.spyOn(HomeController, "get").mockImplementation(respond("home"));
         vi.spyOn(MetaController, "latest").mockImplementation(
             respond("latest")
         );
@@ -158,6 +161,7 @@ describe("app", () => {
 
     test("unversioned routes reach their existing controllers", async () => {
         const routes = [
+            ["GET", "/home", "home"],
             ["GET", "/meta/latest", "latest"],
             ["GET", "/artists/search?name=test", "searchArtistsByName"],
             ["GET", "/artists/test/snapshots", "getArtistSnapshots"],

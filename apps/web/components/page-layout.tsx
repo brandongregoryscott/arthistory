@@ -52,11 +52,15 @@ const PageLayout: React.FC<PageLayoutProps> = (props) => {
                 as="footer"
                 bg="ink"
                 color="white"
+                flexWrap="wrap"
                 fontSize="15px"
                 gap="6"
                 justify={{ md: "flex-end" }}
                 px={GUTTER}
                 py="8">
+                <ChakraLink asChild={true} color="inherit">
+                    <Link to="/compare">Compare artists</Link>
+                </ChakraLink>
                 <FooterLinks color="inherit" />
             </Flex>
         </Flex>

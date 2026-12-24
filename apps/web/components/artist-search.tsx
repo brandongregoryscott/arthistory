@@ -9,6 +9,7 @@ import { RequestArtistButton } from "./request-artist-button";
 
 type ArtistSearchProps = {
     color: string;
+    placeholder?: string;
 };
 
 type UntrackedArtistProps = {
@@ -19,7 +20,7 @@ const DEBOUNCE_MS = 200;
 
 /** Opens tracked artists, and offers to request the rest. */
 const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
-    const { color } = props;
+    const { color, placeholder = "Find an artist" } = props;
     const navigate = useNavigate();
     const [value, setValue] = useState("");
     const [name, setName] = useState("");
@@ -78,7 +79,7 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
                     color={color}
                     fontSize="16px"
                     h="44px"
-                    placeholder="Find an artist"
+                    placeholder={placeholder}
                     px="4"
                 />
             </Combobox.Control>

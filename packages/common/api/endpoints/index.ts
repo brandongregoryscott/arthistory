@@ -1,3 +1,4 @@
+import type { Home } from "../../home/index.js";
 import type { ApiErrorResponse, ApiSuccessResponse } from "../responses.js";
 import type { SnapshotResolution } from "../snapshot-resolution.js";
 import type {
@@ -5,6 +6,8 @@ import type {
     ArtistWithTrackingStatus,
     SongHistoryObservation,
 } from "../types/index.js";
+
+type GetHomeResult = ApiErrorResponse | ApiSuccessResponse<Home>;
 
 type GetLatestMetaResult =
     ApiErrorResponse | ApiSuccessResponse<Pick<ArtistSnapshot, "timestamp">>;
@@ -55,6 +58,7 @@ type SearchArtistByNameResult =
 export type {
     GetArtistSnapshotsOptions,
     GetArtistSnapshotsResult,
+    GetHomeResult,
     GetLatestMetaResult,
     ListArtistSnapshotsOptions,
     ListArtistSnapshotsResult,

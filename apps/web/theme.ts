@@ -1,5 +1,5 @@
 import { createSystem, defaultConfig, defineConfig } from "@chakra-ui/react";
-import { DARK } from "@/utils/artist-palette";
+import { DARK, SOFT } from "@/utils/artist-palette";
 
 const config = defineConfig({
     theme: {
@@ -7,7 +7,7 @@ const config = defineConfig({
             colors: {
                 bar: { value: "#d9cfd2" },
                 ink: { value: DARK },
-                soft: { value: "#6b6266" },
+                soft: { value: SOFT },
             },
             fonts: {
                 body: { value: "'Instrument Sans Variable', sans-serif" },

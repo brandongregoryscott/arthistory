@@ -1,5 +1,6 @@
 export * from "./use-breakpoint";
 export * from "./use-get-artist-snapshots";
+export * from "./use-get-home";
 export * from "./use-get-latest-meta";
 export * from "./use-list-artist-snapshots";
 export * from "./use-list-artists";

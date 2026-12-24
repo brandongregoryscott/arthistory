@@ -1,5 +1,5 @@
 import type { ApiError } from "@repo/common";
-import { Box, Heading, Spinner, Text } from "@chakra-ui/react";
+import { Box, Heading, Text } from "@chakra-ui/react";
 import {
     getMilestones,
     getStories,
@@ -13,6 +13,8 @@ import { useMemo } from "react";
 import { useTitle } from "react-use";
 import { ArtistDetails } from "@/components/artist-details";
 import { ArtistHero } from "@/components/artist-hero";
+import { HeroLoading } from "@/components/hero-loading";
+import { NextArtist } from "@/components/next-artist";
 import { GUTTER, PageLayout } from "@/components/page-layout";
 import {
     useGetArtistSnapshots,
@@ -74,16 +76,7 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
     if (isArtistLoading || isHistoryLoading) {
         return (
             <PageLayout
-                hero={
-                    <Box
-                        aria-label="Loading artist"
-                        minH="70vh"
-                        px={GUTTER}
-                        py="20"
-                        role="status">
-                        <Spinner size="xl" />
-                    </Box>
-                }
+                hero={<HeroLoading label="Loading artist" />}
                 palette={palette}
             />
         );
@@ -157,6 +150,7 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
                 palette={palette}
                 topSongs={getTopSongs(songSnapshots)}
             />
+            <NextArtist id={id} />
         </PageLayout>
     );
 };
