@@ -3,14 +3,17 @@ import type {
     GetArtistSnapshotsResult,
 } from "@repo/common";
 import { GET_ARTIST_SNAPSHOTS_ROUTE } from "@repo/common";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { isEmpty } from "lodash";
 import { get } from "@/utils/fetch";
 
-const useGetArtistSnapshots = (options: GetArtistSnapshotsOptions) => {
+const useGetArtistSnapshots = (options: GetArtistSnapshotsOptions) =>
+    useQuery(getArtistSnapshotsQuery(options));
+
+const getArtistSnapshotsQuery = (options: GetArtistSnapshotsOptions) => {
     const { id, resolution = "monthly" } = options;
 
-    return useQuery({
+    return queryOptions({
         enabled: !isEmpty(id),
         queryFn: async () => {
             const { data, error } = (await get(
@@ -27,4 +30,4 @@ const useGetArtistSnapshots = (options: GetArtistSnapshotsOptions) => {
     });
 };
 
-export { useGetArtistSnapshots };
+export { getArtistSnapshotsQuery, useGetArtistSnapshots };

@@ -62,7 +62,7 @@ const MissingArtist: React.FC = () => (
                 asChild={true}
                 color="inherit"
                 textDecoration="underline">
-                <Link to="/compare">compare artists on one chart</Link>
+                <Link to="/compare">compare artists side by side</Link>
             </ChakraLink>
         </Text>
     </Box>

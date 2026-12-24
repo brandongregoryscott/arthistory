@@ -1,3 +1,4 @@
+import type { HTMLChakraProps } from "@chakra-ui/react";
 import type { CurvePoint } from "@repo/common";
 import { chakra } from "@chakra-ui/react";
 import { isEmpty } from "lodash";
@@ -5,7 +6,7 @@ import { isEmpty } from "lodash";
 type CoverArtProps = {
     color: string;
     curve: CurvePoint[];
-    height: string;
+    height: HTMLChakraProps<"svg">["height"];
 };
 
 /** Each ridge is the same curve, squashed to this share of the height. */
@@ -43,11 +44,13 @@ const CoverArt: React.FC<CoverArtProps> = (props) => {
 };
 
 const getRidgePath = (curve: CurvePoint[], scale: number) => {
+    const start = (curve[0]?.x ?? 0) * SIZE;
+    const end = (curve.at(-1)?.x ?? 1) * SIZE;
     const line = curve
         .map((point) => `${point.x * SIZE},${SIZE - point.y * SIZE * scale}`)
         .join("L");
 
-    return `M0,${SIZE}L${line}L${SIZE},${SIZE}Z`;
+    return `M${start},${SIZE}L${line}L${end},${SIZE}Z`;
 };
 
 export { CoverArt };

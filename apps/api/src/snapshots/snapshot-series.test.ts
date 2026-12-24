@@ -1,9 +1,5 @@
 import type { ArtistSnapshot, SnapshotResolution } from "@repo/common";
-import {
-    alignMonthlyFollowers,
-    bucketSnapshots,
-    snapshotBucket,
-} from "@repo/common";
+import { bucketSnapshots, snapshotBucket } from "@repo/common";
 import { describe, expect, it } from "vitest";
 
 type ResolutionCase = { expected: string; value: SnapshotResolution };
@@ -72,39 +68,5 @@ describe("snapshot series", () => {
             { ...rows[1], timestamp: "2026-01-01T00:00:00.000Z" },
             { ...rows[2], timestamp: "2026-01-01T00:00:00.000Z" },
         ]);
-    });
-
-    it("aligns sparse and disjoint histories with null gaps, including months absent from every series", () => {
-        const rows = [
-            snapshot("a", "2026-01-19T00:00:00.000Z", 10),
-            snapshot("a", "2026-04-06T00:00:00.000Z", 0),
-            snapshot("b", "2026-03-02T00:00:00.000Z", 20),
-            snapshot("unselected", "2000-01-01T00:00:00.000Z", 999),
-        ];
-
-        const result = alignMonthlyFollowers(rows, ["a", "b", "no-history"]);
-
-        expect(result.timestamps).toEqual([
-            "2026-01-01T00:00:00.000Z",
-            "2026-02-01T00:00:00.000Z",
-            "2026-03-01T00:00:00.000Z",
-            "2026-04-01T00:00:00.000Z",
-        ]);
-        expect(result.values).toEqual({
-            a: [10, null, null, 0],
-            b: [null, null, 20, null],
-            "no-history": [null, null, null, null],
-        });
-    });
-
-    it("handles empty histories and bounds chart allocations", () => {
-        const empty = alignMonthlyFollowers([], ["a"]);
-        const dates = [
-            snapshot("a", "1900-01-01", 1),
-            snapshot("a", "2026-01-01", 1),
-        ];
-
-        expect(empty).toEqual({ timestamps: [], values: { a: [] } });
-        expect(() => alignMonthlyFollowers(dates, ["a"])).toThrow("100 years");
     });
 });

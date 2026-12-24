@@ -1,8 +1,6 @@
 import type { SnapshotResolution } from "./snapshot-resolution.js";
 import type { ArtistSnapshot } from "./types/index.js";
 
-const MAX_CHART_MONTHS = 100 * 12;
-
 const bucketSnapshots = (
     snapshots: ArtistSnapshot[],
     resolution: SnapshotResolution
@@ -30,44 +28,6 @@ const bucketSnapshots = (
     });
 };
 
-const alignMonthlyFollowers = (snapshots: ArtistSnapshot[], ids: string[]) => {
-    const rows = bucketSnapshots(
-        snapshots.filter((snapshot) => ids.includes(snapshot.id)),
-        "monthly"
-    );
-    const timestamps: string[] = [];
-    const first = rows[0]?.timestamp;
-    const last = rows.at(-1)?.timestamp;
-
-    if (first != null && last != null) {
-        const date = new Date(first);
-
-        while (date.toISOString() <= last) {
-            // Bound chart allocations even if stored dates are corrupt.
-            if (timestamps.length >= MAX_CHART_MONTHS) {
-                throw new Error("Snapshot chart exceeds 100 years.");
-            }
-
-            timestamps.push(date.toISOString());
-            date.setUTCMonth(date.getUTCMonth() + 1);
-        }
-    }
-
-    const followers = new Map(
-        rows.map((row) => [`${row.id}:${row.timestamp}`, row.followers])
-    );
-    const values = Object.fromEntries(
-        ids.map((id) => [
-            id,
-            timestamps.map(
-                (timestamp) => followers.get(`${id}:${timestamp}`) ?? null
-            ),
-        ])
-    );
-
-    return { timestamps, values };
-};
-
 const snapshotBucket = (timestamp: string, resolution: SnapshotResolution) => {
     const date = new Date(timestamp);
 
@@ -88,4 +48,4 @@ const snapshotBucket = (timestamp: string, resolution: SnapshotResolution) => {
     return date.toISOString();
 };
 
-export { alignMonthlyFollowers, bucketSnapshots, snapshotBucket };
+export { bucketSnapshots, snapshotBucket };
