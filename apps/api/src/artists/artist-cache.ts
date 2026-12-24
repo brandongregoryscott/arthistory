@@ -2,7 +2,11 @@ import type { RecordModel } from "pocketbase";
 import type { PocketBaseClient } from "../storage/pocketbase";
 import type { ArtistRecord, IndexLimits } from "./artist-search-index";
 import { PAGE_SIZE } from "../storage/pocketbase";
-import { ArtistSearchIndex, MAX_INDEX_ARTISTS } from "./artist-search-index";
+import {
+    ARTIST_RECORD_FIELDS,
+    ArtistSearchIndex,
+    MAX_INDEX_ARTISTS,
+} from "./artist-search-index";
 
 type CacheOptions = {
     client: PocketBaseClient;
@@ -111,9 +115,7 @@ class ArtistCache {
                 return pb
                     .collection("artists")
                     .getList<RecordModel>(1, PAGE_SIZE, {
-                        fields: historyOnly
-                            ? "id"
-                            : "id,spotifyId,displayName,aliases,syncEnabled",
+                        fields: historyOnly ? "id" : ARTIST_RECORD_FIELDS,
                         filter: filters.join(" && "),
                         signal,
                         skipTotal: true,

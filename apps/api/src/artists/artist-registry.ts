@@ -4,6 +4,7 @@ import type { PocketBaseClient } from "../storage/pocketbase";
 import type { ArtistPage } from "./artist-page";
 import type { ArtistRecord } from "./artist-search-index";
 import { ArtistPageClient, parseSpotifyArtistId } from "./artist-page";
+import { ARTIST_RECORD_FIELDS } from "./artist-search-index";
 
 type RegistryOptions = {
     client: PocketBaseClient;
@@ -16,8 +17,6 @@ type CreateArtistOptions = {
     page: ArtistPage;
     syncEnabled: boolean;
 };
-
-const FIELDS = "id,spotifyId,displayName,aliases,syncEnabled";
 
 class ArtistRegistry {
     readonly #client: PocketBaseClient;
@@ -66,7 +65,7 @@ class ArtistRegistry {
                 artist.id,
                 // Artists without a next attempt are first in line.
                 { nextAttemptAt: "", syncEnabled: true },
-                { fields: FIELDS }
+                { fields: ARTIST_RECORD_FIELDS }
             )
         );
 
@@ -96,7 +95,7 @@ class ArtistRegistry {
                         spotifyId,
                         syncEnabled,
                     },
-                    { fields: FIELDS }
+                    { fields: ARTIST_RECORD_FIELDS }
                 )
             );
         } catch (error) {
@@ -119,7 +118,7 @@ class ArtistRegistry {
     async #find(spotifyId: string) {
         const result = await this.#client.run((pb) =>
             pb.collection("artists").getList<RegisteredArtist>(1, 1, {
-                fields: FIELDS,
+                fields: ARTIST_RECORD_FIELDS,
                 filter: pb.filter("spotifyId = {:spotifyId}", { spotifyId }),
                 skipTotal: true,
             })

@@ -5,6 +5,17 @@ import { ArtistRegistry } from "./artist-registry";
 
 const ID = "6lcwlkAjBPSKnFBZjjZFJs";
 
+const PAGE = {
+    displayName: "Alex G",
+    metrics: {
+        followers: null,
+        monthlyListeners: null,
+        popularity: null,
+    },
+    songs: null,
+    spotifyId: ID,
+};
+
 const CONFIG = {
     email: "owner@example.com",
     password: "test-password",
@@ -45,16 +56,7 @@ describe("ArtistRegistry", () => {
         vi.stubGlobal("fetch", fetch);
 
         const pages = {
-            read: vi.fn(async () => ({
-                displayName: "Alex G",
-                metrics: {
-                    followers: null,
-                    monthlyListeners: null,
-                    popularity: null,
-                },
-                songs: null,
-                spotifyId: ID,
-            })),
+            read: vi.fn(async () => PAGE),
         };
         const registry = new ArtistRegistry({
             client: new PocketBaseClient(CONFIG),
@@ -131,16 +133,7 @@ describe("ArtistRegistry", () => {
         vi.stubGlobal("fetch", fetch);
 
         const pages = {
-            read: vi.fn(async () => ({
-                displayName: "Alex G",
-                metrics: {
-                    followers: null,
-                    monthlyListeners: null,
-                    popularity: null,
-                },
-                songs: null,
-                spotifyId: ID,
-            })),
+            read: vi.fn(async () => PAGE),
         };
 
         const result = await new ArtistRegistry({
@@ -178,17 +171,6 @@ describe("ArtistRegistry", () => {
     });
 
     describe("track", () => {
-        const PAGE = {
-            displayName: "Alex G",
-            metrics: {
-                followers: null,
-                monthlyListeners: null,
-                popularity: null,
-            },
-            songs: null,
-            spotifyId: ID,
-        };
-
         const setup = (existing?: Record<string, unknown>) => {
             const writes: Array<{ body: unknown; method: string }> = [];
 

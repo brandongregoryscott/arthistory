@@ -13,6 +13,9 @@ type ArtistRecord = {
     syncEnabled: boolean;
 };
 
+/** The fields to request from PocketBase for an `ArtistRecord`. */
+const ARTIST_RECORD_FIELDS = "id,spotifyId,displayName,aliases,syncEnabled";
+
 type IndexLimits = {
     maxArtists?: number;
     maxNames?: number;
@@ -302,5 +305,11 @@ const matchRank = (entry: FuseSortFunctionArg, query: string) => {
     return rank;
 };
 
-export { ArtistSearchIndex, MAX_INDEX_ARTISTS, normalizeSearchQuery, toArtist };
+export {
+    ARTIST_RECORD_FIELDS,
+    ArtistSearchIndex,
+    MAX_INDEX_ARTISTS,
+    normalizeSearchQuery,
+    toArtist,
+};
 export type { ArtistRecord, IndexLimits };
