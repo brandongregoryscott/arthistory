@@ -1,6 +1,10 @@
 import type { ArtistSnapshot } from "../api/types/index.js";
 import type { Reading } from "../readings/index.js";
-import { getLatestWeeklyChange, getWeeklyChanges } from "../readings/index.js";
+import {
+    getLatestWeeklyChange,
+    getWeeklyChanges,
+    WEEKLY_START,
+} from "../readings/index.js";
 
 /** One usable follower reading. `time` is when it was captured, in epoch milliseconds. */
 type HistoryPoint = {
@@ -35,6 +39,9 @@ const toHistoryPoints = (snapshots: ArtistSnapshot[]): HistoryPoint[] =>
         })
         .sort((a, b) => a.time - b.time);
 
+const getWeeklyPoints = (points: HistoryPoint[]): HistoryPoint[] =>
+    points.filter((point) => point.time >= WEEKLY_START);
+
 /** Followers gained per week. */
 const getWeeklyGains = (points: HistoryPoint[]): Reading[] =>
     getWeeklyChanges(toFollowerReadings(points));
@@ -46,5 +53,10 @@ const getLatestWeeklyGain = (points: HistoryPoint[]): number | undefined =>
 const toFollowerReadings = (points: HistoryPoint[]): Reading[] =>
     points.map((point) => ({ time: point.time, value: point.followers }));
 
-export { getLatestWeeklyGain, getWeeklyGains, toHistoryPoints };
+export {
+    getLatestWeeklyGain,
+    getWeeklyGains,
+    getWeeklyPoints,
+    toHistoryPoints,
+};
 export type { HistoryPoint };

@@ -8,6 +8,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const WEEK_MS = 7 * DAY_MS;
 
+/** Weekly collection began here. Earlier readings are too sparse to draw or compare. */
+const WEEKLY_START = Date.UTC(2024, 3, 1);
+
 /** Captures further apart than this can't support a claim about "a week" or an exact month. */
 const MAX_STEP_MS = 21 * DAY_MS;
 
@@ -71,5 +74,6 @@ export {
     isRecent,
     MAX_STEP_MS,
     WEEK_MS,
+    WEEKLY_START,
 };
 export type { Reading };

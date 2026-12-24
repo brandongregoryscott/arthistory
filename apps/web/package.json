@@ -22,11 +22,9 @@
         "@repo/ui": "*",
         "@tanstack/react-query": "5.104.5",
         "@tanstack/react-router": "1.170.46",
-        "chart.js": "4.4.3",
         "lodash": "4.17.21",
         "lucide-react": "1.61.0",
         "react": "18.3.1",
-        "react-chartjs-2": "5.3.1",
         "react-dom": "18.3.1",
         "react-use": "17.6.1"
     },

@@ -1,6 +1,11 @@
 import type { HistoryPoint } from "./history.js";
 import { DAY_MS, WEEK_MS } from "../readings/index.js";
-import { formatLongMonth, formatNumber } from "./format.js";
+import {
+    formatApproximate,
+    formatLongMonth,
+    formatNumber,
+    formatRatio,
+} from "./format.js";
 import { getLatestWeeklyGain, getWeeklyGains } from "./history.js";
 import { getMilestones } from "./milestones.js";
 
@@ -205,26 +210,8 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const getMedian = (values: number[]) =>
     [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 
-const formatApproximate = (value: number) => {
-    if (value >= MILLION) {
-        return `${(value / MILLION).toFixed(1)} million`;
-    }
-
-    return formatNumber(
-        value >= 10_000 ? Math.round(value / 1000) * 1000 : value
-    );
-};
-
 const formatRound = (value: number) =>
     value >= MILLION ? `${value / MILLION} million` : formatNumber(value);
-
-const formatRatio = (ratio: number) => {
-    if (ratio > 100) {
-        return "more than 100";
-    }
-
-    return ratio >= 10 ? formatNumber(ratio) : ratio.toFixed(1);
-};
 
 const formatRange = (from: HistoryPoint, to: HistoryPoint) =>
     `From ${formatNumber(from.followers)} followers in ${formatLongMonth(from.time)} to ${formatNumber(to.followers)} in ${formatLongMonth(to.time)}.`;

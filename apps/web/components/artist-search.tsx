@@ -9,6 +9,11 @@ import { RequestArtistButton } from "./request-artist-button";
 
 type ArtistSearchProps = {
     color: string;
+    /** Shown in the results, but can't be picked. */
+    disabledIds?: string[];
+    label?: string;
+    /** Opens the artist's page unless this is set. */
+    onSelect?: (id: string) => void;
     placeholder?: string;
 };
 
@@ -18,9 +23,17 @@ type UntrackedArtistProps = {
 
 const DEBOUNCE_MS = 200;
 
-/** Opens tracked artists, and offers to request the rest. */
+const DEFAULT_LABEL = "Find an artist";
+
+/** Finds tracked artists, and offers to request the rest. */
 const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
-    const { color, placeholder = "Find an artist" } = props;
+    const {
+        color,
+        disabledIds = [],
+        label = DEFAULT_LABEL,
+        onSelect,
+        placeholder = label,
+    } = props;
     const navigate = useNavigate();
     const [value, setValue] = useState("");
     const [name, setName] = useState("");
@@ -34,7 +47,8 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
     const query = value.trim();
     const isSettled = query === name && !isFetching;
     const collection = createListCollection({
-        isItemDisabled: (artist) => !artist.isTracked,
+        isItemDisabled: (artist) =>
+            !artist.isTracked || disabledIds.includes(artist.id),
         items: isEmpty(query) ? [] : artists,
         itemToString: (artist) => artist.name,
         itemToValue: (artist) => artist.id,
@@ -53,6 +67,12 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
             return;
         }
 
+        if (onSelect !== undefined) {
+            onSelect(itemValue);
+
+            return;
+        }
+
         void navigate({ params: { id: itemValue }, to: "/artists/$id" });
     };
 
@@ -64,7 +84,7 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
             onSelect={handleSelect}
             selectionBehavior="clear"
             value={[]}>
-            <Combobox.Label srOnly={true}>Find an artist</Combobox.Label>
+            <Combobox.Label srOnly={true}>{label}</Combobox.Label>
             <Combobox.Control>
                 <Combobox.Input
                     _focusVisible={{
@@ -85,7 +105,11 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
             </Combobox.Control>
             {!isEmpty(query) && (
                 <Combobox.Positioner>
-                    <Combobox.Content maxH="80" zIndex="dropdown">
+                    <Combobox.Content
+                        // The page sets its own text color, which can be white.
+                        color="ink"
+                        maxH="80"
+                        zIndex="dropdown">
                         {collection.items.map((artist) =>
                             artist.isTracked ? (
                                 <Combobox.Item item={artist} key={artist.id}>
