@@ -3,6 +3,7 @@
     "private": true,
     "scripts": {
         "add-artist": "node dist/scripts/add-artist.js",
+        "enable-artist-sync": "node dist/scripts/enable-artist-sync.js",
         "inspect-artist": "node dist/scripts/inspect-artist.js",
         "start": "node dist/server.js"
     }

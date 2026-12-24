@@ -1,12 +1,8 @@
 import { chunk, sampleSize } from "lodash";
 import { parseArgs } from "node:util";
+import type { ArtistIdentityRecord } from "../snapshots/artist-snapshot-store";
 import { loadPocketBaseConfig } from "../config";
 import { PocketBaseClient } from "../storage/pocketbase";
-
-type Candidate = {
-    id: string;
-    spotifyId: string;
-};
 
 const MAX_COUNT = 10000;
 
@@ -18,7 +14,7 @@ const BATCH_SIZE = 100;
 
 // Skip unnamed artists whose name lookup already failed once, since a failed
 // page read puts the whole sync job into a cooldown.
-const ELIGIBLE =
+const ELIGIBLE_FILTER =
     "syncEnabled = false && (displayName != '' || metadataNextAttemptAt = '')";
 
 const FIELDS = "id,spotifyId";
@@ -27,33 +23,35 @@ const sample = async (client: PocketBaseClient, count: number) => {
     const { totalItems } = await client.run((pb) =>
         pb
             .collection("artists")
-            .getList(1, 1, { fields: FIELDS, filter: ELIGIBLE })
+            .getList(1, 1, { fields: FIELDS, filter: ELIGIBLE_FILTER })
     );
 
     // Random pages overlap too much when taking most of the eligible artists.
     if (totalItems <= count * 2) {
         const all = await client.run((pb) =>
-            pb.collection("artists").getFullList<Candidate>({
+            pb.collection("artists").getFullList<ArtistIdentityRecord>({
                 batch: PAGE_SIZE,
                 fields: FIELDS,
-                filter: ELIGIBLE,
+                filter: ELIGIBLE_FILTER,
             })
         );
 
         return { artists: sampleSize(all, count), totalItems };
     }
 
-    const sampled = new Map<string, Candidate>();
+    const sampled = new Map<string, ArtistIdentityRecord>();
 
     while (sampled.size < count) {
         // Always page 1: the order is reshuffled on every request.
         const { items } = await client.run((pb) =>
-            pb.collection("artists").getList<Candidate>(1, PAGE_SIZE, {
-                fields: FIELDS,
-                filter: ELIGIBLE,
-                skipTotal: true,
-                sort: "@random",
-            })
+            pb
+                .collection("artists")
+                .getList<ArtistIdentityRecord>(1, PAGE_SIZE, {
+                    fields: FIELDS,
+                    filter: ELIGIBLE_FILTER,
+                    skipTotal: true,
+                    sort: "@random",
+                })
         );
 
         for (const artist of items) {
@@ -66,7 +64,16 @@ const sample = async (client: PocketBaseClient, count: number) => {
     return { artists: [...sampled.values()], totalItems };
 };
 
-const enable = async (client: PocketBaseClient, artists: Candidate[]) => {
+const printSpotifyIds = (artists: ArtistIdentityRecord[]) => {
+    for (const artist of artists) {
+        process.stdout.write(artist.spotifyId + "\n");
+    }
+};
+
+const enable = async (
+    client: PocketBaseClient,
+    artists: ArtistIdentityRecord[]
+) => {
     let enabled = 0;
 
     for (const group of chunk(artists, BATCH_SIZE)) {
@@ -85,9 +92,7 @@ const enable = async (client: PocketBaseClient, artists: Candidate[]) => {
         enabled += group.length;
         process.stderr.write(`Enabled ${enabled}/${artists.length}\n`);
 
-        for (const artist of group) {
-            process.stdout.write(artist.spotifyId + "\n");
-        }
+        printSpotifyIds(group);
     }
 };
 
@@ -112,9 +117,7 @@ const main = async () => {
     );
 
     if (!values.enable) {
-        for (const artist of artists) {
-            process.stdout.write(artist.spotifyId + "\n");
-        }
+        printSpotifyIds(artists);
 
         process.stderr.write("Dry run: pass --enable to turn on syncing.\n");
 

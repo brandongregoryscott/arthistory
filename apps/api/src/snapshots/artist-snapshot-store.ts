@@ -193,3 +193,4 @@ class ArtistSnapshotStore {
 }
 
 export { ArtistSnapshotStore };
+export type { ArtistIdentityRecord };
