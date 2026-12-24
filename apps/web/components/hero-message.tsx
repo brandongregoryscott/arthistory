@@ -1,5 +1,6 @@
-import { Box, Heading, Text } from "@chakra-ui/react";
-import { GUTTER, HERO_FONT_SIZE } from "./page-layout";
+import { Box, Text } from "@chakra-ui/react";
+import { HeroHeading } from "./hero-heading";
+import { GUTTER } from "./page-layout";
 
 type HeroMessageProps = {
     description: string;
@@ -13,15 +14,9 @@ const HeroMessage: React.FC<HeroMessageProps> = (props) => {
 
     return (
         <Box minH="50vh" px={GUTTER} py={{ base: "12", md: "20" }}>
-            <Heading
-                as="h1"
-                fontSize={HERO_FONT_SIZE}
-                fontWeight="900"
-                lineHeight="1"
-                maxW={titleMaxWidth}
-                overflowWrap="anywhere">
+            <HeroHeading lineHeight="1" maxW={titleMaxWidth}>
                 {title}
-            </Heading>
+            </HeroHeading>
             <Text fontSize="20px" maxW="46ch" mt="6">
                 {description}
             </Text>

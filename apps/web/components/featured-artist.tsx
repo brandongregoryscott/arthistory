@@ -1,5 +1,5 @@
 import type { ArtistCover, StoryKind } from "@repo/common";
-import { Box, Button, Grid, Heading, Text } from "@chakra-ui/react";
+import { Box, Button, Grid, Text } from "@chakra-ui/react";
 import {
     formatNumber,
     getLatestWeeklyGain,
@@ -9,8 +9,9 @@ import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useGetArtistSnapshots } from "@/hooks";
 import { getArtistPalette } from "@/utils/artist-palette";
+import { HeroHeading } from "./hero-heading";
 import { CHART_HEIGHT_PX, HistoryChart } from "./history-chart";
-import { GUTTER, HERO_FONT_SIZE } from "./page-layout";
+import { GUTTER } from "./page-layout";
 
 type FeaturedArtistProps = {
     artist: ArtistCover;
@@ -41,15 +42,9 @@ const FeaturedArtist: React.FC<FeaturedArtistProps> = (props) => {
                     base: "minmax(0,1fr)",
                     lg: "minmax(0,1.5fr) minmax(0,1fr)",
                 }}>
-                <Heading
-                    as="h1"
-                    fontSize={HERO_FONT_SIZE}
-                    fontWeight="900"
-                    letterSpacing="-.01em"
-                    lineHeight="1"
-                    overflowWrap="anywhere">
+                <HeroHeading letterSpacing="-.01em" lineHeight="1">
                     {name}: {story.headline}
-                </Heading>
+                </HeroHeading>
                 <Box pb="2">
                     <Text fontSize="19px" maxW="38ch">
                         {story.detail}

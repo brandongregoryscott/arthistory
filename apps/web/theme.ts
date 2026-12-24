@@ -8,6 +8,7 @@ const config = defineConfig({
                 bar: { value: "#d9cfd2" },
                 ink: { value: DARK },
                 soft: { value: SOFT },
+                tint: { value: "#f1ecee" },
             },
             fonts: {
                 body: { value: "'Instrument Sans Variable', sans-serif" },

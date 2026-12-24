@@ -4,8 +4,8 @@ import {
     formatLongMonth,
     formatNumber,
     formatRatio,
+    getWeeklyPoints,
 } from "../artist-history/index.js";
-import { getWeeklyPoints } from "../home/index.js";
 import { DAY_MS, isRecent, MAX_STEP_MS } from "../readings/index.js";
 
 /** `points` are oldest first. */
@@ -31,7 +31,8 @@ type Comparison = {
 
 type GrowthPeriod = {
     end: number;
-    growth: SharedGrowth[];
+    /** Fastest first. */
+    growth: [SharedGrowth, SharedGrowth, ...SharedGrowth[]];
     start: number;
 };
 
@@ -122,7 +123,7 @@ const getSharedGrowth = (
         return undefined;
     }
 
-    const growth = histories
+    const [fastest, next, ...others] = histories
         .flatMap((history) => {
             const { artist, points } = history;
             const from = getNearest(points, start);
@@ -145,7 +146,11 @@ const getSharedGrowth = (
         })
         .sort((a, b) => b.percent - a.percent);
 
-    return growth.length < 2 ? undefined : { end, growth, start };
+    if (fastest === undefined || next === undefined) {
+        return undefined;
+    }
+
+    return { end, growth: [fastest, next, ...others], start };
 };
 
 /** The last time one artist passed another while both were being recorded, if they're still ahead. */
@@ -220,10 +225,6 @@ const describeGrowth = (
 ): Omit<Comparison, "growth"> => {
     const { end, growth } = period;
     const [fastest, next] = growth;
-
-    if (fastest === undefined || next === undefined) {
-        return { detail: "", headline: "" };
-    }
 
     // Artists who stopped being recorded grew. They aren't "growing".
     const verb = isRecent(end) ? "is growing" : "grew";

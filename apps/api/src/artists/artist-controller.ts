@@ -1,10 +1,13 @@
 import type { SnapshotResolution } from "@repo/common";
 import type { Request, Response } from "express";
-import { isSnapshotResolution, ValidationError } from "@repo/common";
+import {
+    isSnapshotResolution,
+    isSpotifyId,
+    ValidationError,
+} from "@repo/common";
 import { isEmpty, isString, uniq } from "lodash";
 import { artistRequested, searchQueryEntered } from "../analytics";
 import { ok } from "../utilities/responses";
-import { isSpotifyId } from "../utilities/validation";
 import { normalizeSearchQuery } from "./artist-search-index";
 import { ArtistService } from "./artist-service";
 

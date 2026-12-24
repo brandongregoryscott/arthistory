@@ -1,6 +1,7 @@
+import { isSpotifyId } from "@repo/common";
 import { uniq } from "lodash";
 import type { PocketBaseClient } from "../storage/pocketbase";
-import { isPocketBaseRecordId, isSpotifyId } from "../utilities/validation";
+import { isPocketBaseRecordId } from "../utilities/validation";
 
 type ArtistIdentityRecord = {
     id: string;

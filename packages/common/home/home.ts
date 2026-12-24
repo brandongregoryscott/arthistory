@@ -1,5 +1,5 @@
 import type { Story, StoryKind } from "../artist-history/index.js";
-import type { CurvePoint } from "./curve.js";
+import type { CurvePoint } from "../curve/index.js";
 import { DAY_MS, isRecent } from "../readings/index.js";
 
 /** Everything the home page needs to know about one artist. */

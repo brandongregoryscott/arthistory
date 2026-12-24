@@ -21,6 +21,9 @@ type AddArtistColumnProps = Pick<ComparisonColumnsProps, "onAdd" | "picks">;
 /** More than this wrap onto a second row. */
 const MAX_COLUMNS = 6;
 
+/** More than this are drawn compactly, and only fit side by side on the widest screens. */
+const MAX_ROOMY_COLUMNS = 3;
+
 const ComparisonColumns: React.FC<ComparisonColumnsProps> = (props) => {
     const { growth, isScaleShared, picks, scale } = props;
     const isFull = picks.length >= MAX_COMPARED_ARTISTS;
@@ -48,7 +51,7 @@ const ComparisonColumns: React.FC<ComparisonColumnsProps> = (props) => {
             {picks.map((pick) => (
                 <ComparedArtistColumn
                     growth={getGrowthLabel(pick.id)}
-                    isDense={columns > 3}
+                    isDense={columns > MAX_ROOMY_COLUMNS}
                     isScaleShared={isScaleShared}
                     key={pick.id}
                     onRemove={props.onRemove}
@@ -66,7 +69,7 @@ const AddArtistColumn: React.FC<AddArtistColumnProps> = (props) => {
 
     return (
         <Flex
-            bg="#f1ecee"
+            bg="tint"
             color="ink"
             direction="column"
             justify="center"
@@ -95,7 +98,7 @@ const AddArtistColumn: React.FC<AddArtistColumnProps> = (props) => {
 };
 
 const getTemplateColumns = (artists: number, columns: number) => {
-    if (artists > 0 && columns <= 3) {
+    if (artists > 0 && columns <= MAX_ROOMY_COLUMNS) {
         return {
             base: "minmax(0,1fr)",
             lg: `repeat(${artists},minmax(0,1fr)) minmax(240px,.5fr)`,
@@ -104,7 +107,7 @@ const getTemplateColumns = (artists: number, columns: number) => {
 
     return {
         base: "minmax(0,1fr)",
-        lg: `repeat(${Math.min(columns, 3)},minmax(0,1fr))`,
+        lg: `repeat(${Math.min(columns, MAX_ROOMY_COLUMNS)},minmax(0,1fr))`,
         xl: `repeat(${columns},minmax(0,1fr))`,
     };
 };

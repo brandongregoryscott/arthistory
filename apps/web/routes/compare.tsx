@@ -1,4 +1,4 @@
-import { Box, Grid, Heading, Text } from "@chakra-ui/react";
+import { Box, Grid, Text } from "@chakra-ui/react";
 import {
     compareArtists,
     formatShortMonth,
@@ -11,7 +11,8 @@ import { without } from "lodash";
 import { useState } from "react";
 import { useTitle } from "react-use";
 import { ComparisonColumns } from "@/components/comparison-columns";
-import { GUTTER, HERO_FONT_SIZE, PageLayout } from "@/components/page-layout";
+import { HeroHeading } from "@/components/hero-heading";
+import { GUTTER, PageLayout } from "@/components/page-layout";
 import { ScaleToggle } from "@/components/scale-toggle";
 import { useComparedArtists } from "@/hooks";
 import { DEFAULT_PALETTE } from "@/utils/artist-palette";
@@ -80,15 +81,9 @@ const ComparePage: React.FC = () => {
                 {/* Until everyone has loaded, the headline would be about the wrong artists. */}
                 {!isLoading && (
                     <>
-                        <Heading
-                            as="h1"
-                            fontSize={HERO_FONT_SIZE}
-                            fontWeight="900"
-                            letterSpacing="-.01em"
-                            lineHeight="1.04"
-                            overflowWrap="anywhere">
+                        <HeroHeading letterSpacing="-.01em" lineHeight="1.04">
                             {headline}
-                        </Heading>
+                        </HeroHeading>
                         <Box>
                             <Text fontSize="19px" maxW="42ch">
                                 {detail}

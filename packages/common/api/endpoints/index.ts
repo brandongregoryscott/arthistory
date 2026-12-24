@@ -20,13 +20,6 @@ type GetArtistSnapshotsOptions = {
 type GetArtistSnapshotsResult =
     ApiErrorResponse | ApiSuccessResponse<ArtistSnapshot[]>;
 
-type ListArtistSnapshotsOptions = {
-    ids: string[];
-};
-
-type ListArtistSnapshotsResult =
-    ApiErrorResponse | ApiSuccessResponse<ArtistSnapshot[]>;
-
 type ListArtistsOptions = {
     ids: string[];
 };
@@ -60,8 +53,6 @@ export type {
     GetArtistSnapshotsResult,
     GetHomeResult,
     GetLatestMetaResult,
-    ListArtistSnapshotsOptions,
-    ListArtistSnapshotsResult,
     ListArtistsOptions,
     ListArtistsResult,
     ListSongSnapshotsOptions,

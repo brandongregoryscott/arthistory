@@ -1,5 +1,5 @@
 import type { HistoryPoint } from "../artist-history/index.js";
-import { WEEKLY_START } from "../readings/index.js";
+import { getWeeklyPoints } from "../artist-history/index.js";
 
 /** Both run from 0 to 1. `x` is time and `y` is followers, relative to the curve's scale. */
 type CurvePoint = {
@@ -51,10 +51,7 @@ const getCurveScale = (histories: HistoryPoint[][]): CurveScale => {
     };
 };
 
-const getWeeklyPoints = (points: HistoryPoint[]): HistoryPoint[] =>
-    points.filter((point) => point.time >= WEEKLY_START);
-
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
-export { getCurve, getCurveScale, getWeeklyPoints };
+export { getCurve, getCurveScale };
 export type { CurvePoint, CurveScale };

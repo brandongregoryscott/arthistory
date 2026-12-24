@@ -1,9 +1,9 @@
 import type { Artist, ArtistWithTrackingStatus } from "@repo/common";
 import type { FuseSortFunctionArg } from "fuse.js";
-import { ValidationError } from "@repo/common";
+import { isSpotifyId, ValidationError } from "@repo/common";
 import Fuse from "fuse.js";
 import { isArray, isBoolean, isString, uniq } from "lodash";
-import { isPocketBaseRecordId, isSpotifyId } from "../utilities/validation";
+import { isPocketBaseRecordId } from "../utilities/validation";
 
 type ArtistRecord = {
     aliases: null | string[];

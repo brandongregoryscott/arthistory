@@ -1,9 +1,9 @@
 import type { SongSnapshot } from "@repo/common";
+import { isSpotifyId } from "@repo/common";
 import {
     MAX_ARTIST_PAGE_BYTES,
     parseArtistPage as parsePage,
 } from "../../../../pocketbase/hooks/artist-page-parser.js";
-import { isSpotifyId } from "../utilities/validation";
 
 type ArtistPage = {
     displayName: string;
