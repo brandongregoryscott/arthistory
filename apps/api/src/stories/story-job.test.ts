@@ -1,15 +1,10 @@
 import type { ArtistSnapshot } from "@repo/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DueArtist, SaveStoriesOptions } from "./story-store";
+import { createDueArtist } from "../../test/test-utils";
 import { StoryJob } from "./story-job";
 
 const NOW = Date.UTC(2026, 11, 24);
-
-const due = (number: number): DueArtist => ({
-    recordId: String(number).padStart(15, "0"),
-    spotifyId: String(number).padStart(22, "0"),
-    storiesId: undefined,
-});
 
 const snapshot = (
     timestamp: string,
@@ -17,7 +12,7 @@ const snapshot = (
 ): ArtistSnapshot => ({
     capturedAt: timestamp,
     followers,
-    id: due(1).spotifyId,
+    id: createDueArtist(1).spotifyId,
     popularity: null,
     timestamp,
 });
@@ -53,14 +48,18 @@ describe("StoryJob", () => {
     });
 
     it("saves the stories, curve and latest count for every due artist", async () => {
-        const { job, save } = createJob([due(1), due(2), due(3)]);
+        const { job, save } = createJob([
+            createDueArtist(1),
+            createDueArtist(2),
+            createDueArtist(3),
+        ]);
 
         expect(await job.run(vi.fn())).toStrictEqual({
             failed: 0,
             saved: 3,
         });
         expect(save.mock.calls[0]?.[0]).toMatchObject({
-            artist: due(1),
+            artist: createDueArtist(1),
             computedAt: NOW,
             curve: [
                 { x: 0, y: 0.667 },
@@ -76,7 +75,7 @@ describe("StoryJob", () => {
     });
 
     it("records artists without usable readings, so they aren't retried every run", async () => {
-        const { job, list, save } = createJob([due(1)]);
+        const { job, list, save } = createJob([createDueArtist(1)]);
 
         list.mockResolvedValue([snapshot("2026-12-14T00:00:00.000Z", null)]);
         await job.run(vi.fn());
@@ -89,7 +88,10 @@ describe("StoryJob", () => {
     });
 
     it("reports a failed artist and moves on to the next", async () => {
-        const { job, list, save } = createJob([due(1), due(2)]);
+        const { job, list, save } = createJob([
+            createDueArtist(1),
+            createDueArtist(2),
+        ]);
         const onError = vi.fn();
 
         list.mockRejectedValueOnce(new Error("unavailable"));
@@ -99,7 +101,9 @@ describe("StoryJob", () => {
             saved: 1,
         });
         expect(onError).toHaveBeenCalledOnce();
-        expect(save.mock.calls[0]?.[0].artist).toStrictEqual(due(2));
+        expect(save.mock.calls[0]?.[0].artist).toStrictEqual(
+            createDueArtist(2)
+        );
     });
 
     it("runs on a timer without overlapping, until stopped", async () => {

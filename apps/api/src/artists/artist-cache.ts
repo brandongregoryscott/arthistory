@@ -1,6 +1,7 @@
 import type { RecordModel } from "pocketbase";
 import type { PocketBaseClient } from "../storage/pocketbase";
 import type { ArtistRecord, IndexLimits } from "./artist-search-index";
+import { PAGE_SIZE } from "../storage/pocketbase";
 import { ArtistSearchIndex, MAX_INDEX_ARTISTS } from "./artist-search-index";
 
 type CacheOptions = {
@@ -8,8 +9,6 @@ type CacheOptions = {
     limits?: IndexLimits;
     refreshMs?: number;
 };
-
-const PAGE_SIZE = 500;
 
 const DEFAULT_REFRESH_MS = 60000;
 

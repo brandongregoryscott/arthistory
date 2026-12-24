@@ -1,5 +1,4 @@
 import type { ApiError } from "@repo/common";
-import { Box, Heading, Text } from "@chakra-ui/react";
 import {
     getMilestones,
     getStories,
@@ -14,8 +13,9 @@ import { useTitle } from "react-use";
 import { ArtistDetails } from "@/components/artist-details";
 import { ArtistHero } from "@/components/artist-hero";
 import { HeroLoading } from "@/components/hero-loading";
+import { HeroMessage } from "@/components/hero-message";
 import { NextArtist } from "@/components/next-artist";
-import { GUTTER, PageLayout } from "@/components/page-layout";
+import { PageLayout } from "@/components/page-layout";
 import {
     useGetArtistSnapshots,
     useListArtists,
@@ -26,11 +26,6 @@ import { DEFAULT_PALETTE, getArtistPalette } from "@/utils/artist-palette";
 
 type ArtistPageProps = {
     id: string;
-};
-
-type MessageProps = {
-    description: string;
-    title: string;
 };
 
 const ArtistRoute: React.FC = () => {
@@ -86,7 +81,7 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
         return (
             <PageLayout
                 hero={
-                    <Message
+                    <HeroMessage
                         description="Something went wrong on our side. Reload the page to try again."
                         title="This page didn't load"
                     />
@@ -100,7 +95,7 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
         return (
             <PageLayout
                 hero={
-                    <Message
+                    <HeroMessage
                         description="Search for them above. If they aren't tracked yet, you can request them."
                         title="Artist not found"
                     />
@@ -114,7 +109,7 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
         return (
             <PageLayout
                 hero={
-                    <Message
+                    <HeroMessage
                         description="Nothing has been recorded for this artist yet."
                         title={name}
                     />
@@ -152,26 +147,6 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
             />
             <NextArtist id={id} />
         </PageLayout>
-    );
-};
-
-const Message: React.FC<MessageProps> = (props) => {
-    const { description, title } = props;
-
-    return (
-        <Box minH="50vh" px={GUTTER} py={{ base: "12", md: "20" }}>
-            <Heading
-                as="h1"
-                fontSize={{ base: "56px", md: "104px" }}
-                fontWeight="900"
-                lineHeight="1"
-                overflowWrap="anywhere">
-                {title}
-            </Heading>
-            <Text fontSize="20px" maxW="46ch" mt="6">
-                {description}
-            </Text>
-        </Box>
     );
 };
 

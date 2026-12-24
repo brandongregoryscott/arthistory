@@ -9,8 +9,8 @@ import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useGetArtistSnapshots } from "@/hooks";
 import { getArtistPalette } from "@/utils/artist-palette";
-import { CHART_HEIGHT, HistoryChart } from "./history-chart";
-import { GUTTER } from "./page-layout";
+import { CHART_HEIGHT_PX, HistoryChart } from "./history-chart";
+import { GUTTER, HERO_FONT_SIZE } from "./page-layout";
 
 type FeaturedArtistProps = {
     artist: ArtistCover;
@@ -43,7 +43,7 @@ const FeaturedArtist: React.FC<FeaturedArtistProps> = (props) => {
                 }}>
                 <Heading
                     as="h1"
-                    fontSize={{ base: "54px", md: "88px", xl: "106px" }}
+                    fontSize={HERO_FONT_SIZE}
                     fontWeight="900"
                     letterSpacing="-.01em"
                     lineHeight="1"
@@ -76,17 +76,15 @@ const FeaturedArtist: React.FC<FeaturedArtistProps> = (props) => {
             {!isError && (
                 // Holds the chart's place while it loads, so the shelves don't jump.
                 <Box
-                    minH={{
-                        base: `${CHART_HEIGHT.base}px`,
-                        md: `${CHART_HEIGHT.md}px`,
-                    }}
+                    minH={CHART_HEIGHT_PX}
                     px={{ base: "2", md: "10", xl: "16" }}>
                     {points.length > 1 && (
                         <HistoryChart
-                            label={`${name}'s Spotify followers over time. ${story.detail}`}
                             milestones={[]}
+                            name={name}
                             palette={palette}
                             points={points}
+                            story={story}
                         />
                     )}
                 </Box>

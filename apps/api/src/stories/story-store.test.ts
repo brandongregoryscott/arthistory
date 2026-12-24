@@ -1,7 +1,6 @@
 import type { Home } from "@repo/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DueArtist } from "./story-store";
-import { TOKEN } from "../../test/test-utils";
+import { createDueArtist, TOKEN } from "../../test/test-utils";
 import { PocketBaseClient } from "../storage/pocketbase";
 import { StoryStore } from "./story-store";
 
@@ -14,12 +13,6 @@ const config = {
     password: "test-password",
     url: "http://pocketbase.invalid",
 };
-
-const due = (number: number): DueArtist => ({
-    recordId: String(number).padStart(15, "0"),
-    spotifyId: String(number).padStart(22, "0"),
-    storiesId: undefined,
-});
 
 describe("StoryStore", () => {
     afterEach(() => vi.unstubAllGlobals());
@@ -47,7 +40,7 @@ describe("StoryStore", () => {
     };
 
     it("finds the row to replace in PocketBase's single-record expand", async () => {
-        const { recordId, spotifyId } = due(1);
+        const { recordId, spotifyId } = createDueArtist(1);
 
         remote([
             {
@@ -55,7 +48,10 @@ describe("StoryStore", () => {
                 id: recordId,
                 spotifyId,
             },
-            { id: due(2).recordId, spotifyId: due(2).spotifyId },
+            {
+                id: createDueArtist(2).recordId,
+                spotifyId: createDueArtist(2).spotifyId,
+            },
         ]);
 
         const store = new StoryStore({
@@ -63,8 +59,8 @@ describe("StoryStore", () => {
         });
 
         expect(await store.listDue("")).toStrictEqual([
-            { ...due(1), storiesId: "existing" },
-            due(2),
+            { ...createDueArtist(1), storiesId: "existing" },
+            createDueArtist(2),
         ]);
     });
 
@@ -80,10 +76,10 @@ describe("StoryStore", () => {
             summary: undefined,
         };
 
-        await store.save({ ...options, artist: due(1) });
+        await store.save({ ...options, artist: createDueArtist(1) });
         await store.save({
             ...options,
-            artist: { ...due(1), storiesId: "existing-row" },
+            artist: { ...createDueArtist(1), storiesId: "existing-row" },
         });
 
         expect(calls.map((call) => call.method)).toStrictEqual([

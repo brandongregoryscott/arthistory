@@ -13,6 +13,8 @@ type PageLayoutProps = {
 
 const GUTTER = { base: "5", md: "10", xl: "16" };
 
+const HERO_FONT_SIZE = { base: "54px", md: "88px", xl: "106px" };
+
 const PageLayout: React.FC<PageLayoutProps> = (props) => {
     const { children, hero, palette } = props;
     const { background, foreground } = palette;
@@ -67,4 +69,4 @@ const PageLayout: React.FC<PageLayoutProps> = (props) => {
     );
 };
 
-export { GUTTER, PageLayout };
+export { GUTTER, HERO_FONT_SIZE, PageLayout };

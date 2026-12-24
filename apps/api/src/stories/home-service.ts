@@ -1,5 +1,5 @@
 import type { Home } from "@repo/common";
-import { MAX_STEP_MS, selectHome } from "@repo/common";
+import { getRecentCutoff, selectHome } from "@repo/common";
 import type { StoryStore } from "./story-store";
 
 type HomeServiceOptions = {
@@ -36,9 +36,8 @@ class HomeService {
     }
 
     async #select(): Promise<Home> {
-        const candidates = await this.#storyStore.listCandidates(
-            Date.now() - MAX_STEP_MS
-        );
+        const candidates =
+            await this.#storyStore.listCandidates(getRecentCutoff());
 
         return this.#storyStore.addCurves(selectHome(candidates));
     }

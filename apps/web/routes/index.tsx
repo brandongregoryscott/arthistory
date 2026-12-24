@@ -1,11 +1,11 @@
 import type { Home } from "@repo/common";
-import { Box, Heading, Text } from "@chakra-ui/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTitle } from "react-use";
 import { FeaturedArtist } from "@/components/featured-artist";
 import { HeroLoading } from "@/components/hero-loading";
+import { HeroMessage } from "@/components/hero-message";
 import { HomeShelves } from "@/components/home-shelves";
-import { GUTTER, PageLayout } from "@/components/page-layout";
+import { PageLayout } from "@/components/page-layout";
 import { useGetHome } from "@/hooks";
 import { DEFAULT_PALETTE, getArtistPalette } from "@/utils/artist-palette";
 
@@ -46,19 +46,11 @@ const HomeHero: React.FC<HomeHeroProps> = (props) => {
     }
 
     return (
-        <Box px={GUTTER} py={{ base: "12", md: "20" }}>
-            <Heading
-                as="h1"
-                fontSize={{ base: "54px", md: "88px", xl: "106px" }}
-                fontWeight="900"
-                lineHeight="1"
-                maxW="14ch">
-                See how an artist's following grew
-            </Heading>
-            <Text fontSize="20px" maxW="46ch" mt="6">
-                Search for an artist to see their Spotify followers over time.
-            </Text>
-        </Box>
+        <HeroMessage
+            description="Search for an artist to see their Spotify followers over time."
+            title="See how an artist's following grew"
+            titleMaxWidth="14ch"
+        />
     );
 };
 

@@ -94,12 +94,13 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
             {points.length > 1 ? (
                 <Box mt="5" mx={{ base: "-3", md: "0" }}>
                     <HistoryChart
-                        label={`${name}'s Spotify followers over time. ${story.detail}`}
                         milestones={milestones
                             .filter((milestone) => milestone.isExact)
                             .slice(-3)}
+                        name={name}
                         palette={palette}
                         points={points}
+                        story={story}
                     />
                 </Box>
             ) : (

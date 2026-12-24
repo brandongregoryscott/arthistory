@@ -8,6 +8,7 @@ import type {
 import { getHomeArtists, MIN_SHELF_FOLLOWERS } from "@repo/common";
 import { isEmpty } from "lodash";
 import type { PocketBaseClient } from "../storage/pocketbase";
+import { PAGE_SIZE } from "../storage/pocketbase";
 
 /** An artist whose saved stories are missing or out of date. */
 type DueArtist = {
@@ -48,8 +49,6 @@ type StoriesRecord = {
     id: string;
     stories: Story[];
 };
-
-const PAGE_SIZE = 500;
 
 /** Raise this when the story or curve rules change, so every artist is worked out again. */
 const RULES_VERSION = 1;
