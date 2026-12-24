@@ -10,11 +10,6 @@ type HistoryPoint = {
     time: number;
 };
 
-type WeeklyGain = {
-    gain: number;
-    time: number;
-};
-
 /** Expects weekly snapshots: monthly ones are too far apart for weekly gains. */
 const toHistoryPoints = (snapshots: ArtistSnapshot[]): HistoryPoint[] =>
     snapshots
@@ -41,11 +36,8 @@ const toHistoryPoints = (snapshots: ArtistSnapshot[]): HistoryPoint[] =>
         .sort((a, b) => a.time - b.time);
 
 /** Followers gained per week. */
-const getWeeklyGains = (points: HistoryPoint[]): WeeklyGain[] =>
-    getWeeklyChanges(toFollowerReadings(points)).map((change) => ({
-        gain: change.value,
-        time: change.time,
-    }));
+const getWeeklyGains = (points: HistoryPoint[]): Reading[] =>
+    getWeeklyChanges(toFollowerReadings(points));
 
 /** Followers gained in the week ending at the newest capture. */
 const getLatestWeeklyGain = (points: HistoryPoint[]): number | undefined =>
@@ -55,4 +47,4 @@ const toFollowerReadings = (points: HistoryPoint[]): Reading[] =>
     points.map((point) => ({ time: point.time, value: point.followers }));
 
 export { getLatestWeeklyGain, getWeeklyGains, toHistoryPoints };
-export type { HistoryPoint, WeeklyGain };
+export type { HistoryPoint };

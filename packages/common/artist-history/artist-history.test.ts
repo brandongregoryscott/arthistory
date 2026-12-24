@@ -71,7 +71,7 @@ describe("artist history", () => {
             ]);
 
             expect(gains).toStrictEqual([
-                { gain: 100, time: START + 14 * DAY_MS },
+                { time: START + 14 * DAY_MS, value: 100 },
             ]);
         });
 

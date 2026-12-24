@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TOKEN } from "../../test/test-utils";
 import { PocketBaseClient } from "./pocketbase";
 
 const config = {
@@ -6,9 +7,6 @@ const config = {
     password: "test-password",
     url: "http://pocketbase:8090",
 };
-
-// The SDK checks the JWT's expiry locally.
-const TOKEN = `test.${Buffer.from(JSON.stringify({ exp: 4000000000 })).toString("base64url")}.test`;
 
 const authResponse = async () =>
     Response.json({

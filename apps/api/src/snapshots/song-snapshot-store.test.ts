@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TOKEN } from "../../test/test-utils";
 import { PocketBaseClient } from "../storage/pocketbase";
 import { SongSnapshotStore } from "./song-snapshot-store";
 
@@ -25,8 +26,6 @@ const config = {
 
 const createStore = () =>
     new SongSnapshotStore({ client: new PocketBaseClient(config) });
-
-const TOKEN = `test.${Buffer.from(JSON.stringify({ exp: 4000000000 })).toString("base64url")}.test`;
 
 type TestRow = { expand: { song?: { spotifyId: string } } } & Omit<
     typeof row,

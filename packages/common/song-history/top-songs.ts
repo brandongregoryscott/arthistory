@@ -39,15 +39,16 @@ const getTopSongs = (
             );
             const readings = toPlayReadings([...history, current]);
             const change = getLatestWeeklyChange(readings);
+            const totalPlays = getPublishedPlays(current);
 
             return {
                 isNew: earlier.length > 0 && history.length === 0,
                 name,
                 spotifyId,
-                totalPlays: getPublishedPlays(current),
+                totalPlays,
                 // Spotify occasionally corrects totals downwards, which isn't negative listening.
                 weeklyPlays:
-                    getPublishedPlays(current) === undefined ||
+                    totalPlays === undefined ||
                     change === undefined ||
                     change < 0
                         ? undefined
