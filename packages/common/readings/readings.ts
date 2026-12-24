@@ -58,12 +58,15 @@ const getLatestWeeklyChange = (readings: Reading[]): number | undefined => {
         : undefined;
 };
 
-/** Weekly artists stay well inside this, even after a missed sync. */
-const isRecent = (time: number): boolean => Date.now() - time <= MAX_STEP_MS;
+/** The oldest time that counts as recent. Weekly artists stay well inside it, even after a missed sync. */
+const getRecentCutoff = (): number => Date.now() - MAX_STEP_MS;
+
+const isRecent = (time: number): boolean => time >= getRecentCutoff();
 
 export {
     DAY_MS,
     getLatestWeeklyChange,
+    getRecentCutoff,
     getWeeklyChanges,
     isRecent,
     MAX_STEP_MS,

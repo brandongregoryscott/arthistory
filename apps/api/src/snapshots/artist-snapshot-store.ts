@@ -3,9 +3,10 @@ import { bucketSnapshots, ValidationError } from "@repo/common";
 import { isEmpty, uniq } from "lodash";
 import type { PocketBaseClient } from "../storage/pocketbase";
 import { MISSING_METRIC } from "../../../../pocketbase/hooks/constants.js";
+import { PAGE_SIZE } from "../storage/pocketbase";
 import { isSpotifyId } from "../utilities/validation";
 import { listArtistIdentities } from "./artist-identity";
-import { MAX_SNAPSHOTS, PAGE_SIZE, READ_TIMEOUT_MS } from "./read-limits";
+import { MAX_SNAPSHOTS, READ_TIMEOUT_MS } from "./read-limits";
 
 type SnapshotRecord = {
     artist: string;

@@ -2,6 +2,7 @@ import { app, metrics } from "./app";
 import { artistCache } from "./artists/artist-service";
 import { METRICS_HOST, METRICS_PORT, PORT } from "./config";
 import { logger } from "./logging";
+import { storyJob } from "./stories";
 
 const main = async () => {
     await artistCache.start((error) => {
@@ -14,6 +15,23 @@ const main = async () => {
         { ...artistCache.coverage, event: "artist-cache.ready" },
         "Artist cache ready"
     );
+
+    storyJob.start({
+        onError: (error) => {
+            logger.error(
+                { err: error, event: "stories.failed" },
+                "Artist stories failed"
+            );
+        },
+        onFinish: (result) => {
+            if (result.saved > 0) {
+                logger.info(
+                    { ...result, event: "stories.saved" },
+                    "Artist stories saved"
+                );
+            }
+        },
+    });
 
     const server = app.listen(PORT, () => {
         logger.info({ event: "listening", port: PORT }, "API listening");
@@ -35,6 +53,7 @@ const main = async () => {
         process.once(signal, () => {
             logger.info({ event: "stopping", signal }, "API stopping");
             artistCache.stop();
+            storyJob.stop();
 
             let remaining = 2;
 
@@ -56,6 +75,7 @@ const main = async () => {
 
 void main().catch((error: unknown) => {
     artistCache.stop();
+    storyJob.stop();
     logger.error(
         { err: error, event: "startup-failed" },
         "API initialization failed"

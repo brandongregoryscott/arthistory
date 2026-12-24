@@ -1,6 +1,9 @@
 import PocketBase, { ClientResponseError } from "pocketbase";
 import type { PocketBaseConfig } from "../config";
 
+/** Rows to ask for at a time when reading a whole collection. */
+const PAGE_SIZE = 500;
+
 class PocketBaseClient {
     readonly #client: PocketBase;
 
@@ -83,4 +86,4 @@ class PocketBaseClient {
     }
 }
 
-export { PocketBaseClient };
+export { PAGE_SIZE, PocketBaseClient };

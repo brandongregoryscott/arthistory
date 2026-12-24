@@ -6,6 +6,7 @@ import {
     GET_ARTIST_SNAPSHOTS_ROUTE,
     LIST_ARTISTS_ROUTE,
     LIST_SONG_SNAPSHOTS_ROUTE,
+    GET_HOME_ROUTE,
     GET_LATEST_META_ROUTE,
 } from "@repo/common";
 import cors from "cors";
@@ -16,6 +17,7 @@ import { errorHandler } from "./error-handler";
 import { requestLogging } from "./logging";
 import { MetaController } from "./meta/meta-controller";
 import { createMetrics } from "./metrics";
+import { HomeController } from "./stories/home-controller";
 import { readRateLimiter } from "./utilities/rate-limiter";
 
 const app = express();
@@ -34,6 +36,8 @@ app.get("/health", (_request: Request, response: Response): Response =>
 );
 
 app.use(readRateLimiter);
+
+app.get(GET_HOME_ROUTE, HomeController.get);
 
 app.get(GET_LATEST_META_ROUTE, MetaController.latest);
 

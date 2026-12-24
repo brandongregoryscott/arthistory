@@ -1,4 +1,4 @@
-import type { HistoryPoint, Milestone } from "@repo/common";
+import type { HistoryPoint, Milestone, Story } from "@repo/common";
 import type { PointerEvent } from "react";
 import { Box } from "@chakra-ui/react";
 import { formatNumber, formatShortMonth } from "@repo/common";
@@ -20,10 +20,11 @@ import {
 } from "@/utils/history-scale";
 
 type HistoryChartProps = {
-    label: string;
     milestones: Milestone[];
+    name: string;
     palette: ArtistPalette;
     points: HistoryPoint[];
+    story: Story;
 };
 
 type SeamsProps = {
@@ -56,16 +57,25 @@ const LINE_WIDTH = 3.5;
 
 const SMALL_WIDTH = 600;
 
+/** In pixels. */
+const CHART_HEIGHT = { base: 290, md: 420 };
+
+/** For holding the chart's place before it can be drawn. */
+const CHART_HEIGHT_PX = {
+    base: `${CHART_HEIGHT.base}px`,
+    md: `${CHART_HEIGHT.md}px`,
+};
+
 const TOOLTIP_WIDTH = 170;
 
 /** Followers over time, with unrecorded stretches folded and drawn as dotted lines. */
 const HistoryChart: React.FC<HistoryChartProps> = (props) => {
-    const { label, milestones, palette, points } = props;
+    const { milestones, name, palette, points, story } = props;
     const { background, foreground } = palette;
     const [ref, { width }] = useMeasure<HTMLDivElement>();
     const [pointerX, setPointerX] = useState<number>();
     const isSmall = width < SMALL_WIDTH;
-    const height = isSmall ? 290 : 420;
+    const height = isSmall ? CHART_HEIGHT.base : CHART_HEIGHT.md;
     const left = isSmall ? 46 : 54;
     const right = width - 14;
     const top = milestones.length > 0 ? 46 : 16;
@@ -80,7 +90,7 @@ const HistoryChart: React.FC<HistoryChartProps> = (props) => {
     const handlePointerLeave = () => setPointerX(undefined);
 
     if (width === 0 || latest === undefined) {
-        return <Box h={{ base: "290px", md: "420px" }} ref={ref} />;
+        return <Box h={CHART_HEIGHT_PX} ref={ref} />;
     }
 
     const max = Math.max(1, ...points.map((point) => point.followers)) * 1.06;
@@ -115,7 +125,7 @@ const HistoryChart: React.FC<HistoryChartProps> = (props) => {
     return (
         <Box h={`${height}px`} position="relative" ref={ref}>
             <svg
-                aria-label={label}
+                aria-label={`${name}'s Spotify followers over time. ${story.detail}`}
                 fill={foreground}
                 height={height}
                 onPointerLeave={handlePointerLeave}
@@ -346,4 +356,4 @@ const getPinAnchor = (x: number, width: number) => {
     return x < 50 ? "start" : "middle";
 };
 
-export { HistoryChart };
+export { CHART_HEIGHT_PX, HistoryChart };

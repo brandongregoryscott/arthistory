@@ -13,6 +13,8 @@ type PageLayoutProps = {
 
 const GUTTER = { base: "5", md: "10", xl: "16" };
 
+const HERO_FONT_SIZE = { base: "54px", md: "88px", xl: "106px" };
+
 const PageLayout: React.FC<PageLayoutProps> = (props) => {
     const { children, hero, palette } = props;
     const { background, foreground } = palette;
@@ -52,15 +54,19 @@ const PageLayout: React.FC<PageLayoutProps> = (props) => {
                 as="footer"
                 bg="ink"
                 color="white"
+                flexWrap="wrap"
                 fontSize="15px"
                 gap="6"
                 justify={{ md: "flex-end" }}
                 px={GUTTER}
                 py="8">
+                <ChakraLink asChild={true} color="inherit">
+                    <Link to="/compare">Compare artists</Link>
+                </ChakraLink>
                 <FooterLinks color="inherit" />
             </Flex>
         </Flex>
     );
 };
 
-export { GUTTER, PageLayout };
+export { GUTTER, HERO_FONT_SIZE, PageLayout };
