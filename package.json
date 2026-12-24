@@ -47,6 +47,7 @@
         "ci:update-pins": "gagen --update-pins",
         "clean": "rm -rf node_modules build apps/**/node_modules packages/**/node_modules apps/**/dist apps/**/build packages/**/dist packages/**/build pocketbase/dist",
         "dev": "turbo dev",
+        "enable-artist-sync": "tsx apps/api/src/scripts/enable-artist-sync.ts",
         "format": "prettier --check \"**/*.{json,js,ts,tsx,md}\"",
         "format:fix": "prettier --write \"**/*.{json,js,ts,tsx,md}\"",
         "inspect-artist": "tsx apps/api/src/scripts/inspect-artist.ts",
