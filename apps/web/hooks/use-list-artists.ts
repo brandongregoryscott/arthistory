@@ -4,6 +4,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { isEmpty } from "lodash";
 import { get } from "@/utils/fetch";
 
+const LIST_ARTISTS_KEY = "list-artists";
+
 const useListArtists = (options: ListArtistsOptions) => {
     const { ids } = options;
 
@@ -21,8 +23,8 @@ const useListArtists = (options: ListArtistsOptions) => {
 
             return data;
         },
-        queryKey: ["list-artists", ...ids],
+        queryKey: [LIST_ARTISTS_KEY, ...ids],
     });
 };
 
-export { useListArtists };
+export { LIST_ARTISTS_KEY, useListArtists };

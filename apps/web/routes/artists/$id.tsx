@@ -4,6 +4,7 @@ import {
     getStories,
     getTopSongs,
     isRecent,
+    isSpotifyId,
     isValidationError,
     toHistoryPoints,
 } from "@repo/common";
@@ -16,6 +17,7 @@ import { HeroLoading } from "@/components/hero-loading";
 import { HeroMessage } from "@/components/hero-message";
 import { NextArtist } from "@/components/next-artist";
 import { PageLayout } from "@/components/page-layout";
+import { WeeklyUpdatesButton } from "@/components/weekly-updates-button";
 import {
     useGetArtistSnapshots,
     useListArtists,
@@ -91,16 +93,50 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
         );
     }
 
+    if (artist === undefined && isSpotifyId(id)) {
+        return (
+            <PageLayout
+                hero={
+                    <HeroMessage
+                        description="Start tracking them to record their followers every week from now on."
+                        title="This artist isn't here yet">
+                        <WeeklyUpdatesButton
+                            bg={palette.foreground}
+                            color={palette.background}
+                            id={id}>
+                            Start tracking
+                        </WeeklyUpdatesButton>
+                    </HeroMessage>
+                }
+                palette={palette}
+            />
+        );
+    }
+
     if (artist === undefined || name === undefined) {
         return (
             <PageLayout
                 hero={
                     <HeroMessage
-                        description="Search for them above. If they aren't tracked yet, you can request them."
+                        description="Search for them above, or paste their Spotify link there to add them."
                         title="Artist not found"
                     />
                 }
                 palette={DEFAULT_PALETTE}
+            />
+        );
+    }
+
+    if (first === undefined && artist.syncEnabled === true) {
+        return (
+            <PageLayout
+                hero={
+                    <HeroMessage
+                        description="They've just been added. Their first numbers usually arrive within a few minutes. Reload the page to see them."
+                        title={name}
+                    />
+                }
+                palette={palette}
             />
         );
     }
@@ -111,8 +147,14 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
                 hero={
                     <HeroMessage
                         description="Nothing has been recorded for this artist yet."
-                        title={name}
-                    />
+                        title={name}>
+                        <WeeklyUpdatesButton
+                            bg={palette.foreground}
+                            color={palette.background}
+                            id={id}>
+                            Start tracking
+                        </WeeklyUpdatesButton>
+                    </HeroMessage>
                 }
                 palette={palette}
             />

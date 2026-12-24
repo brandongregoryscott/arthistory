@@ -25,6 +25,8 @@ class ArtistCache {
 
     #refreshing: Promise<void> | undefined;
 
+    #savedDuringRefresh: ArtistRecord[] = [];
+
     #timer: ReturnType<typeof setInterval> | undefined;
 
     constructor(options: CacheOptions) {
@@ -53,6 +55,16 @@ class ArtistCache {
         });
 
         return this.#refreshing;
+    }
+
+    /** Shows a stored change right away, instead of after the next refresh. */
+    save(record: ArtistRecord) {
+        this.#readyIndex().save(record);
+
+        // The refresh may have read past this artist already.
+        if (this.#refreshing != null) {
+            this.#savedDuringRefresh.push(record);
+        }
     }
 
     search(query: string) {
@@ -138,6 +150,7 @@ class ArtistCache {
         const controller = new AbortController();
 
         this.#controller = controller;
+        this.#savedDuringRefresh = [];
 
         const next = new ArtistSearchIndex(this.#limits);
 
@@ -147,6 +160,10 @@ class ArtistCache {
 
         for await (const row of this.#pages(true, controller.signal)) {
             next.markHistory(row.id);
+        }
+
+        for (const record of this.#savedDuringRefresh) {
+            next.save(record);
         }
 
         next.finish();

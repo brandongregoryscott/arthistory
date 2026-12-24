@@ -176,4 +176,128 @@ describe("ArtistRegistry", () => {
 
         expect(fetch).toHaveBeenCalledTimes(2);
     });
+
+    describe("track", () => {
+        const PAGE = {
+            displayName: "Alex G",
+            metrics: {
+                followers: null,
+                monthlyListeners: null,
+                popularity: null,
+            },
+            songs: null,
+            spotifyId: ID,
+        };
+
+        const setup = (existing?: Record<string, unknown>) => {
+            const writes: Array<{ body: unknown; method: string }> = [];
+
+            vi.stubGlobal(
+                "fetch",
+                vi.fn(async (url: string, options: RequestInit) => {
+                    if (url.includes("auth-with-password")) {
+                        return Response.json({
+                            record: { id: "owner" },
+                            token: TOKEN,
+                        });
+                    }
+
+                    const { method = "GET" } = options;
+
+                    if (method === "GET") {
+                        return Response.json({
+                            items: existing == null ? [] : [existing],
+                        });
+                    }
+
+                    const body = JSON.parse(String(options.body));
+
+                    writes.push({ body, method });
+
+                    return Response.json({
+                        id: "111111111111111",
+                        ...existing,
+                        ...body,
+                    });
+                })
+            );
+
+            const pages = { read: vi.fn(async () => PAGE) };
+            const registry = new ArtistRegistry({
+                client: new PocketBaseClient(CONFIG),
+                pages,
+            });
+
+            return { pages, registry, writes };
+        };
+
+        it("adds a new artist with syncing on", async () => {
+            const { registry, writes } = setup();
+
+            await expect(registry.track(ID)).resolves.toMatchObject({
+                displayName: "Alex G",
+                syncEnabled: true,
+            });
+
+            expect(writes).toEqual([
+                {
+                    body: expect.objectContaining({
+                        spotifyId: ID,
+                        syncEnabled: true,
+                    }),
+                    method: "POST",
+                },
+            ]);
+        });
+
+        it("turns syncing on for a stored artist without claiming their name", async () => {
+            const { registry, writes } = setup({
+                displayName: "",
+                id: "111111111111111",
+                spotifyId: ID,
+                syncEnabled: false,
+            });
+
+            await expect(registry.track(ID)).resolves.toMatchObject({
+                displayName: "Alex G",
+                syncEnabled: true,
+            });
+
+            expect(writes).toEqual([
+                {
+                    body: { nextAttemptAt: "", syncEnabled: true },
+                    method: "PATCH",
+                },
+            ]);
+        });
+
+        it("leaves an artist who is already syncing alone", async () => {
+            const { pages, registry, writes } = setup({
+                displayName: "Alex G",
+                id: "111111111111111",
+                spotifyId: ID,
+                syncEnabled: true,
+            });
+
+            await registry.track(ID);
+
+            expect(pages.read).not.toHaveBeenCalled();
+            expect(writes).toEqual([]);
+        });
+
+        it("doesn't turn syncing on when the artist's page can't be read", async () => {
+            const { pages, registry, writes } = setup({
+                displayName: "Alex G",
+                id: "111111111111111",
+                spotifyId: ID,
+                syncEnabled: false,
+            });
+
+            pages.read.mockRejectedValue(new Error("Unreadable"));
+
+            await expect(registry.track(ID)).rejects.toThrow("Unreadable");
+
+            expect(writes).toEqual([]);
+        });
+    });
 });

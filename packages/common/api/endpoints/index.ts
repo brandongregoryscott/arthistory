@@ -39,7 +39,8 @@ type RequestArtistOptions = {
     id: string;
 };
 
-type RequestArtistResult = ApiErrorResponse | ApiSuccessResponse<true>;
+type RequestArtistResult =
+    ApiErrorResponse | ApiSuccessResponse<ArtistWithTrackingStatus>;
 
 type SearchArtistsByNameOptions = {
     name: string;

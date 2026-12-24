@@ -176,7 +176,7 @@ class ArtistSearchIndex {
             const entry = this.#artists.get(id);
 
             if (entry != null) {
-                result[id] = toArtist(entry);
+                result[id] = toArtist(entry.artist, entry.hasHistory);
             }
         }
 
@@ -188,6 +188,29 @@ class ArtistSearchIndex {
 
         if (entry != null) {
             entry.hasHistory = true;
+        }
+    }
+
+    /** Adds an artist, or updates whether a listed one is syncing, without a rebuild. */
+    save(record: ArtistRecord) {
+        const existing = this.#artists.get(record.spotifyId);
+
+        if (existing != null) {
+            existing.artist.syncEnabled = record.syncEnabled;
+
+            return;
+        }
+
+        const fuse = this.#fuse;
+
+        this.add(record);
+
+        const added = this.#artists.get(record.spotifyId);
+
+        // Before finish() there's no search index to extend yet.
+        if (fuse != null && added != null) {
+            fuse.add(added);
+            this.#fuse = fuse;
         }
     }
 
@@ -206,7 +229,9 @@ class ArtistSearchIndex {
 
         return this.#fuse
             .search(query, { limit: MAX_RESULTS })
-            .map((result) => toArtist(result.item));
+            .map((result) =>
+                toArtist(result.item.artist, result.item.hasHistory)
+            );
     }
 }
 
@@ -236,23 +261,26 @@ const normalizeSearchQuery = (input: unknown) => {
     return normalizeArtistName(input);
 };
 
-const toArtist = (entry: IndexedArtist): ArtistWithTrackingStatus => ({
+const toArtist = (
+    artist: ArtistRecord,
+    hasHistory = false
+): ArtistWithTrackingStatus => ({
     external_urls: {
-        spotify: `https://open.spotify.com/artist/${entry.artist.spotifyId}`,
+        spotify: `https://open.spotify.com/artist/${artist.spotifyId}`,
     },
     followers: { href: null, total: null },
     genres: [],
-    hasHistory: entry.hasHistory,
-    id: entry.artist.spotifyId,
+    hasHistory,
+    id: artist.spotifyId,
     images: [],
-    isTracked: entry.hasHistory,
+    isTracked: hasHistory,
     name:
-        entry.artist.displayName.trim() === ""
-            ? entry.artist.spotifyId
-            : entry.artist.displayName,
+        artist.displayName.trim() === ""
+            ? artist.spotifyId
+            : artist.displayName,
     popularity: null,
-    syncEnabled: entry.artist.syncEnabled,
-    uri: `spotify:artist:${entry.artist.spotifyId}`,
+    syncEnabled: artist.syncEnabled,
+    uri: `spotify:artist:${artist.spotifyId}`,
 });
 
 const matchRank = (entry: FuseSortFunctionArg, query: string) => {
@@ -274,5 +302,5 @@ const matchRank = (entry: FuseSortFunctionArg, query: string) => {
     return rank;
 };
 
-export { ArtistSearchIndex, MAX_INDEX_ARTISTS, normalizeSearchQuery };
+export { ArtistSearchIndex, MAX_INDEX_ARTISTS, normalizeSearchQuery, toArtist };
 export type { ArtistRecord, IndexLimits };

@@ -7,6 +7,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { isEmpty } from "lodash";
 import { get } from "@/utils/fetch";
 
+const SEARCH_ARTISTS_KEY = "search-artists-by-name";
+
 const useSearchArtistsByName = (options: SearchArtistsByNameOptions) => {
     const { name } = options;
 
@@ -25,8 +27,8 @@ const useSearchArtistsByName = (options: SearchArtistsByNameOptions) => {
 
             return data;
         },
-        queryKey: ["search-artists-by-name", name],
+        queryKey: [SEARCH_ARTISTS_KEY, name],
     });
 };
 
-export { useSearchArtistsByName };
+export { SEARCH_ARTISTS_KEY, useSearchArtistsByName };

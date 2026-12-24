@@ -5,7 +5,7 @@ type ApiError = {
 
 const ErrorName = {
     ERROR_NOT_FOUND: "ERROR_NOT_FOUND",
-    ERROR_RATE_LIMIT_EXCEEDED: "ERROR_RATE_LIMIT_EXCEEDED",
+    ERROR_RATE_LIMIT: "ERROR_RATE_LIMIT",
     ERROR_UNHANDLED: "ERROR_UNHANDLED",
     ERROR_VALIDATION: "ERROR_VALIDATION",
 } as const;
@@ -49,6 +49,9 @@ const isValidationError = (error: unknown): error is ValidationError =>
 const isNotFoundError = (error: unknown): error is NotFoundError =>
     isApiError(error) && error.name === ErrorName.ERROR_NOT_FOUND;
 
+const isRateLimitError = (error: unknown): error is ApiError =>
+    isApiError(error) && error.name === ErrorName.ERROR_RATE_LIMIT;
+
 const isUnhandledError = (error: unknown): error is UnhandledError =>
     isApiError(error) && error.name === ErrorName.ERROR_UNHANDLED;
 
@@ -57,6 +60,7 @@ export {
     ErrorName,
     isApiError,
     isNotFoundError,
+    isRateLimitError,
     isUnhandledError,
     isValidationError,
     NotFoundError,

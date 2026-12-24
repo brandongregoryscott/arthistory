@@ -4,7 +4,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { isEmpty } from "lodash";
 import { useState } from "react";
 import { useDebounce } from "react-use";
-import { useSearchArtistsByName } from "@/hooks";
+import { useFindArtists } from "@/hooks";
+import { getArtistName } from "@/utils/artist-name";
 import { RequestArtistButton } from "./request-artist-button";
 
 type ArtistSearchProps = {
@@ -18,14 +19,15 @@ type ArtistSearchProps = {
 };
 
 type UntrackedArtistProps = {
-    artist: ArtistWithTrackingStatus;
+    id: string;
+    name: string;
 };
 
 const DEBOUNCE_MS = 200;
 
 const DEFAULT_LABEL = "Find an artist";
 
-/** Finds tracked artists, and offers to request the rest. */
+/** Finds artists by name or Spotify link, and offers to add the missing ones. */
 const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
     const {
         color,
@@ -36,25 +38,20 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
     } = props;
     const navigate = useNavigate();
     const [value, setValue] = useState("");
-    const [name, setName] = useState("");
-    const {
-        data: artists = [],
-        error,
-        isFetching,
-    } = useSearchArtistsByName({
-        name,
-    });
+    const [settledQuery, setSettledQuery] = useState("");
+    const { artists, error, isFetching, newArtistId } =
+        useFindArtists(settledQuery);
     const query = value.trim();
-    const isSettled = query === name && !isFetching;
+    const isSettled = query === settledQuery && !isFetching;
     const collection = createListCollection({
         isItemDisabled: (artist) =>
-            !artist.isTracked || disabledIds.includes(artist.id),
+            !canOpen(artist) || disabledIds.includes(artist.id),
         items: isEmpty(query) ? [] : artists,
-        itemToString: (artist) => artist.name,
+        itemToString: getArtistName,
         itemToValue: (artist) => artist.id,
     });
 
-    useDebounce(() => setName(query), DEBOUNCE_MS, [query]);
+    useDebounce(() => setSettledQuery(query), DEBOUNCE_MS, [query]);
 
     const handleInputValueChange = (
         details: Combobox.InputValueChangeDetails
@@ -111,24 +108,39 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
                         maxH="80"
                         zIndex="dropdown">
                         {collection.items.map((artist) =>
-                            artist.isTracked ? (
+                            canOpen(artist) ? (
                                 <Combobox.Item item={artist} key={artist.id}>
                                     <Combobox.ItemText>
-                                        {artist.name}
+                                        {getArtistName(artist)}
                                     </Combobox.ItemText>
+                                    {!artist.isTracked && (
+                                        <Text color="fg.muted" fontSize="sm">
+                                            Just added
+                                        </Text>
+                                    )}
                                 </Combobox.Item>
                             ) : (
                                 <UntrackedArtist
-                                    artist={artist}
+                                    id={artist.id}
                                     key={artist.id}
+                                    name={getArtistName(artist)}
                                 />
                             )
                         )}
-                        {isEmpty(collection.items) && (
-                            <Text color="fg.muted" p="3" role="status">
-                                {getEmptyMessage(isSettled, error)}
-                            </Text>
-                        )}
+                        {/* Without this part, Chakra hides a dropdown that has no items. */}
+                        <Combobox.Empty p="0" textAlign="start">
+                            {newArtistId !== undefined && isSettled ? (
+                                <UntrackedArtist
+                                    id={newArtistId}
+                                    key={newArtistId}
+                                    name="New to arthistory"
+                                />
+                            ) : (
+                                <Text color="fg.muted" p="3" role="status">
+                                    {getEmptyMessage(isSettled, error)}
+                                </Text>
+                            )}
+                        </Combobox.Empty>
                     </Combobox.Content>
                 </Combobox.Positioner>
             )}
@@ -137,34 +149,40 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
 };
 
 const UntrackedArtist: React.FC<UntrackedArtistProps> = (props) => {
-    const { artist } = props;
+    const { id, name } = props;
 
     return (
         <Box px="2" py="1.5">
-            <Text>{artist.name}</Text>
+            <Text>{name}</Text>
             <Text color="fg.muted" fontSize="sm">
                 Not tracked yet.{" "}
                 <RequestArtistButton
                     h="auto"
-                    id={artist.id}
+                    id={id}
                     minW="0"
                     p="0"
                     size="sm"
                     textDecoration="underline"
                     variant="plain">
-                    Request
+                    Start tracking
                 </RequestArtistButton>
             </Text>
         </Box>
     );
 };
 
+/** Artists who were just added have a page before their first numbers arrive. */
+const canOpen = (artist: ArtistWithTrackingStatus) =>
+    artist.isTracked || artist.syncEnabled === true;
+
 const getEmptyMessage = (isSettled: boolean, error: Error | null) => {
     if (error !== null) {
         return "Search isn't working right now";
     }
 
-    return isSettled ? "No artists found" : "Searching…";
+    return isSettled
+        ? "No artists found. Paste their Spotify link to add them."
+        : "Searching…";
 };
 
 export { ArtistSearch };

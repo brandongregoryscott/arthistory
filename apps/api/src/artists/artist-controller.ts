@@ -6,7 +6,7 @@ import {
     ValidationError,
 } from "@repo/common";
 import { isEmpty, isString, uniq } from "lodash";
-import { artistRequested, searchQueryEntered } from "../analytics";
+import { searchQueryEntered } from "../analytics";
 import { ok } from "../utilities/responses";
 import { normalizeSearchQuery } from "./artist-search-index";
 import { ArtistService } from "./artist-service";
@@ -76,11 +76,11 @@ class ArtistsController {
         request: Request,
         response: Response
     ): Promise<Response> {
-        const id = request.params.id as string;
+        const id = parseArtistId(request.params.id);
 
-        artistRequested({ id });
+        const artist = await ArtistService.trackArtist(id);
 
-        return ok(response, { requested: true });
+        return ok(response, artist);
     }
 
     static async searchArtistsByName(

@@ -1,5 +1,5 @@
 import type { SongSnapshot } from "@repo/common";
-import { isSpotifyId } from "@repo/common";
+import { isSpotifyId, parseSpotifyArtistLink } from "@repo/common";
 import {
     MAX_ARTIST_PAGE_BYTES,
     parseArtistPage as parsePage,
@@ -78,27 +78,9 @@ const parseArtistPage = (html: string, id: string): ArtistPage => {
 };
 
 const parseSpotifyArtistId = (input: string): string => {
-    if (isSpotifyId(input)) {
-        return input;
-    }
+    const id = isSpotifyId(input) ? input : parseSpotifyArtistLink(input);
 
-    let url: URL;
-
-    try {
-        url = new URL(input);
-    } catch {
-        throw new Error("Provide a Spotify artist ID or HTTPS artist URL.");
-    }
-
-    const id = /^\/artist\/([^/]+)\/?$/.exec(url.pathname)?.[1];
-
-    if (
-        url.protocol !== "https:" ||
-        url.host !== "open.spotify.com" ||
-        url.username !== "" ||
-        url.password !== "" ||
-        !isSpotifyId(id)
-    ) {
+    if (id === undefined) {
         throw new Error("Provide a Spotify artist ID or HTTPS artist URL.");
     }
 
