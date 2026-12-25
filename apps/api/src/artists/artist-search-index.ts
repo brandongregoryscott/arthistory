@@ -287,7 +287,6 @@ const parseSearchName = (input: unknown): string => {
 };
 
 const toArtist = (artist: ArtistRecord, hasHistory = false): Artist => ({
-    ...getLegacyFields(artist),
     id: artist.spotifyId,
     isTracked: hasHistory,
     name: isEmpty(artist.displayName.trim())
@@ -295,13 +294,6 @@ const toArtist = (artist: ArtistRecord, hasHistory = false): Artist => ({
         : artist.displayName,
     slug: isEmpty(artist.slug) ? undefined : artist.slug,
     syncEnabled: artist.syncEnabled,
-});
-
-/** Web app versions from before it built its own Spotify links crash without this. */
-const getLegacyFields = (artist: ArtistRecord) => ({
-    external_urls: {
-        spotify: `https://open.spotify.com/artist/${artist.spotifyId}`,
-    },
 });
 
 const matchRank = (entry: FuseSortFunctionArg, query: string) => {
