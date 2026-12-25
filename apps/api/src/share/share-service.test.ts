@@ -1,4 +1,4 @@
-import type { ArtistSnapshot, ArtistWithTrackingStatus } from "@repo/common";
+import type { ArtistSnapshot, Artist } from "@repo/common";
 import { WEEK_MS } from "@repo/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShareService } from "./share-service";
@@ -10,16 +10,11 @@ const ID = "4Z8W4fKeB5YxbusRsdQVPb";
 const SHELL =
     "<head><!-- share --><title>arthistory</title><!-- /share --></head>";
 
-const createArtist = (name = "Mon Leiden"): ArtistWithTrackingStatus => ({
-    external_urls: {},
-    followers: { href: null, total: null },
-    genres: [],
+const createArtist = (name = "Mon Leiden"): Artist => ({
     id: ID,
-    images: [],
     isTracked: true,
     name,
-    popularity: null,
-    uri: `spotify:artist:${ID}`,
+    syncEnabled: true,
 });
 
 const createSnapshots = (): ArtistSnapshot[] =>
@@ -39,9 +34,7 @@ describe("ShareService", () => {
         vi.useRealTimers();
     });
 
-    const createService = (
-        artists: Record<string, ArtistWithTrackingStatus>
-    ) => {
+    const createService = (artists: Record<string, Artist>) => {
         const options = {
             findArtistBySlug: vi.fn((slug: string) =>
                 Object.values(artists).find((artist) => artist.slug === slug)

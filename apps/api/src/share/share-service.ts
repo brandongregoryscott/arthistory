@@ -1,4 +1,4 @@
-import type { ArtistSnapshot, ArtistWithTrackingStatus } from "@repo/common";
+import type { ArtistSnapshot, Artist } from "@repo/common";
 import {
     getArtistName,
     getArtistPalette,
@@ -14,8 +14,8 @@ import { buildSharePage } from "./build-share-page";
 import { renderShareCard } from "./share-card";
 
 type ShareServiceOptions = {
-    findArtistBySlug: (slug: string) => ArtistWithTrackingStatus | undefined;
-    listArtists: (ids: string[]) => Record<string, ArtistWithTrackingStatus>;
+    findArtistBySlug: (slug: string) => Artist | undefined;
+    listArtists: (ids: string[]) => Record<string, Artist>;
     listSnapshots: (id: string) => Promise<ArtistSnapshot[]>;
     readShell: (onError: (error: unknown) => void) => Promise<string>;
     renderCard?: (card: ShareCard) => Promise<Uint8Array>;
@@ -135,10 +135,7 @@ class ShareService {
         }
     }
 
-    async #loadArtist(
-        id: string,
-        artist: ArtistWithTrackingStatus
-    ): Promise<SharedArtist> {
+    async #loadArtist(id: string, artist: Artist): Promise<SharedArtist> {
         const { listSnapshots, webUrl } = this.#options;
         const name = getArtistName(artist);
         const points = toHistoryPoints(await listSnapshots(id));

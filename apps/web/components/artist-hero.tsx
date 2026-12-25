@@ -1,5 +1,5 @@
 import type {
-    ArtistWithTrackingStatus,
+    Artist,
     HistoryPoint,
     Milestone,
     Story,
@@ -17,7 +17,7 @@ import { HistoryChart } from "./history-chart";
 import { GUTTER } from "./page-layout";
 
 type ArtistHeroProps = {
-    artist: ArtistWithTrackingStatus;
+    artist: Artist;
     isCurrent: boolean;
     latest: HistoryPoint;
     milestones: Milestone[];
@@ -38,7 +38,6 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
         props;
     const name = getArtistName(artist);
     const facts = getFacts({ isCurrent, latest, points });
-    const spotifyUrl = artist.external_urls.spotify;
 
     const handleSpotifyClick = () =>
         Analytics.track("Spotify Opened", {
@@ -91,15 +90,13 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
                         </Box>
                     );
                 })}
-                {spotifyUrl !== undefined && (
-                    <ChakraLink
-                        color="inherit"
-                        href={spotifyUrl}
-                        onClick={handleSpotifyClick}
-                        textDecoration="underline">
-                        Open in Spotify
-                    </ChakraLink>
-                )}
+                <ChakraLink
+                    color="inherit"
+                    href={`https://open.spotify.com/artist/${artist.id}`}
+                    onClick={handleSpotifyClick}
+                    textDecoration="underline">
+                    Open in Spotify
+                </ChakraLink>
             </Flex>
             {/* One reading has no line to draw. */}
             {points.length > 1 ? (

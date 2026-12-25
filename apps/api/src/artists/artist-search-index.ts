@@ -1,4 +1,4 @@
-import type { ArtistWithTrackingStatus } from "@repo/common";
+import type { Artist } from "@repo/common";
 import type { FuseSortFunctionArg } from "fuse.js";
 import { isSpotifyId, ValidationError } from "@repo/common";
 import Fuse from "fuse.js";
@@ -150,7 +150,7 @@ class ArtistSearchIndex {
         this.#fuse = undefined;
     }
 
-    findBySlug(slug: string): ArtistWithTrackingStatus | undefined {
+    findBySlug(slug: string): Artist | undefined {
         const entry = this.#slugs.get(slug);
 
         return entry === undefined
@@ -192,8 +192,8 @@ class ArtistSearchIndex {
         });
     }
 
-    list(ids: string[]): Record<string, ArtistWithTrackingStatus> {
-        const result: Record<string, ArtistWithTrackingStatus> = {};
+    list(ids: string[]): Record<string, Artist> {
+        const result: Record<string, Artist> = {};
 
         for (const id of ids) {
             const entry = this.#artists.get(id);
@@ -239,7 +239,7 @@ class ArtistSearchIndex {
         this.#fuse = fuse;
     }
 
-    search(input: string): ArtistWithTrackingStatus[] {
+    search(input: string): Artist[] {
         const query = normalizeArtistName(parseSearchName(input));
 
         if (isEmpty(query)) {
@@ -286,26 +286,22 @@ const parseSearchName = (input: unknown): string => {
     return input;
 };
 
-const toArtist = (
-    artist: ArtistRecord,
-    hasHistory = false
-): ArtistWithTrackingStatus => ({
-    external_urls: {
-        spotify: `https://open.spotify.com/artist/${artist.spotifyId}`,
-    },
-    followers: { href: null, total: null },
-    genres: [],
-    hasHistory,
+const toArtist = (artist: ArtistRecord, hasHistory = false): Artist => ({
+    ...getLegacyFields(artist),
     id: artist.spotifyId,
-    images: [],
     isTracked: hasHistory,
     name: isEmpty(artist.displayName.trim())
         ? artist.spotifyId
         : artist.displayName,
-    popularity: null,
     slug: isEmpty(artist.slug) ? undefined : artist.slug,
     syncEnabled: artist.syncEnabled,
-    uri: `spotify:artist:${artist.spotifyId}`,
+});
+
+/** Web app versions from before it built its own Spotify links crash without this. */
+const getLegacyFields = (artist: ArtistRecord) => ({
+    external_urls: {
+        spotify: `https://open.spotify.com/artist/${artist.spotifyId}`,
+    },
 });
 
 const matchRank = (entry: FuseSortFunctionArg, query: string) => {

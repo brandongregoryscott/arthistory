@@ -1,41 +1,69 @@
-import type { ApiErrorResponse, ApiSuccessResponse } from "@repo/common";
+import type { ApiResponse } from "@repo/common";
+import { ErrorName, isApiError } from "@repo/common";
+import { isEmpty } from "lodash-es";
 import { config } from "@/utils/config";
 
-const CONTENT_TYPE = "Content-Type";
-
-const HEADERS = {
-    [CONTENT_TYPE]: "application/json",
+type RequestOptions = {
+    /** Fills in the route's `:name` parts. */
+    params?: Record<string, string>;
+    query?: Record<string, string>;
+    /** One of the route constants. */
+    route: string;
 };
 
+/** Returns the data from the API's responses, and throws an `Error` for everything else. */
 class ApiClient {
-    static async get<T>(route: string): Promise<T> {
-        return requestJson(route);
+    static async get<T>(options: RequestOptions): Promise<T> {
+        return request<T>(options);
     }
 
-    static async post<TBody, TResponse>(route: string, body: TBody) {
-        return requestJson<TResponse>(route, {
-            body: JSON.stringify(body),
-            headers: HEADERS,
-            method: "POST",
-        });
+    static async post<T>(options: RequestOptions): Promise<T> {
+        return request<T>(options, { method: "POST" });
     }
 }
 
-const requestJson = async <T>(
-    route: string,
-    options?: RequestInit
+const request = async <T>(
+    options: RequestOptions,
+    init?: RequestInit
 ): Promise<T> => {
-    const response = await fetch(`${config.API_URL}${route}`, options);
+    const response = await fetch(
+        `${config.API_URL}${buildPath(options)}`,
+        init
+    );
+    const body = await readBody<T>(response);
 
-    if (!response.ok) {
-        const { error } = (await response.json()) as ApiErrorResponse;
-
-        throw error;
+    if (!response.ok || body === undefined || body.error !== null) {
+        throw toError(body?.error, response.status);
     }
 
-    const result = (await response.json()) as ApiSuccessResponse<T>;
-
-    return result as T;
+    return body.data;
 };
+
+const buildPath = (options: RequestOptions) => {
+    const { params = {}, query = {}, route } = options;
+    const path = route.replace(/:(\w+)/g, (_match, name: string) =>
+        encodeURIComponent(params[name] ?? "")
+    );
+
+    return isEmpty(query) ? path : `${path}?${new URLSearchParams(query)}`;
+};
+
+/** Undefined when the body isn't JSON, like the error page a proxy sends while the API is down. */
+const readBody = async <T>(
+    response: Response
+): Promise<ApiResponse<T> | undefined> => {
+    try {
+        return (await response.json()) as ApiResponse<T>;
+    } catch {
+        return undefined;
+    }
+};
+
+const toError = (error: unknown, status: number): Error =>
+    isApiError(error)
+        ? Object.assign(new Error(error.message), { name: error.name })
+        : Object.assign(new Error(`The API returned HTTP ${status}.`), {
+              name: ErrorName.ERROR_UNHANDLED,
+          });
 
 export { ApiClient };

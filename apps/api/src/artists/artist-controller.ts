@@ -1,6 +1,6 @@
 import type {
     ArtistSnapshot,
-    ArtistWithTrackingStatus,
+    Artist,
     SnapshotResolution,
     SongHistoryObservation,
 } from "@repo/common";
@@ -42,7 +42,7 @@ class ArtistController {
 
     // Has to stay above the routes with an :id, which would match an artist called "snapshots".
     @Get(GET_ARTIST_BY_SLUG_ROUTE)
-    getArtistBySlug(@Param("slug") slug: string): ArtistWithTrackingStatus {
+    getArtistBySlug(@Param("slug") slug: string): Artist {
         return this.#artistService.getArtistBySlug(slug);
     }
 
@@ -58,9 +58,7 @@ class ArtistController {
     }
 
     @Get(LIST_ARTISTS_ROUTE)
-    listArtists(
-        @Query("ids") ids: unknown
-    ): Record<string, ArtistWithTrackingStatus> {
+    listArtists(@Query("ids") ids: unknown): Record<string, Artist> {
         return this.#artistService.listArtists({ ids: parseArtistIds(ids) });
     }
 
@@ -73,16 +71,12 @@ class ArtistController {
 
     @HttpCode(200)
     @Post(REQUEST_ARTIST_ROUTE)
-    async requestArtist(
-        @Param("id") id: string
-    ): Promise<ArtistWithTrackingStatus> {
+    async requestArtist(@Param("id") id: string): Promise<Artist> {
         return this.#artistService.trackArtist(parseArtistId(id));
     }
 
     @Get(SEARCH_ARTISTS_BY_NAME_ROUTE)
-    searchArtistsByName(
-        @Query("name") name: unknown
-    ): ArtistWithTrackingStatus[] {
+    searchArtistsByName(@Query("name") name: unknown): Artist[] {
         return this.#artistService.searchArtists(parseSearchName(name));
     }
 }

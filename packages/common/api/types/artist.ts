@@ -1,23 +1,16 @@
-/**
- * Artist display metadata. Unavailable current audience metrics remain null.
- */
 type Artist = {
-    external_urls: Record<string, string>;
-    followers: {
-        href: null | string;
-        total: null | number;
-    };
-    genres: string[];
     id: string;
-    images: Array<{ height: number; url: string; width: number }>;
+    /** Whether they have any stored history. */
+    isTracked: boolean;
+    /** Their ID until a name has been collected. */
     name: string;
-    popularity: null | number;
-    uri: string;
+    /** Used in links. Missing until the artist has a name with letters or numbers in it. */
+    slug?: string;
+    /** Whether they're updated every week. */
+    syncEnabled: boolean;
 };
 
-/**
- * Transfer object for returning data to the frontend
- */
+/** One reading of an artist's audience. Null means it wasn't available. */
 type ArtistSnapshot = {
     capturedAt?: string;
     followers: null | number;
@@ -27,15 +20,4 @@ type ArtistSnapshot = {
     timestamp: string;
 };
 
-/**
- * Historical availability (isTracked) and optional owner-controlled collection state
- */
-type ArtistWithTrackingStatus = {
-    hasHistory?: boolean;
-    isTracked: boolean;
-    /** Used in links. Missing until the artist has a name with letters or numbers in it. */
-    slug?: string;
-    syncEnabled?: boolean;
-} & Artist;
-
-export type { Artist, ArtistSnapshot, ArtistWithTrackingStatus };
+export type { Artist, ArtistSnapshot };
