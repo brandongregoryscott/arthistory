@@ -1,16 +1,20 @@
 import type { ButtonProps } from "@chakra-ui/react";
 import { Button, Text } from "@chakra-ui/react";
 import { isNotFoundError, isRateLimitError } from "@repo/common";
+import type { RequestSource } from "@/utils/analytics";
 import { useRequestArtist } from "@/hooks";
 
 /** `children` is the label before the request is sent. */
 type RequestArtistButtonProps = {
     id: string;
+    source: RequestSource;
 } & Omit<ButtonProps, "disabled" | "id" | "loading" | "onClick">;
 
 const RequestArtistButton: React.FC<RequestArtistButtonProps> = (props) => {
-    const { children, id, ...buttonProps } = props;
-    const { error, isPending, isSuccess, mutate } = useRequestArtist();
+    const { children, id, source, ...buttonProps } = props;
+    const { error, isPending, isSuccess, mutate } = useRequestArtist({
+        source,
+    });
 
     const handleRequestClick = () => mutate({ id });
 

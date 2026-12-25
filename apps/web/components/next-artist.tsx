@@ -1,6 +1,7 @@
 import { Box, Link as ChakraLink, Flex, Text } from "@chakra-ui/react";
 import { Link } from "@tanstack/react-router";
 import { useGetHome } from "@/hooks";
+import { trackEvent } from "@/utils/analytics";
 import { getNextCover } from "@/utils/artist-covers";
 import { getArtistPalette } from "@/utils/artist-palette";
 import { CoverArt } from "./cover-art";
@@ -23,6 +24,12 @@ const NextArtist: React.FC<NextArtistProps> = (props) => {
 
     const { background, foreground, tone } = getArtistPalette(next.id);
 
+    const handleClick = () =>
+        trackEvent("Artist Selected", {
+            artistId: next.id,
+            source: "next artist",
+        });
+
     return (
         <ChakraLink
             _hover={{ textDecoration: "none" }}
@@ -30,7 +37,10 @@ const NextArtist: React.FC<NextArtistProps> = (props) => {
             bg={background}
             color={foreground}
             display="block">
-            <Link params={{ id: next.id }} to="/artists/$id">
+            <Link
+                onClick={handleClick}
+                params={{ id: next.id }}
+                to="/artists/$id">
                 <Flex
                     align="flex-end"
                     gap="8"

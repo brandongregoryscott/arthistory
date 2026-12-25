@@ -5,7 +5,6 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { request } from "node:http";
 import { deflateSync, gzipSync } from "node:zlib";
-import posthog from "posthog-js";
 import {
     afterAll,
     afterEach,
@@ -69,8 +68,6 @@ describe("app", () => {
         vi.stubEnv("POCKETBASE_URL", "http://pocketbase.invalid");
         vi.stubEnv("POCKETBASE_SUPERUSER_EMAIL", "owner@example.com");
         vi.stubEnv("POCKETBASE_SUPERUSER_PASSWORD", "test-password");
-
-        vi.spyOn(posthog, "init").mockImplementation(() => posthog);
 
         const { ArtistsController } =
             await import("./artists/artist-controller.js");

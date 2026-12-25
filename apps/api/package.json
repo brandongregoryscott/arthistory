@@ -12,8 +12,7 @@
         "fuse.js": "7.5.0",
         "lodash": "4.17.21",
         "pino": "10.4.0",
-        "pocketbase": "0.28.1",
-        "posthog-js": "1.144.2"
+        "pocketbase": "0.28.1"
     },
     "devDependencies": {
         "@repo/typescript-config": "*",

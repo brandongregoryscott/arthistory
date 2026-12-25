@@ -15,6 +15,7 @@ import { HeroHeading } from "@/components/hero-heading";
 import { GUTTER, PageLayout } from "@/components/page-layout";
 import { ScaleToggle } from "@/components/scale-toggle";
 import { useComparedArtists } from "@/hooks";
+import { trackEvent } from "@/utils/analytics";
 import { DEFAULT_PALETTE } from "@/utils/artist-palette";
 import { parseComparedIds } from "@/utils/compared-ids";
 
@@ -49,9 +50,27 @@ const ComparePage: React.FC = () => {
             search: { ids: nextIds.join(",") },
         });
 
-    const handleAdd = (id: string) => setIds([...ids, id]);
+    const handleAdd = (id: string) => {
+        const nextIds = [...ids, id];
 
-    const handleRemove = (id: string) => setIds(without(ids, id));
+        setIds(nextIds);
+        trackEvent("Comparison Changed", {
+            action: "added",
+            artistId: id,
+            artistIds: nextIds,
+        });
+    };
+
+    const handleRemove = (id: string) => {
+        const nextIds = without(ids, id);
+
+        setIds(nextIds);
+        trackEvent("Comparison Changed", {
+            action: "removed",
+            artistId: id,
+            artistIds: nextIds,
+        });
+    };
 
     const handleScaleChange = (isShared: boolean) => setIsScaleShared(isShared);
 

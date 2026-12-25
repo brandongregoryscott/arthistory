@@ -8,6 +8,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useGetArtistSnapshots } from "@/hooks";
+import { trackEvent } from "@/utils/analytics";
 import { getArtistPalette } from "@/utils/artist-palette";
 import { HeroHeading } from "./hero-heading";
 import { CHART_HEIGHT_PX, HistoryChart } from "./history-chart";
@@ -29,6 +30,12 @@ const FeaturedArtist: React.FC<FeaturedArtistProps> = (props) => {
     });
     const points = useMemo(() => toHistoryPoints(snapshots ?? []), [snapshots]);
     const gain = Math.round(getLatestWeeklyGain(points) ?? 0);
+
+    const handleClick = () =>
+        trackEvent("Artist Selected", {
+            artistId: id,
+            source: "featured artist",
+        });
 
     return (
         <Box>
@@ -62,7 +69,10 @@ const FeaturedArtist: React.FC<FeaturedArtistProps> = (props) => {
                         h="48px"
                         mt="5"
                         px="6">
-                        <Link params={{ id }} to="/artists/$id">
+                        <Link
+                            onClick={handleClick}
+                            params={{ id }}
+                            to="/artists/$id">
                             See the full history
                         </Link>
                     </Button>

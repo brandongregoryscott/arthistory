@@ -37,10 +37,6 @@ vi.mock("./artist-registry", () => ({
     },
 }));
 
-vi.mock("../analytics", () => ({
-    searchQueryEntered: vi.fn(),
-}));
-
 const SPOTIFY_ID = "1111111111111111111111";
 
 describe("local artist metadata controllers", () => {

@@ -6,7 +6,6 @@ import {
     ValidationError,
 } from "@repo/common";
 import { isEmpty, isString, uniq } from "lodash";
-import { searchQueryEntered } from "../analytics";
 import { ok } from "../utilities/responses";
 import { normalizeSearchQuery } from "./artist-search-index";
 import { ArtistService } from "./artist-service";
@@ -89,14 +88,9 @@ class ArtistsController {
     ): Promise<Response> {
         normalizeSearchQuery(request.query.name);
 
-        const name = request.query.name as string;
-        const { artists, total } = await ArtistService.searchArtists(name);
-
-        searchQueryEntered({
-            query: name,
-            totalCount: total,
-            trackedCount: artists.filter((artist) => artist.isTracked).length,
-        });
+        const artists = await ArtistService.searchArtists(
+            request.query.name as string
+        );
 
         return ok(response, artists);
     }

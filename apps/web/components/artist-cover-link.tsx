@@ -2,6 +2,7 @@ import type { ArtistCover } from "@repo/common";
 import { Link as ChakraLink, Flex, Text } from "@chakra-ui/react";
 import { formatShortMonth, isRecent } from "@repo/common";
 import { Link } from "@tanstack/react-router";
+import { trackEvent } from "@/utils/analytics";
 import { getArtistPalette } from "@/utils/artist-palette";
 import { formatCompact } from "@/utils/format";
 import { CoverArt } from "./cover-art";
@@ -15,6 +16,13 @@ const ArtistCoverLink: React.FC<ArtistCoverLinkProps> = (props) => {
     const { curve, followers, id, name, story, time } = cover;
     const { background, foreground, tone } = getArtistPalette(id);
 
+    const handleClick = () =>
+        trackEvent("Artist Selected", {
+            artistId: id,
+            source: "shelf",
+            storyKind: story.kind,
+        });
+
     return (
         <ChakraLink
             _hover={{
@@ -25,7 +33,7 @@ const ArtistCoverLink: React.FC<ArtistCoverLinkProps> = (props) => {
             color="ink"
             display="block"
             transition="transform .18s">
-            <Link params={{ id }} to="/artists/$id">
+            <Link onClick={handleClick} params={{ id }} to="/artists/$id">
                 <Flex
                     aspectRatio="1"
                     bg={background}

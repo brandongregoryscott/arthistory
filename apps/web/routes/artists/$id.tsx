@@ -23,6 +23,7 @@ import {
     useGetArtistSnapshots,
     useListArtists,
     useListSongSnapshots,
+    useTrackArtistView,
 } from "@/hooks";
 import { getArtistName } from "@/utils/artist-name";
 import { DEFAULT_PALETTE, getArtistPalette } from "@/utils/artist-palette";
@@ -56,7 +57,8 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
         isLoading: isHistoryLoading,
     } = useGetArtistSnapshots({ id, resolution: "weekly" });
     // Not part of the loading or error states, so a songs failure never hides the history.
-    const { data: songSnapshots = [] } = useListSongSnapshots({ id });
+    const { data: songSnapshots = [], isLoading: areSongsLoading } =
+        useListSongSnapshots({ id });
     const { milestones, points, stories } = useMemo(() => {
         const points = toHistoryPoints(snapshots ?? []);
 
@@ -69,12 +71,25 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
     const artist = artists?.[id];
     const error: ApiError | null = artistError ?? snapshotsError;
     const palette = getArtistPalette(id);
+    const topSongs = getTopSongs(songSnapshots);
     const [first] = points;
     const latest = points.at(-1);
     const [story] = stories;
     const name = artist === undefined ? undefined : getArtistName(artist);
 
     useTitle(name === undefined ? "arthistory" : `${name} · arthistory`);
+    useTrackArtistView({
+        artistId: id,
+        hasTopSongs: topSongs !== undefined,
+        isFound: artist !== undefined,
+        isReady:
+            !isArtistLoading &&
+            !isHistoryLoading &&
+            !areSongsLoading &&
+            error === null,
+        isSyncEnabled: artist?.syncEnabled === true,
+        readingCount: points.length,
+    });
 
     if (isArtistLoading || isHistoryLoading) {
         return (
@@ -181,7 +196,7 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
                 latest={latest}
                 milestones={milestones}
                 palette={palette}
-                topSongs={getTopSongs(songSnapshots)}
+                topSongs={topSongs}
             />
             <NextArtist id={id} />
         </PageLayout>

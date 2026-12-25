@@ -7,6 +7,7 @@ import type {
 import { Box, Link as ChakraLink, Flex, Heading, Text } from "@chakra-ui/react";
 import { formatNumber, getLatestWeeklyGain } from "@repo/common";
 import type { ArtistPalette } from "@/utils/artist-palette";
+import { trackEvent } from "@/utils/analytics";
 import { getArtistName } from "@/utils/artist-name";
 import { formatChange, formatDay } from "@/utils/format";
 import { HistoryChart } from "./history-chart";
@@ -35,6 +36,9 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
     const name = getArtistName(artist);
     const facts = getFacts({ isCurrent, latest, points });
     const spotifyUrl = artist.external_urls.spotify;
+
+    const handleSpotifyClick = () =>
+        trackEvent("Spotify Opened", { spotifyId: artist.id, type: "artist" });
 
     return (
         <Box px={GUTTER}>
@@ -85,6 +89,7 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
                     <ChakraLink
                         color="inherit"
                         href={spotifyUrl}
+                        onClick={handleSpotifyClick}
                         textDecoration="underline">
                         Open in Spotify
                     </ChakraLink>

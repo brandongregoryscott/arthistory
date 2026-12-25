@@ -1,10 +1,12 @@
 import type { ArtistWithTrackingStatus } from "@repo/common";
 import { Box, Combobox, createListCollection, Text } from "@chakra-ui/react";
+import { parseSpotifyArtistLink } from "@repo/common";
 import { useNavigate } from "@tanstack/react-router";
 import { isEmpty } from "lodash";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useDebounce } from "react-use";
 import { useFindArtists } from "@/hooks";
+import { trackEvent } from "@/utils/analytics";
 import { getArtistName } from "@/utils/artist-name";
 import { RequestArtistButton } from "./request-artist-button";
 
@@ -25,6 +27,9 @@ type UntrackedArtistProps = {
 
 const DEBOUNCE_MS = 200;
 
+/** Long enough that a search isn't recorded while it's still being typed. */
+const TRACKING_DEBOUNCE_MS = 1500;
+
 const DEFAULT_LABEL = "Find an artist";
 
 /** Finds artists by name or Spotify link, and offers to add the missing ones. */
@@ -41,6 +46,7 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
     const [settledQuery, setSettledQuery] = useState("");
     const { artists, error, isFetching, newArtistId } =
         useFindArtists(settledQuery);
+    const trackedQuery = useRef("");
     const query = value.trim();
     const isSettled = query === settledQuery && !isFetching;
     const collection = createListCollection({
@@ -53,6 +59,32 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
 
     useDebounce(() => setSettledQuery(query), DEBOUNCE_MS, [query]);
 
+    const trackSearch = () => {
+        if (isEmpty(query) || query === trackedQuery.current) {
+            return;
+        }
+
+        // Spotify's share links end with a code that identifies who shared them.
+        const [queryWithoutCode = ""] = query.split("?");
+
+        trackedQuery.current = query;
+        trackEvent("Artist Searched", {
+            isLink: parseSpotifyArtistLink(query) !== undefined,
+            query: queryWithoutCode,
+            totalCount: artists.length,
+        });
+    };
+
+    useDebounce(
+        () => {
+            if (isSettled && error === null) {
+                trackSearch();
+            }
+        },
+        TRACKING_DEBOUNCE_MS,
+        [query, isSettled]
+    );
+
     const handleInputValueChange = (
         details: Combobox.InputValueChangeDetails
     ) => setValue(details.inputValue);
@@ -64,12 +96,19 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
             return;
         }
 
+        // Picking someone ends the search, even if it was quick.
+        trackSearch();
+
         if (onSelect !== undefined) {
             onSelect(itemValue);
 
             return;
         }
 
+        trackEvent("Artist Selected", {
+            artistId: itemValue,
+            source: "search",
+        });
         void navigate({ params: { id: itemValue }, to: "/artists/$id" });
     };
 
@@ -162,6 +201,7 @@ const UntrackedArtist: React.FC<UntrackedArtistProps> = (props) => {
                     minW="0"
                     p="0"
                     size="sm"
+                    source="search"
                     textDecoration="underline"
                     variant="plain">
                     Start tracking

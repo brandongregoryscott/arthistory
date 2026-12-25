@@ -4,13 +4,13 @@
     "globalEnv": ["DEBUG"],
     "tasks": {
         "build": {
-            "env": ["VITE_API_URL"],
+            "env": ["VITE_API_URL", "VITE_POSTHOG_HOST", "VITE_POSTHOG_KEY"],
             "inputs": ["$TURBO_DEFAULT$", ".env"],
             "dependsOn": ["^build"],
             "outputs": ["dist/**", "build/**"]
         },
         "dev": {
-            "env": ["VITE_API_URL"],
+            "env": ["VITE_API_URL", "VITE_POSTHOG_HOST", "VITE_POSTHOG_KEY"],
             "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local"],
             "cache": false,
             "persistent": true

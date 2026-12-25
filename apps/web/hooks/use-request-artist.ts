@@ -1,12 +1,24 @@
 import type { RequestArtistOptions, RequestArtistResult } from "@repo/common";
-import { REQUEST_ARTIST_ROUTE } from "@repo/common";
+import {
+    isNotFoundError,
+    isRateLimitError,
+    REQUEST_ARTIST_ROUTE,
+} from "@repo/common";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { RequestSource } from "@/utils/analytics";
+import { trackEvent } from "@/utils/analytics";
 import { post } from "@/utils/fetch";
 import { LIST_ARTISTS_KEY } from "./use-list-artists";
 import { SEARCH_ARTISTS_KEY } from "./use-search-artists-by-name";
 
+type UseRequestArtistOptions = {
+    /** Where the visitor asked from. */
+    source: RequestSource;
+};
+
 /** Turns on weekly updates for an artist, adding them first if they're new. */
-const useRequestArtist = () => {
+const useRequestArtist = (options: UseRequestArtistOptions) => {
+    const { source } = options;
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -23,7 +35,19 @@ const useRequestArtist = () => {
 
             return data;
         },
-        onSuccess: async () => {
+        onError: (error, variables) =>
+            trackEvent("Artist Requested", {
+                artistId: variables.id,
+                result: getFailure(error),
+                source,
+            }),
+        onSuccess: async (artist) => {
+            trackEvent("Artist Requested", {
+                artistId: artist.id,
+                result: artist.isTracked ? "resumed" : "added",
+                source,
+            });
+
             await Promise.all(
                 [LIST_ARTISTS_KEY, SEARCH_ARTISTS_KEY].map((key) =>
                     queryClient.invalidateQueries({ queryKey: [key] })
@@ -31,6 +55,14 @@ const useRequestArtist = () => {
             );
         },
     });
+};
+
+const getFailure = (error: Error) => {
+    if (isNotFoundError(error)) {
+        return "not found";
+    }
+
+    return isRateLimitError(error) ? "rate limited" : "failed";
 };
 
 export { useRequestArtist };
