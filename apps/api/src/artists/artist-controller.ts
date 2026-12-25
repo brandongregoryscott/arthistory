@@ -5,12 +5,12 @@ import {
     isSpotifyId,
     ValidationError,
 } from "@repo/common";
-import { isEmpty, isString, uniq } from "lodash";
-import { ok } from "../utilities/responses";
+import { isEmpty, isString, uniq } from "lodash-es";
+import { Responses } from "../utilities/responses";
 import { normalizeSearchQuery } from "./artist-search-index";
 import { ArtistService } from "./artist-service";
 
-class ArtistsController {
+class ArtistController {
     static async getArtistSnapshots(
         request: Request,
         response: Response
@@ -24,21 +24,21 @@ class ArtistsController {
             resolution,
         });
 
-        return ok(response, snapshots);
+        return Responses.ok(response, snapshots);
     }
 
     static async listArtists(request: Request, response: Response) {
         const ids = parseArtistIds(request.query.ids);
 
         if (isEmpty(ids)) {
-            return ok(response, {});
+            return Responses.ok(response, {});
         }
 
         const artists = await ArtistService.listArtists({
             ids,
         });
 
-        return ok(response, artists);
+        return Responses.ok(response, artists);
     }
 
     static async listArtistSnapshots(
@@ -49,7 +49,7 @@ class ArtistsController {
         const resolution = parseResolution(request.query.resolution);
 
         if (isEmpty(ids)) {
-            return ok(response, []);
+            return Responses.ok(response, []);
         }
 
         const snapshots = await ArtistService.listArtistSnapshots({
@@ -57,7 +57,7 @@ class ArtistsController {
             resolution,
         });
 
-        return ok(response, snapshots);
+        return Responses.ok(response, snapshots);
     }
 
     static async listSongSnapshots(
@@ -68,7 +68,7 @@ class ArtistsController {
 
         const snapshots = await ArtistService.listSongSnapshots({ id });
 
-        return ok(response, snapshots);
+        return Responses.ok(response, snapshots);
     }
 
     static async requestArtist(
@@ -79,7 +79,7 @@ class ArtistsController {
 
         const artist = await ArtistService.trackArtist(id);
 
-        return ok(response, artist);
+        return Responses.ok(response, artist);
     }
 
     static async searchArtistsByName(
@@ -92,7 +92,7 @@ class ArtistsController {
             request.query.name as string
         );
 
-        return ok(response, artists);
+        return Responses.ok(response, artists);
     }
 }
 
@@ -109,7 +109,7 @@ const parseArtistIds = (value: unknown) => {
         throw new ValidationError("Provide comma-separated artist IDs.");
     }
 
-    const ids = uniq(value.split(",").filter((id) => id !== ""));
+    const ids = uniq(value.split(",").filter((id) => !isEmpty(id)));
 
     if (ids.length > 50 || ids.some((id) => !isSpotifyId(id))) {
         throw new ValidationError(
@@ -132,4 +132,4 @@ const parseResolution = (value: unknown): SnapshotResolution => {
     return value;
 };
 
-export { ArtistsController };
+export { ArtistController };

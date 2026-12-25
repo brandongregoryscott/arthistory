@@ -1,0 +1,7 @@
+/**
+ * Numeric Pocketbase columns use this sentinel for missing audience metrics.
+ * Measured zero remains zero; API responses use null.
+ */
+const MISSING_METRIC = -1;
+
+export { MISSING_METRIC };

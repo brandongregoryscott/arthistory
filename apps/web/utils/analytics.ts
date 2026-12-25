@@ -1,6 +1,7 @@
 import type { StoryKind } from "@repo/common";
+import { isEmpty } from "lodash-es";
 import { posthog } from "posthog-js";
-import { POSTHOG_HOST, POSTHOG_KEY } from "@/utils/config";
+import { config } from "@/utils/config";
 
 /** The part of the site that led to an artist. */
 type ArtistSource =
@@ -45,37 +46,39 @@ type AnalyticsEvents = {
     };
 };
 
-/** Page views are recorded from here on, including moves between pages. */
-const startAnalytics = () => {
-    if (POSTHOG_KEY === "") {
-        return;
+class Analytics {
+    /** Page views are recorded from here on, including moves between pages. */
+    static start() {
+        if (isEmpty(config.POSTHOG_KEY)) {
+            return;
+        }
+
+        posthog.init(config.POSTHOG_KEY, {
+            // Skips the feature flags and remote settings we don't use.
+            advanced_disable_flags: true,
+            api_host: config.POSTHOG_HOST,
+            autocapture: false,
+            capture_pageview: "history_change",
+            // Nothing is stored in the browser. This also has to be on in PostHog's project settings.
+            cookieless_mode: "always",
+            disable_external_dependency_loading: true,
+            disable_session_recording: true,
+            person_profiles: "never",
+            rageclick: false,
+        });
     }
 
-    posthog.init(POSTHOG_KEY, {
-        // Skips the feature flags and remote settings we don't use.
-        advanced_disable_flags: true,
-        api_host: POSTHOG_HOST,
-        autocapture: false,
-        capture_pageview: "history_change",
-        // Nothing is stored in the browser. This also has to be on in PostHog's project settings.
-        cookieless_mode: "always",
-        disable_external_dependency_loading: true,
-        disable_session_recording: true,
-        person_profiles: "never",
-        rageclick: false,
-    });
-};
+    static track<TName extends keyof AnalyticsEvents>(
+        name: TName,
+        properties: AnalyticsEvents[TName]
+    ) {
+        if (isEmpty(config.POSTHOG_KEY)) {
+            return;
+        }
 
-const trackEvent = <TName extends keyof AnalyticsEvents>(
-    name: TName,
-    properties: AnalyticsEvents[TName]
-) => {
-    if (POSTHOG_KEY === "") {
-        return;
+        posthog.capture(name, properties);
     }
+}
 
-    posthog.capture(name, properties);
-};
-
-export { startAnalytics, trackEvent };
+export { Analytics };
 export type { ArtistSource, RequestSource };

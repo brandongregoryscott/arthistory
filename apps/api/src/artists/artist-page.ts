@@ -3,7 +3,9 @@ import { isSpotifyId, parseSpotifyArtistLink } from "@repo/common";
 import {
     MAX_ARTIST_PAGE_BYTES,
     parseArtistPage as parsePage,
-} from "../../../../pocketbase/hooks/artist-page-parser.js";
+} from "../../../../pocketbase/hooks/parse-artist-page.js";
+
+type PageHttpErrorOptions = { retryAfterMs: null | number; status: number };
 
 type ArtistPage = {
     displayName: string;
@@ -15,8 +17,6 @@ type ArtistPage = {
     songs: null | SongSnapshot[];
     spotifyId: string;
 };
-
-type PageHttpErrorOptions = { retryAfterMs: null | number; status: number };
 
 const REQUEST_TIMEOUT_MS = 15000;
 

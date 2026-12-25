@@ -4,8 +4,8 @@ import type {
 } from "@repo/common";
 import { GET_ARTIST_SNAPSHOTS_ROUTE } from "@repo/common";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { isEmpty } from "lodash";
-import { get } from "@/utils/fetch";
+import { isEmpty } from "lodash-es";
+import { ApiClient } from "@/utils/api-client";
 
 const useGetArtistSnapshots = (options: GetArtistSnapshotsOptions) =>
     useQuery(getArtistSnapshotsQuery(options));
@@ -16,7 +16,7 @@ const getArtistSnapshotsQuery = (options: GetArtistSnapshotsOptions) => {
     return queryOptions({
         enabled: !isEmpty(id),
         queryFn: async () => {
-            const { data, error } = (await get(
+            const { data, error } = (await ApiClient.get(
                 `${GET_ARTIST_SNAPSHOTS_ROUTE.replace(":id", id)}?resolution=${resolution}`
             )) as GetArtistSnapshotsResult;
 

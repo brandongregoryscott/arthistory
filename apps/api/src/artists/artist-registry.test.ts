@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TOKEN } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { TestUtils } from "../../test/test-utils";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 import { ArtistRegistry } from "./artist-registry";
 
 const ID = "6lcwlkAjBPSKnFBZjjZFJs";
@@ -31,7 +31,7 @@ describe("ArtistRegistry", () => {
             if (url.includes("auth-with-password")) {
                 return Response.json({
                     record: { id: "owner" },
-                    token: TOKEN,
+                    token: TestUtils.TOKEN,
                 });
             }
 
@@ -59,7 +59,7 @@ describe("ArtistRegistry", () => {
             read: vi.fn(async () => PAGE),
         };
         const registry = new ArtistRegistry({
-            client: new PocketBaseClient(CONFIG),
+            client: new PocketbaseClient(CONFIG),
             pages,
         });
 
@@ -110,7 +110,7 @@ describe("ArtistRegistry", () => {
             if (url.includes("auth-with-password")) {
                 return Response.json({
                     record: { id: "owner" },
-                    token: TOKEN,
+                    token: TestUtils.TOKEN,
                 });
             }
 
@@ -137,7 +137,7 @@ describe("ArtistRegistry", () => {
         };
 
         const result = await new ArtistRegistry({
-            client: new PocketBaseClient(CONFIG),
+            client: new PocketbaseClient(CONFIG),
             pages,
         }).add(ID);
 
@@ -149,7 +149,7 @@ describe("ArtistRegistry", () => {
         const fetch = vi.fn(async (url: string) =>
             Response.json(
                 url.includes("auth-with-password")
-                    ? { record: { id: "owner" }, token: TOKEN }
+                    ? { record: { id: "owner" }, token: TestUtils.TOKEN }
                     : { items: [] }
             )
         );
@@ -157,7 +157,7 @@ describe("ArtistRegistry", () => {
         vi.stubGlobal("fetch", fetch);
 
         const registry = new ArtistRegistry({
-            client: new PocketBaseClient(CONFIG),
+            client: new PocketbaseClient(CONFIG),
             pages: {
                 read: async () => {
                     throw new Error("Identity mismatch");
@@ -180,7 +180,7 @@ describe("ArtistRegistry", () => {
                     if (url.includes("auth-with-password")) {
                         return Response.json({
                             record: { id: "owner" },
-                            token: TOKEN,
+                            token: TestUtils.TOKEN,
                         });
                     }
 
@@ -206,7 +206,7 @@ describe("ArtistRegistry", () => {
 
             const pages = { read: vi.fn(async () => PAGE) };
             const registry = new ArtistRegistry({
-                client: new PocketBaseClient(CONFIG),
+                client: new PocketbaseClient(CONFIG),
                 pages,
             });
 

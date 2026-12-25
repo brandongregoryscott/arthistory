@@ -6,9 +6,9 @@ import type {
     SongHistoryObservation,
 } from "@repo/common";
 import { NotFoundError } from "@repo/common";
-import { loadPocketBaseConfig } from "../config";
+import { loadPocketbaseConfig } from "../config";
 import { artistSnapshotStore, songSnapshotStore } from "../snapshots";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 import { ArtistCache } from "./artist-cache";
 import { ArtistPageHttpError } from "./artist-page";
 import { ArtistRegistry } from "./artist-registry";
@@ -21,7 +21,7 @@ type ListArtistSnapshotsOptions = {
 
 type ListArtistsOptions = { ids: string[] };
 
-const client = new PocketBaseClient(loadPocketBaseConfig());
+const client = new PocketbaseClient(loadPocketbaseConfig());
 
 const artistCache = new ArtistCache({ client });
 

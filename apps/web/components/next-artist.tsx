@@ -1,8 +1,8 @@
 import { Box, Link as ChakraLink, Flex, Text } from "@chakra-ui/react";
 import { Link } from "@tanstack/react-router";
 import { useGetHome } from "@/hooks";
-import { trackEvent } from "@/utils/analytics";
-import { getNextCover } from "@/utils/artist-covers";
+import { Analytics } from "@/utils/analytics";
+import { ArtistCoverUtils } from "@/utils/artist-cover-utils";
 import { getArtistPalette } from "@/utils/artist-palette";
 import { CoverArt } from "./cover-art";
 import { GUTTER } from "./page-layout";
@@ -16,7 +16,8 @@ type NextArtistProps = {
 const NextArtist: React.FC<NextArtistProps> = (props) => {
     const { id } = props;
     const { data: home } = useGetHome();
-    const next = home === undefined ? undefined : getNextCover(home, id);
+    const next =
+        home === undefined ? undefined : ArtistCoverUtils.getNext(home, id);
 
     if (next === undefined) {
         return null;
@@ -25,7 +26,7 @@ const NextArtist: React.FC<NextArtistProps> = (props) => {
     const { background, foreground, tone } = getArtistPalette(next.id);
 
     const handleClick = () =>
-        trackEvent("Artist Selected", {
+        Analytics.track("Artist Selected", {
             artistId: next.id,
             source: "next artist",
         });

@@ -5,5 +5,11 @@
     "name": "@repo/common",
     "private": true,
     "types": "index.ts",
-    "version": "0.0.0"
+    "version": "0.0.0",
+    "dependencies": {
+        "lodash-es": "4.17.23"
+    },
+    "devDependencies": {
+        "@types/lodash-es": "4.17.12"
+    }
 }

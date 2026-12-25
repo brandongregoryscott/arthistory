@@ -20,7 +20,7 @@ const artist = (name: string, options: HistoryOptions): ComparedArtist => {
     return {
         id: name,
         name,
-        points: Array.from({ length: weeks + 1 }, (_, week) => ({
+        points: Array.from({ length: weeks + 1 }, (_item, week) => ({
             followers: from + ((to - from) * week) / weeks,
             monthlyListeners: null,
             popularity: null,
@@ -159,7 +159,9 @@ describe("comparison", () => {
     it("doesn't date an overtake that happened while nobody was recording", () => {
         const withGap = (compared: ComparedArtist): ComparedArtist => ({
             ...compared,
-            points: compared.points.filter((_, week) => week < 15 || week > 30),
+            points: compared.points.filter(
+                (_item, week) => week < 15 || week > 30
+            ),
         });
 
         expect(

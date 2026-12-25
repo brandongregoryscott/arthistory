@@ -1,3 +1,4 @@
+import { sortBy } from "lodash-es";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -14,7 +15,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const HOOKS = resolve(ROOT, "pocketbase/dist/hooks");
 
 // Load the actual build output as CommonJS without Node's module resolver or
-// globals. Recreate each registered callback in a fresh context, as PocketBase
+// globals. Recreate each registered callback in a fresh context, as Pocketbase
 // does, so a compiler-generated reference to outer scope fails here.
 const loadCommonJS = (filename: string): Record<string, unknown> => {
     const module: CommonJSModule = { exports: {} };
@@ -29,7 +30,7 @@ const loadCommonJS = (filename: string): Record<string, unknown> => {
     return module.exports;
 };
 
-describe("compiled PocketBase hooks", () => {
+describe("compiled Pocketbase hooks", () => {
     beforeAll(() => {
         execFileSync(
             process.execPath,
@@ -41,16 +42,19 @@ describe("compiled PocketBase hooks", () => {
     });
 
     it("emits CommonJS helpers and excludes tests from deployment", () => {
-        expect(readdirSync(HOOKS).sort()).toEqual([
-            "artist-page-http.js",
-            "artist-page-parser.js",
+        expect(sortBy(readdirSync(HOOKS))).toEqual([
             "artist-sync.js",
             "artist-sync.pb.js",
-            "constants.js",
+            "missing-metric.js",
+            "parse-artist-page.js",
+            "read-artist-name.js",
+            "save-snapshot.js",
+            "sync-app.js",
+            "sync-dates.js",
             "validation.js",
             "validation.pb.js",
         ]);
-        expect(loadCommonJS(resolve(HOOKS, "constants.js"))).toEqual({
+        expect(loadCommonJS(resolve(HOOKS, "missing-metric.js"))).toEqual({
             MISSING_METRIC: -1,
         });
     });

@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { ArtistRegistry } from "../artists/artist-registry";
-import { loadPocketBaseConfig } from "../config";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { loadPocketbaseConfig } from "../config";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 
 const main = async () => {
     const { values } = parseArgs({ options: { artist: { type: "string" } } });
@@ -11,7 +11,7 @@ const main = async () => {
     }
 
     const result = await new ArtistRegistry({
-        client: new PocketBaseClient(loadPocketBaseConfig()),
+        client: new PocketbaseClient(loadPocketbaseConfig()),
     }).add(values.artist);
 
     process.stdout.write(JSON.stringify(result, null, 4) + "\n");

@@ -1,4 +1,4 @@
-import { isError } from "lodash";
+import { isError } from "lodash-es";
 import { parseArgs } from "node:util";
 import { ArtistPageClient, ArtistPageHttpError } from "../artists/artist-page";
 

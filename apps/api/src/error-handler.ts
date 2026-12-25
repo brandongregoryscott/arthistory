@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { isNotFoundError, isValidationError } from "@repo/common";
-import { logRequestError } from "./logging";
-import { badRequest, internalError, notFound } from "./utilities/responses";
+import { logRequestError } from "./logger";
+import { Responses } from "./utilities/responses";
 
 /**
  * Global error handler for uncaught exceptions, which attempts to properly set the status code
@@ -26,14 +26,14 @@ const errorHandler = async (
     }
 
     if (isNotFoundError(error)) {
-        return notFound(response, error);
+        return Responses.notFound(response, error);
     }
 
     if (isValidationError(error)) {
-        return badRequest(response, error);
+        return Responses.badRequest(response, error);
     }
 
-    return internalError(response);
+    return Responses.internalError(response);
 };
 
 export { errorHandler };

@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TOKEN } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { TestUtils } from "../../test/test-utils";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 import { SongSnapshotStore } from "./song-snapshot-store";
+
+type TestRow = { expand: { song?: { spotifyId: string } } } & Omit<
+    typeof row,
+    "expand"
+>;
+
+type RemoteOptions = {
+    artistExists: boolean;
+};
 
 const ID = "1".repeat(22);
 
@@ -25,16 +34,7 @@ const config = {
 };
 
 const createStore = () =>
-    new SongSnapshotStore({ client: new PocketBaseClient(config) });
-
-type TestRow = { expand: { song?: { spotifyId: string } } } & Omit<
-    typeof row,
-    "expand"
->;
-
-type RemoteOptions = {
-    artistExists: boolean;
-};
+    new SongSnapshotStore({ client: new PocketbaseClient(config) });
 
 const remote = (
     records: TestRow[],
@@ -46,7 +46,10 @@ const remote = (
         "fetch",
         vi.fn(async (input: string) => {
             if (input.includes("auth-with-password")) {
-                return Response.json({ record: { id: "owner" }, token: TOKEN });
+                return Response.json({
+                    record: { id: "owner" },
+                    token: TestUtils.TOKEN,
+                });
             }
 
             const url = new URL(input);
@@ -111,7 +114,7 @@ describe("SongSnapshotStore", () => {
     });
 
     it("paginates observations sharing a week without dropping songs", async () => {
-        const records = Array.from({ length: 501 }, (_, index) => ({
+        const records = Array.from({ length: 501 }, (_item, index) => ({
             ...row,
             expand: {
                 song: { spotifyId: String(index + 1).padStart(22, "0") },

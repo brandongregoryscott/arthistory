@@ -11,20 +11,20 @@ import {
 } from "@repo/common";
 import cors from "cors";
 import express from "express";
-import { ArtistsController } from "./artists/artist-controller";
-import { TRUST_PROXY_HOPS } from "./config";
+import { ArtistController } from "./artists/artist-controller";
+import { config } from "./config";
+import { createMetrics } from "./create-metrics";
 import { errorHandler } from "./error-handler";
-import { requestLogging } from "./logging";
+import { requestLogging } from "./logger";
 import { MetaController } from "./meta/meta-controller";
-import { createMetrics } from "./metrics";
 import { HomeController } from "./stories/home-controller";
-import { readRateLimiter, requestRateLimiter } from "./utilities/rate-limiter";
+import { rateLimiters } from "./utilities/rate-limiters";
 
 const app = express();
 
 const metrics = createMetrics();
 
-app.set("trust proxy", TRUST_PROXY_HOPS);
+app.set("trust proxy", config.TRUST_PROXY_HOPS);
 
 app.use(requestLogging());
 app.use(metrics.middleware);
@@ -35,7 +35,7 @@ app.get("/health", (_request: Request, response: Response): Response =>
     response.json({ ok: true })
 );
 
-app.use(readRateLimiter);
+app.use(rateLimiters.read);
 
 app.get(GET_HOME_ROUTE, HomeController.get);
 
@@ -43,19 +43,19 @@ app.get(GET_LATEST_META_ROUTE, MetaController.latest);
 
 app.post(
     REQUEST_ARTIST_ROUTE,
-    requestRateLimiter,
-    ArtistsController.requestArtist
+    rateLimiters.request,
+    ArtistController.requestArtist
 );
 
-app.get(SEARCH_ARTISTS_BY_NAME_ROUTE, ArtistsController.searchArtistsByName);
+app.get(SEARCH_ARTISTS_BY_NAME_ROUTE, ArtistController.searchArtistsByName);
 
-app.get(GET_ARTIST_SNAPSHOTS_ROUTE, ArtistsController.getArtistSnapshots);
+app.get(GET_ARTIST_SNAPSHOTS_ROUTE, ArtistController.getArtistSnapshots);
 
-app.get(LIST_SONG_SNAPSHOTS_ROUTE, ArtistsController.listSongSnapshots);
+app.get(LIST_SONG_SNAPSHOTS_ROUTE, ArtistController.listSongSnapshots);
 
-app.get(LIST_ARTISTS_ROUTE, ArtistsController.listArtists);
+app.get(LIST_ARTISTS_ROUTE, ArtistController.listArtists);
 
-app.get(LIST_ARTIST_SNAPSHOTS_ROUTE, ArtistsController.listArtistSnapshots);
+app.get(LIST_ARTIST_SNAPSHOTS_ROUTE, ArtistController.listArtistSnapshots);
 
 app.use(errorHandler);
 

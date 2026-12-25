@@ -1,5 +1,5 @@
 import { parseSpotifyArtistLink } from "@repo/common";
-import { isEmpty } from "lodash";
+import { isEmpty } from "lodash-es";
 import { useListArtists } from "./use-list-artists";
 import { useSearchArtistsByName } from "./use-search-artists-by-name";
 

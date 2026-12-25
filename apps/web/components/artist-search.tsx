@@ -1,14 +1,14 @@
 import type { ArtistWithTrackingStatus } from "@repo/common";
-import { Box, Combobox, createListCollection, Text } from "@chakra-ui/react";
+import { Combobox, createListCollection, Text } from "@chakra-ui/react";
 import { parseSpotifyArtistLink } from "@repo/common";
 import { useNavigate } from "@tanstack/react-router";
-import { isEmpty } from "lodash";
+import { isEmpty } from "lodash-es";
 import { useRef, useState } from "react";
 import { useDebounce } from "react-use";
 import { useFindArtists } from "@/hooks";
-import { trackEvent } from "@/utils/analytics";
-import { getArtistName } from "@/utils/artist-name";
-import { RequestArtistButton } from "./request-artist-button";
+import { Analytics } from "@/utils/analytics";
+import { getArtistName } from "@/utils/get-artist-name";
+import { UntrackedArtist } from "./untracked-artist";
 
 type ArtistSearchProps = {
     color: string;
@@ -18,11 +18,6 @@ type ArtistSearchProps = {
     /** Opens the artist's page unless this is set. */
     onSelect?: (id: string) => void;
     placeholder?: string;
-};
-
-type UntrackedArtistProps = {
-    id: string;
-    name: string;
 };
 
 const DEBOUNCE_MS = 200;
@@ -68,7 +63,7 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
         const [queryWithoutCode = ""] = query.split("?");
 
         trackedQuery.current = query;
-        trackEvent("Artist Searched", {
+        Analytics.track("Artist Searched", {
             isLink: parseSpotifyArtistLink(query) !== undefined,
             query: queryWithoutCode,
             totalCount: artists.length,
@@ -105,7 +100,7 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
             return;
         }
 
-        trackEvent("Artist Selected", {
+        Analytics.track("Artist Selected", {
             artistId: itemValue,
             source: "search",
         });
@@ -184,30 +179,6 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
                 </Combobox.Positioner>
             )}
         </Combobox.Root>
-    );
-};
-
-const UntrackedArtist: React.FC<UntrackedArtistProps> = (props) => {
-    const { id, name } = props;
-
-    return (
-        <Box px="2" py="1.5">
-            <Text>{name}</Text>
-            <Text color="fg.muted" fontSize="sm">
-                Not tracked yet.{" "}
-                <RequestArtistButton
-                    h="auto"
-                    id={id}
-                    minW="0"
-                    p="0"
-                    size="sm"
-                    source="search"
-                    textDecoration="underline"
-                    variant="plain">
-                    Start tracking
-                </RequestArtistButton>
-            </Text>
-        </Box>
     );
 };
 

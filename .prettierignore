@@ -7,5 +7,5 @@ apps/web/routeTree.gen.ts
 apps/web/.next/
 apps/web/out/
 
-# Upstream PocketBase runtime declarations
+# Upstream Pocketbase runtime declarations
 pocketbase/vendor/

@@ -1,14 +1,14 @@
 import type { ArtistCover, StoryKind } from "@repo/common";
 import { Box, Button, Grid, Text } from "@chakra-ui/react";
 import {
-    formatNumber,
     getLatestWeeklyGain,
+    NumberUtils,
     toHistoryPoints,
 } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useGetArtistSnapshots } from "@/hooks";
-import { trackEvent } from "@/utils/analytics";
+import { Analytics } from "@/utils/analytics";
 import { getArtistPalette } from "@/utils/artist-palette";
 import { HeroHeading } from "./hero-heading";
 import { CHART_HEIGHT_PX, HistoryChart } from "./history-chart";
@@ -22,7 +22,8 @@ type FeaturedArtistProps = {
 const WEEKLY_STORIES: StoryKind[] = ["steady", "surge"];
 
 const FeaturedArtist: React.FC<FeaturedArtistProps> = (props) => {
-    const { id, name, story } = props.artist;
+    const { artist } = props;
+    const { id, name, story } = artist;
     const palette = getArtistPalette(id);
     const { data: snapshots, isError } = useGetArtistSnapshots({
         id,
@@ -32,7 +33,7 @@ const FeaturedArtist: React.FC<FeaturedArtistProps> = (props) => {
     const gain = Math.round(getLatestWeeklyGain(points) ?? 0);
 
     const handleClick = () =>
-        trackEvent("Artist Selected", {
+        Analytics.track("Artist Selected", {
             artistId: id,
             source: "featured artist",
         });
@@ -57,7 +58,7 @@ const FeaturedArtist: React.FC<FeaturedArtistProps> = (props) => {
                         {story.detail}
                         {gain > 0 &&
                             !WEEKLY_STORIES.includes(story.kind) &&
-                            ` Up ${formatNumber(gain)} in the latest week.`}
+                            ` Up ${NumberUtils.formatNumber(gain)} in the latest week.`}
                     </Text>
                     <Button
                         asChild={true}

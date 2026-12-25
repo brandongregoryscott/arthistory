@@ -1,12 +1,16 @@
 import type { SongHistoryObservation } from "@repo/common";
 import { isSpotifyId, ValidationError } from "@repo/common";
-import { isString } from "lodash";
-import type { PocketBaseClient } from "../storage/pocketbase";
-import { MISSING_METRIC } from "../../../../pocketbase/hooks/constants.js";
-import { PAGE_SIZE } from "../storage/pocketbase";
-import { isPocketBaseRecordId } from "../utilities/validation";
-import { listArtistIdentities } from "./artist-identity";
+import { isString, sortBy } from "lodash-es";
+import type { PocketbaseClient } from "../storage/pocketbase-client";
+import { MISSING_METRIC } from "../../../../pocketbase/hooks/missing-metric.js";
+import { PAGE_SIZE } from "../storage/pocketbase-client";
+import { isPocketbaseRecordId } from "../utilities/is-pocketbase-record-id";
+import { listArtistIdentities } from "./list-artist-identities";
 import { MAX_SNAPSHOTS, READ_TIMEOUT_MS } from "./read-limits";
+
+type SongSnapshotStoreOptions = {
+    client: PocketbaseClient;
+};
 
 type SongSnapshotRecord = {
     artist: string;
@@ -19,12 +23,8 @@ type SongSnapshotRecord = {
     weekStart: string;
 };
 
-type SongSnapshotStoreOptions = {
-    client: PocketBaseClient;
-};
-
 class SongSnapshotStore {
-    readonly #client: PocketBaseClient;
+    readonly #client: PocketbaseClient;
 
     constructor(options: SongSnapshotStoreOptions) {
         this.#client = options.client;
@@ -72,7 +72,7 @@ class SongSnapshotStore {
 
                 if (
                     record.artist !== artist.id ||
-                    !isPocketBaseRecordId(record.id) ||
+                    !isPocketbaseRecordId(record.id) ||
                     record.id <= cursor ||
                     !isSpotifyId(spotifyId) ||
                     !Number.isFinite(Date.parse(record.weekStart)) ||
@@ -105,13 +105,7 @@ class SongSnapshotStore {
             }
         }
 
-        return observations.sort((a, b) => {
-            const timestamp = a.timestamp.localeCompare(b.timestamp);
-
-            return timestamp !== 0
-                ? timestamp
-                : a.spotifyId.localeCompare(b.spotifyId);
-        });
+        return sortBy(observations, ["timestamp", "spotifyId"]);
     }
 }
 

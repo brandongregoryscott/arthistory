@@ -1,7 +1,7 @@
 import type { Request } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createResponse } from "../../test/test-utils";
-import { ArtistsController } from "./artist-controller";
+import { TestUtils } from "../../test/test-utils";
+import { ArtistController } from "./artist-controller";
 import { ArtistPageHttpError } from "./artist-page";
 import { ArtistSearchIndex } from "./artist-search-index";
 
@@ -14,7 +14,7 @@ const cache = vi.hoisted(() => ({
 const track = vi.hoisted(() => vi.fn());
 
 vi.mock("../config", () => ({
-    loadPocketBaseConfig: () => ({
+    loadPocketbaseConfig: () => ({
         email: "owner@example.com",
         password: "test-password",
         url: "http://pocketbase.invalid",
@@ -64,18 +64,18 @@ describe("local artist metadata controllers", () => {
         "rejects invalid song history IDs %j",
         async (id) => {
             await expect(
-                ArtistsController.listSongSnapshots(
+                ArtistController.listSongSnapshots(
                     { params: { id } } as unknown as Request,
-                    createResponse().value
+                    TestUtils.createResponse().value
                 )
             ).rejects.toMatchObject({ name: "ERROR_VALIDATION" });
         }
     );
 
     it("keeps the search envelope and reports history independently of enrollment without Spotify", async () => {
-        const response = createResponse();
+        const response = TestUtils.createResponse();
 
-        await ArtistsController.searchArtistsByName(
+        await ArtistController.searchArtistsByName(
             { query: { name: "Dustr" } } as unknown as Request,
             response.value
         );
@@ -95,9 +95,9 @@ describe("local artist metadata controllers", () => {
     });
 
     it("reads stored display names and preserves missing audience metrics", async () => {
-        const response = createResponse();
+        const response = TestUtils.createResponse();
 
-        await ArtistsController.listArtists(
+        await ArtistController.listArtists(
             { query: { ids: SPOTIFY_ID } } as unknown as Request,
             response.value
         );
@@ -115,7 +115,7 @@ describe("local artist metadata controllers", () => {
     });
 
     it("tracks a requested artist and shows the change right away", async () => {
-        const response = createResponse();
+        const response = TestUtils.createResponse();
         const artist = {
             aliases: [],
             displayName: "Duster",
@@ -126,7 +126,7 @@ describe("local artist metadata controllers", () => {
 
         track.mockResolvedValue(artist);
 
-        await ArtistsController.requestArtist(
+        await ArtistController.requestArtist(
             { params: { id: SPOTIFY_ID } } as unknown as Request,
             response.value
         );
@@ -149,9 +149,9 @@ describe("local artist metadata controllers", () => {
         );
 
         await expect(
-            ArtistsController.requestArtist(
+            ArtistController.requestArtist(
                 { params: { id: SPOTIFY_ID } } as unknown as Request,
-                createResponse().value
+                TestUtils.createResponse().value
             )
         ).rejects.toMatchObject({ name: "ERROR_NOT_FOUND" });
 
@@ -160,9 +160,9 @@ describe("local artist metadata controllers", () => {
 
     it("rejects an invalid requested ID before contacting Spotify", async () => {
         await expect(
-            ArtistsController.requestArtist(
+            ArtistController.requestArtist(
                 { params: { id: "bad-id" } } as unknown as Request,
-                createResponse().value
+                TestUtils.createResponse().value
             )
         ).rejects.toMatchObject({ name: "ERROR_VALIDATION" });
 
@@ -172,10 +172,10 @@ describe("local artist metadata controllers", () => {
     it.each([undefined, ["Duster"], "x".repeat(101)])(
         "rejects invalid search input %j before searching",
         async (name) => {
-            const response = createResponse();
+            const response = TestUtils.createResponse();
 
             await expect(
-                ArtistsController.searchArtistsByName(
+                ArtistController.searchArtistsByName(
                     { query: { name } } as unknown as Request,
                     response.value
                 )
@@ -188,14 +188,14 @@ describe("local artist metadata controllers", () => {
     it.each([
         undefined,
         "bad-id",
-        Array.from({ length: 51 }, (_, number) =>
+        Array.from({ length: 51 }, (_item, number) =>
             String(number).padStart(22, "0")
         ).join(","),
     ])("rejects invalid lookup IDs %j before reading metadata", async (ids) => {
-        const response = createResponse();
+        const response = TestUtils.createResponse();
 
         await expect(
-            ArtistsController.listArtists(
+            ArtistController.listArtists(
                 { query: { ids } } as unknown as Request,
                 response.value
             )

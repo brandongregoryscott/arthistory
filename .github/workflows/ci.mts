@@ -93,7 +93,7 @@ for (const [command, expected] of Object.entries(commands)) {
 NODE`,
         }),
         step({
-            name: "Apply PocketBase migrations",
+            name: "Apply Pocketbase migrations",
             if: "matrix.image == 'pocketbase'",
             run: "docker run --rm --entrypoint /usr/local/bin/pocketbase ci-pocketbase:check migrate up --dir /tmp/pb-smoke --migrationsDir /pb_migrations --hooksDir /pb_hooks",
         }),

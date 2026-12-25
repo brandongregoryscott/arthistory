@@ -20,6 +20,6 @@ const config = defineConfig({
     },
 });
 
-const system = createSystem(defaultConfig, config);
+const theme = createSystem(defaultConfig, config);
 
-export { system };
+export { theme };

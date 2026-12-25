@@ -3,8 +3,8 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { routeTree } from "./routeTree.gen";
-import { system } from "./theme";
-import { startAnalytics } from "./utils/analytics";
+import { theme } from "./theme";
+import { Analytics } from "./utils/analytics";
 import "./global.css";
 
 const router = createRouter({ routeTree });
@@ -22,11 +22,11 @@ if (root === null) {
     throw new Error("Missing application root.");
 }
 
-startAnalytics();
+Analytics.start();
 
 createRoot(root).render(
     <StrictMode>
-        <ChakraProvider value={system}>
+        <ChakraProvider value={theme}>
             <RouterProvider router={router} />
         </ChakraProvider>
     </StrictMode>

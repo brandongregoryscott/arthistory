@@ -1,13 +1,13 @@
 import { Box, Grid, Text } from "@chakra-ui/react";
 import {
     compareArtists,
-    formatShortMonth,
+    DateUtils,
     getCurveScale,
     getWeeklyPoints,
     isRecent,
 } from "@repo/common";
 import { createFileRoute } from "@tanstack/react-router";
-import { without } from "lodash";
+import { isString, without } from "lodash-es";
 import { useState } from "react";
 import { useTitle } from "react-use";
 import { ComparisonColumns } from "@/components/comparison-columns";
@@ -15,16 +15,21 @@ import { HeroHeading } from "@/components/hero-heading";
 import { GUTTER, PageLayout } from "@/components/page-layout";
 import { ScaleToggle } from "@/components/scale-toggle";
 import { useComparedArtists } from "@/hooks";
-import { trackEvent } from "@/utils/analytics";
+import { Analytics } from "@/utils/analytics";
 import { DEFAULT_PALETTE } from "@/utils/artist-palette";
-import { parseComparedIds } from "@/utils/compared-ids";
+import { parseComparedIds } from "@/utils/parse-compared-ids";
 
 type CompareSearch = {
     /** Spotify IDs, separated by commas. */
     ids?: string;
 };
 
-const ComparePage: React.FC = () => {
+const Route = createFileRoute("/compare")({
+    component: ComparePage,
+    validateSearch,
+});
+
+function ComparePage() {
     useTitle("Compare artists · arthistory");
 
     const search = Route.useSearch();
@@ -54,7 +59,7 @@ const ComparePage: React.FC = () => {
         const nextIds = [...ids, id];
 
         setIds(nextIds);
-        trackEvent("Comparison Changed", {
+        Analytics.track("Comparison Changed", {
             action: "added",
             artistId: id,
             artistIds: nextIds,
@@ -65,7 +70,7 @@ const ComparePage: React.FC = () => {
         const nextIds = without(ids, id);
 
         setIds(nextIds);
-        trackEvent("Comparison Changed", {
+        Analytics.track("Comparison Changed", {
             action: "removed",
             artistId: id,
             artistIds: nextIds,
@@ -115,8 +120,11 @@ const ComparePage: React.FC = () => {
                                     />
                                     <Text color="soft" fontSize="15px" mt="3">
                                         Drawn from{" "}
-                                        {formatShortMonth(scale.start)} to{" "}
-                                        {formatShortMonth(scale.end)},{" "}
+                                        {DateUtils.formatShortMonth(
+                                            scale.start
+                                        )}{" "}
+                                        to{" "}
+                                        {DateUtils.formatShortMonth(scale.end)},{" "}
                                         {isScaleShared
                                             ? "all to the same scale."
                                             : "each to its own scale."}
@@ -131,14 +139,10 @@ const ComparePage: React.FC = () => {
             </Grid>
         </PageLayout>
     );
-};
+}
 
-const validateSearch = (search: Record<string, unknown>): CompareSearch =>
-    typeof search.ids === "string" ? { ids: search.ids } : {};
-
-const Route = createFileRoute("/compare")({
-    component: ComparePage,
-    validateSearch,
-});
+function validateSearch(search: Record<string, unknown>): CompareSearch {
+    return isString(search.ids) ? { ids: search.ids } : {};
+}
 
 export { Route };

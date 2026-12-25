@@ -1,7 +1,7 @@
 import type { ArtistSnapshot } from "@repo/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DueArtist, SaveStoriesOptions } from "./story-store";
-import { createDueArtist } from "../../test/test-utils";
+import { TestUtils } from "../../test/test-utils";
 import { StoryJob } from "./story-job";
 
 const NOW = Date.UTC(2026, 11, 24);
@@ -12,7 +12,7 @@ const snapshot = (
 ): ArtistSnapshot => ({
     capturedAt: timestamp,
     followers,
-    id: createDueArtist(1).spotifyId,
+    id: TestUtils.createDueArtist(1).spotifyId,
     popularity: null,
     timestamp,
 });
@@ -49,9 +49,9 @@ describe("StoryJob", () => {
 
     it("saves the stories, curve and latest count for every due artist", async () => {
         const { job, save } = createJob([
-            createDueArtist(1),
-            createDueArtist(2),
-            createDueArtist(3),
+            TestUtils.createDueArtist(1),
+            TestUtils.createDueArtist(2),
+            TestUtils.createDueArtist(3),
         ]);
 
         expect(await job.run(vi.fn())).toStrictEqual({
@@ -59,7 +59,7 @@ describe("StoryJob", () => {
             saved: 3,
         });
         expect(save.mock.calls[0]?.[0]).toMatchObject({
-            artist: createDueArtist(1),
+            artist: TestUtils.createDueArtist(1),
             computedAt: NOW,
             curve: [
                 { x: 0, y: 0.667 },
@@ -75,7 +75,7 @@ describe("StoryJob", () => {
     });
 
     it("records artists without usable readings, so they aren't retried every run", async () => {
-        const { job, list, save } = createJob([createDueArtist(1)]);
+        const { job, list, save } = createJob([TestUtils.createDueArtist(1)]);
 
         list.mockResolvedValue([snapshot("2026-12-14T00:00:00.000Z", null)]);
         await job.run(vi.fn());
@@ -89,8 +89,8 @@ describe("StoryJob", () => {
 
     it("reports a failed artist and moves on to the next", async () => {
         const { job, list, save } = createJob([
-            createDueArtist(1),
-            createDueArtist(2),
+            TestUtils.createDueArtist(1),
+            TestUtils.createDueArtist(2),
         ]);
         const onError = vi.fn();
 
@@ -102,7 +102,7 @@ describe("StoryJob", () => {
         });
         expect(onError).toHaveBeenCalledOnce();
         expect(save.mock.calls[0]?.[0].artist).toStrictEqual(
-            createDueArtist(2)
+            TestUtils.createDueArtist(2)
         );
     });
 

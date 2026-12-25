@@ -1,11 +1,7 @@
+import { isEmpty, maxBy, minBy, orderBy } from "lodash-es";
 import type { HistoryPoint } from "../artist-history/index.js";
-import {
-    formatApproximate,
-    formatLongMonth,
-    formatNumber,
-    formatRatio,
-    getWeeklyPoints,
-} from "../artist-history/index.js";
+import { getWeeklyPoints } from "../artist-history/index.js";
+import { DateUtils, NumberUtils } from "../formatting/index.js";
 import { DAY_MS, isRecent, MAX_STEP_MS } from "../readings/index.js";
 
 /** `points` are oldest first. */
@@ -49,7 +45,7 @@ const MIN_SHARED_MS = 90 * DAY_MS;
 
 /** Turns any set of histories into one headline that their readings support. */
 const compareArtists = (artists: ComparedArtist[]): Comparison => {
-    const recorded = artists.filter((artist) => artist.points.length > 0);
+    const recorded = artists.filter((artist) => !isEmpty(artist.points));
     const [first, second] = recorded;
     const latest = first?.points.at(-1);
 
@@ -63,7 +59,7 @@ const compareArtists = (artists: ComparedArtist[]): Comparison => {
 
     if (second === undefined) {
         return {
-            detail: `${formatNumber(latest.followers)} followers in ${formatLongMonth(latest.time)}.`,
+            detail: `${NumberUtils.formatNumber(latest.followers)} followers in ${DateUtils.formatLongMonth(latest.time)}.`,
             growth: [],
             headline: `Who should ${first.name} go up against?`,
         };
@@ -81,9 +77,7 @@ const compareArtists = (artists: ComparedArtist[]): Comparison => {
         return { ...describeGrowth(recorded, period), growth };
     }
 
-    const [biggest = first] = [...recorded].sort(
-        (a, b) => getFollowers(b) - getFollowers(a)
-    );
+    const biggest = maxBy(recorded, getFollowers) ?? first;
 
     return {
         detail: "There aren't enough readings from the same dates to compare their growth yet.",
@@ -98,7 +92,7 @@ const formatGrowth = (percent: number): string => {
         return "No real change";
     }
 
-    return `${percent > 0 ? "Up" : "Down"} ${formatNumber(Math.abs(percent))}%`;
+    return `${percent > 0 ? "Up" : "Down"} ${NumberUtils.formatNumber(Math.abs(percent))}%`;
 };
 
 /** Artists with a short history sit out, rather than shrinking the period for everyone. */
@@ -123,28 +117,21 @@ const getSharedGrowth = (
         return undefined;
     }
 
-    const [fastest, next, ...others] = histories
-        .flatMap((history) => {
-            const { artist, points } = history;
-            const from = getNearest(points, start);
-            const to = getNearest(points, end);
+    const growth = histories.flatMap((history) => {
+        const { artist, points } = history;
+        const from = getNearest(points, start);
+        const to = getNearest(points, end);
 
-            // Growth from nothing has no percentage.
-            if (
-                from === undefined ||
-                to === undefined ||
-                from.followers === 0
-            ) {
-                return [];
-            }
+        // Growth from nothing has no percentage.
+        if (from === undefined || to === undefined || from.followers === 0) {
+            return [];
+        }
 
-            const gained = to.followers - from.followers;
+        const gained = to.followers - from.followers;
 
-            return [
-                { artist, gained, percent: (gained / from.followers) * 100 },
-            ];
-        })
-        .sort((a, b) => b.percent - a.percent);
+        return [{ artist, gained, percent: (gained / from.followers) * 100 }];
+    });
+    const [fastest, next, ...others] = orderBy(growth, "percent", "desc");
 
     if (fastest === undefined || next === undefined) {
         return undefined;
@@ -155,19 +142,17 @@ const getSharedGrowth = (
 
 /** The last time one artist passed another while both were being recorded, if they're still ahead. */
 const getLatestOvertake = (artists: ComparedArtist[]): Overtake | undefined => {
-    const [latest] = artists
-        .flatMap((winner) =>
-            artists
-                .filter(
-                    (loser) =>
-                        loser !== winner &&
-                        getFollowers(winner) > getFollowers(loser)
-                )
-                .flatMap((loser) => getOvertakes(winner, loser))
-        )
-        .sort((a, b) => b.time - a.time);
+    const overtakes = artists.flatMap((winner) =>
+        artists
+            .filter(
+                (loser) =>
+                    loser !== winner &&
+                    getFollowers(winner) > getFollowers(loser)
+            )
+            .flatMap((loser) => getOvertakes(winner, loser))
+    );
 
-    return latest;
+    return maxBy(overtakes, "time");
 };
 
 const getOvertakes = (
@@ -208,14 +193,14 @@ const describeOvertake = (
 ): Omit<Comparison, "growth"> => {
     const { loser, loserFollowers, time, winner, winnerFollowers } = overtake;
     const [fastest] = period?.growth ?? [];
-    const counts = `They had ${formatNumber(winnerFollowers)} and ${formatNumber(loserFollowers)} followers that week.`;
+    const counts = `They had ${NumberUtils.formatNumber(winnerFollowers)} and ${NumberUtils.formatNumber(loserFollowers)} followers that week.`;
 
     return {
         detail:
             period === undefined || fastest === undefined
                 ? counts
                 : `${counts} ${fastest.artist.name} grew ${period.growth.length === 2 ? "faster" : "the fastest"} from ${formatPeriod(period)}: ${formatGrowth(fastest.percent).toLowerCase()}.`,
-        headline: `${winner.name} passed ${loser.name} in ${formatLongMonth(time)}`,
+        headline: `${winner.name} passed ${loser.name} in ${DateUtils.formatLongMonth(time)}`,
     };
 };
 
@@ -239,7 +224,7 @@ const describeGrowth = (
     const ratio = fastest.percent / next.percent;
     const speed =
         next.percent >= 1 && ratio >= 1.5
-            ? `${formatRatio(ratio)}× as fast as`
+            ? `${NumberUtils.formatRatio(ratio)}× as fast as`
             : "faster than";
 
     return {
@@ -278,21 +263,17 @@ const getNearest = (
     points: HistoryPoint[],
     time: number
 ): HistoryPoint | undefined => {
-    const [nearest] = [...points].sort(
-        (a, b) => Math.abs(a.time - time) - Math.abs(b.time - time)
-    );
-
-    return nearest;
+    return minBy(points, (point) => Math.abs(point.time - time));
 };
 
 const getFollowers = (artist: ComparedArtist): number =>
     artist.points.at(-1)?.followers ?? 0;
 
 const formatPeriod = (period: GrowthPeriod): string =>
-    `${formatLongMonth(period.start)} to ${formatLongMonth(period.end)}`;
+    `${DateUtils.formatLongMonth(period.start)} to ${DateUtils.formatLongMonth(period.end)}`;
 
 const formatGained = (growth: SharedGrowth): string =>
-    `${growth.artist.name} ${growth.gained < 0 ? "lost" : "gained"} ${formatApproximate(Math.abs(growth.gained))} followers`;
+    `${growth.artist.name} ${growth.gained < 0 ? "lost" : "gained"} ${NumberUtils.formatApproximate(Math.abs(growth.gained))} followers`;
 
 export { compareArtists, formatGrowth };
 export type { ComparedArtist, Comparison, SharedGrowth };

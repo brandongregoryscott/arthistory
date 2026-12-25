@@ -1,10 +1,10 @@
 import type { Comparison, CurveScale } from "@repo/common";
-import { Box, Flex, Grid, Text } from "@chakra-ui/react";
+import { Grid } from "@chakra-ui/react";
 import { formatGrowth } from "@repo/common";
-import { isEmpty } from "lodash";
+import { isEmpty } from "lodash-es";
 import type { ArtistPick } from "@/hooks";
-import { MAX_COMPARED_ARTISTS } from "@/utils/compared-ids";
-import { ArtistSearch } from "./artist-search";
+import { MAX_COMPARED_ARTISTS } from "@/utils/parse-compared-ids";
+import { AddArtistColumn } from "./add-artist-column";
 import { ComparedArtistColumn } from "./compared-artist-column";
 
 type ComparisonColumnsProps = {
@@ -16,8 +16,6 @@ type ComparisonColumnsProps = {
     scale: CurveScale;
 };
 
-type AddArtistColumnProps = Pick<ComparisonColumnsProps, "onAdd" | "picks">;
-
 /** More than this wrap onto a second row. */
 const MAX_COLUMNS = 6;
 
@@ -25,7 +23,14 @@ const MAX_COLUMNS = 6;
 const MAX_ROOMY_COLUMNS = 3;
 
 const ComparisonColumns: React.FC<ComparisonColumnsProps> = (props) => {
-    const { growth, isScaleShared, picks, scale } = props;
+    const {
+        growth,
+        isScaleShared,
+        onAdd: handleAdd,
+        onRemove: handleRemove,
+        picks,
+        scale,
+    } = props;
     const isFull = picks.length >= MAX_COMPARED_ARTISTS;
     const slots = picks.length + (isFull ? 0 : 1);
     const columns = slots > MAX_COLUMNS ? Math.ceil(slots / 2) : slots;
@@ -54,46 +59,13 @@ const ComparisonColumns: React.FC<ComparisonColumnsProps> = (props) => {
                     isDense={columns > MAX_ROOMY_COLUMNS}
                     isScaleShared={isScaleShared}
                     key={pick.id}
-                    onRemove={props.onRemove}
+                    onRemove={handleRemove}
                     pick={pick}
                     scale={scale}
                 />
             ))}
-            {!isFull && <AddArtistColumn onAdd={props.onAdd} picks={picks} />}
+            {!isFull && <AddArtistColumn onAdd={handleAdd} picks={picks} />}
         </Grid>
-    );
-};
-
-const AddArtistColumn: React.FC<AddArtistColumnProps> = (props) => {
-    const { picks } = props;
-
-    return (
-        <Flex
-            bg="tint"
-            color="ink"
-            direction="column"
-            justify="center"
-            minH="200px"
-            minW="0"
-            px={{ base: "5", lg: "6" }}
-            py="8">
-            <Text
-                fontFamily="heading"
-                fontSize="40px"
-                fontWeight="900"
-                lineHeight="1"
-                mb="4">
-                {isEmpty(picks) ? "Pick an artist" : "Who else?"}
-            </Text>
-            <Box maxW="460px">
-                <ArtistSearch
-                    color="ink"
-                    disabledIds={picks.map((pick) => pick.id)}
-                    label="Add an artist"
-                    onSelect={props.onAdd}
-                />
-            </Box>
-        </Flex>
     );
 };
 

@@ -1,1 +1,1 @@
-export * from "./curve.js";
+export * from "./get-curve.js";

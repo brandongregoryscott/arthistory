@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readArtistName } from "../../../../pocketbase/hooks/artist-page-http.js";
-import { parseArtistPage as parseSharedPage } from "../../../../pocketbase/hooks/artist-page-parser.js";
+import { parseArtistPage as parseSharedPage } from "../../../../pocketbase/hooks/parse-artist-page.js";
+import { readArtistName } from "../../../../pocketbase/hooks/read-artist-name.js";
 import {
     ArtistPageClient,
     ArtistPageHttpError,
@@ -107,7 +107,7 @@ describe("artist-page", () => {
             }
         );
 
-        it("reads embedded songs with both Node and PocketBase base64 decoders", () => {
+        it("reads embedded songs with both Node and Pocketbase base64 decoders", () => {
             const page = parseArtistPage(FIXTURE, ID);
 
             expect(page.songs).toEqual([

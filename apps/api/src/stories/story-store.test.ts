@@ -1,7 +1,7 @@
 import type { Home } from "@repo/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDueArtist, TOKEN } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { TestUtils } from "../../test/test-utils";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 import { StoryStore } from "./story-store";
 
 const NOW = Date.UTC(2026, 11, 24);
@@ -26,7 +26,7 @@ describe("StoryStore", () => {
                 if (url.includes("auth-with-password")) {
                     return Response.json({
                         record: { id: "owner" },
-                        token: TOKEN,
+                        token: TestUtils.TOKEN,
                     });
                 }
 
@@ -39,8 +39,8 @@ describe("StoryStore", () => {
         return calls;
     };
 
-    it("finds the row to replace in PocketBase's single-record expand", async () => {
-        const { recordId, spotifyId } = createDueArtist(1);
+    it("finds the row to replace in Pocketbase's single-record expand", async () => {
+        const { recordId, spotifyId } = TestUtils.createDueArtist(1);
 
         remote([
             {
@@ -49,25 +49,25 @@ describe("StoryStore", () => {
                 spotifyId,
             },
             {
-                id: createDueArtist(2).recordId,
-                spotifyId: createDueArtist(2).spotifyId,
+                id: TestUtils.createDueArtist(2).recordId,
+                spotifyId: TestUtils.createDueArtist(2).spotifyId,
             },
         ]);
 
         const store = new StoryStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         expect(await store.listDue("")).toStrictEqual([
-            { ...createDueArtist(1), storiesId: "existing" },
-            createDueArtist(2),
+            { ...TestUtils.createDueArtist(1), storiesId: "existing" },
+            TestUtils.createDueArtist(2),
         ]);
     });
 
     it("creates a row for a new artist and replaces an existing one", async () => {
         const calls = remote();
         const store = new StoryStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
         const options = {
             computedAt: NOW,
@@ -76,10 +76,13 @@ describe("StoryStore", () => {
             summary: undefined,
         };
 
-        await store.save({ ...options, artist: createDueArtist(1) });
+        await store.save({ ...options, artist: TestUtils.createDueArtist(1) });
         await store.save({
             ...options,
-            artist: { ...createDueArtist(1), storiesId: "existing-row" },
+            artist: {
+                ...TestUtils.createDueArtist(1),
+                storiesId: "existing-row",
+            },
         });
 
         expect(calls.map((call) => call.method)).toStrictEqual([
@@ -92,7 +95,7 @@ describe("StoryStore", () => {
     it("skips the curve lookup when nobody qualifies", async () => {
         const calls = remote();
         const store = new StoryStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         expect(await store.addCurves(EMPTY_HOME)).toStrictEqual(EMPTY_HOME);

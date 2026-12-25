@@ -4,8 +4,8 @@ import type {
 } from "@repo/common";
 import { SEARCH_ARTISTS_BY_NAME_ROUTE } from "@repo/common";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { isEmpty } from "lodash";
-import { get } from "@/utils/fetch";
+import { isEmpty } from "lodash-es";
+import { ApiClient } from "@/utils/api-client";
 
 const SEARCH_ARTISTS_KEY = "search-artists-by-name";
 
@@ -17,7 +17,7 @@ const useSearchArtistsByName = (options: SearchArtistsByNameOptions) => {
         placeholderData: keepPreviousData,
         queryFn: async () => {
             const query = new URLSearchParams({ name });
-            const { data, error } = (await get(
+            const { data, error } = (await ApiClient.get(
                 `${SEARCH_ARTISTS_BY_NAME_ROUTE}?${query}`
             )) as SearchArtistByNameResult;
 

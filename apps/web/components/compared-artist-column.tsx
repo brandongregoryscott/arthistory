@@ -1,27 +1,13 @@
-import type { ComparedArtist, CurveScale } from "@repo/common";
-import type { PropsWithChildren } from "react";
-import {
-    Box,
-    Link as ChakraLink,
-    Flex,
-    IconButton,
-    Spinner,
-    Text,
-} from "@chakra-ui/react";
-import {
-    formatLongMonth,
-    formatNumber,
-    getCurve,
-    getCurveScale,
-    isRecent,
-} from "@repo/common";
+import type { CurveScale } from "@repo/common";
+import { Box, Link as ChakraLink, Spinner, Text } from "@chakra-ui/react";
+import { getCurve, getCurveScale } from "@repo/common";
 import { Link } from "@tanstack/react-router";
-import { X } from "lucide-react";
 import type { ArtistPick } from "@/hooks";
-import { trackEvent } from "@/utils/analytics";
+import { Analytics } from "@/utils/analytics";
 import { getArtistPalette } from "@/utils/artist-palette";
-import { formatCompact } from "@/utils/format";
+import { ArtistColumn } from "./artist-column";
 import { CoverArt } from "./cover-art";
+import { LatestCount } from "./latest-count";
 
 type ComparedArtistColumnProps = {
     /** Undefined when there's nobody to compare with. */
@@ -36,49 +22,44 @@ type ComparedArtistColumnProps = {
     scale: CurveScale;
 };
 
-type ColumnProps = {
-    id: string;
-    isDense: boolean;
-    name: string;
-    onRemove: (id: string) => void;
-} & PropsWithChildren;
-
-type LatestCountProps = {
-    artist: ComparedArtist;
-    isDense: boolean;
-};
-
 const ComparedArtistColumn: React.FC<ComparedArtistColumnProps> = (props) => {
-    const { growth, isDense, isScaleShared, pick, scale } = props;
+    const {
+        growth,
+        isDense,
+        isScaleShared,
+        onRemove: handleRemove,
+        pick,
+        scale,
+    } = props;
     const { artist, id, isError, isLoading } = pick;
 
     if (isLoading) {
         return (
-            <Column
+            <ArtistColumn
                 id={id}
                 isDense={isDense}
                 name="this artist"
-                onRemove={props.onRemove}>
+                onRemove={handleRemove}>
                 <Box aria-label="Loading artist" role="status">
                     <Spinner size="lg" />
                 </Box>
-            </Column>
+            </ArtistColumn>
         );
     }
 
     if (artist === undefined) {
         return (
-            <Column
+            <ArtistColumn
                 id={id}
                 isDense={isDense}
                 name="this artist"
-                onRemove={props.onRemove}>
+                onRemove={handleRemove}>
                 <Text fontWeight="600">
                     {isError
                         ? "This artist didn't load. Reload the page to try again."
                         : "This artist isn't tracked yet."}
                 </Text>
-            </Column>
+            </ArtistColumn>
         );
     }
 
@@ -86,13 +67,17 @@ const ComparedArtistColumn: React.FC<ComparedArtistColumnProps> = (props) => {
     const { highest } = isScaleShared ? scale : getCurveScale([points]);
 
     const handleNameClick = () =>
-        trackEvent("Artist Selected", {
+        Analytics.track("Artist Selected", {
             artistId: id,
             source: "compare page",
         });
 
     return (
-        <Column id={id} isDense={isDense} name={name} onRemove={props.onRemove}>
+        <ArtistColumn
+            id={id}
+            isDense={isDense}
+            name={name}
+            onRemove={handleRemove}>
             <ChakraLink
                 _hover={{ textDecoration: "none" }}
                 asChild={true}
@@ -128,70 +113,7 @@ const ComparedArtistColumn: React.FC<ComparedArtistColumnProps> = (props) => {
                     height={{ base: "130px", lg: isDense ? "240px" : "330px" }}
                 />
             </Box>
-        </Column>
-    );
-};
-
-const Column: React.FC<ColumnProps> = (props) => {
-    const { children, id, isDense, name, onRemove } = props;
-    const { background, foreground } = getArtistPalette(id);
-
-    const handleRemoveClick = () => onRemove(id);
-
-    return (
-        <Flex
-            bg={background}
-            color={foreground}
-            direction="column"
-            minH={{ base: "200px", lg: "420px" }}
-            minW="0"
-            overflow="hidden"
-            position="relative"
-            pt={{ base: "4", md: "6" }}
-            px={{ base: "5", lg: isDense ? "6" : "10" }}>
-            {children}
-            <IconButton
-                _hover={{ bg: "blackAlpha.300" }}
-                aria-label={`Remove ${name}`}
-                borderRadius="full"
-                color="inherit"
-                onClick={handleRemoveClick}
-                position="absolute"
-                right="2"
-                top="3"
-                variant="ghost">
-                <X />
-            </IconButton>
-        </Flex>
-    );
-};
-
-const LatestCount: React.FC<LatestCountProps> = (props) => {
-    const { artist, isDense } = props;
-    const latest = artist.points.at(-1);
-
-    if (latest === undefined) {
-        return <Text mt="4">No readings yet</Text>;
-    }
-
-    const { followers, time } = latest;
-
-    return (
-        <>
-            <Text
-                fontSize={{ base: "28px", lg: isDense ? "28px" : "40px" }}
-                fontWeight="600"
-                letterSpacing="-.02em"
-                lineHeight="1.1"
-                mt={{ base: "3", md: "5" }}>
-                {isDense ? formatCompact(followers) : formatNumber(followers)}
-            </Text>
-            <Text>
-                {isRecent(time)
-                    ? "followers"
-                    : `followers in ${formatLongMonth(time)}`}
-            </Text>
-        </>
+        </ArtistColumn>
     );
 };
 

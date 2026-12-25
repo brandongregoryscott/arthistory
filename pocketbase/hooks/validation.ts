@@ -1,4 +1,4 @@
-import { MISSING_METRIC } from "./constants.js";
+import { MISSING_METRIC } from "./missing-metric.js";
 
 type ValidationRecord = {
     getFloat(field: string): number;
@@ -31,25 +31,6 @@ const validateSongSnapshot = (record: ValidationRecord) => {
     validateCaptureDates(record);
 };
 
-const validateCaptureDates = (record: ValidationRecord) => {
-    const week = new Date(record.getString("weekStart"));
-    const capture = new Date(record.getString("capturedAt"));
-
-    if (
-        !Number.isFinite(week.getTime()) ||
-        !Number.isFinite(capture.getTime()) ||
-        week.getUTCDay() !== 1 ||
-        week.getUTCHours() !== 0 ||
-        week.getUTCMinutes() !== 0 ||
-        week.getUTCSeconds() !== 0 ||
-        week.getUTCMilliseconds() !== 0 ||
-        capture < week ||
-        capture.getTime() >= week.getTime() + 7 * 86400000
-    ) {
-        throw new Error("weekStart must be the capture's Monday at 00:00 UTC");
-    }
-};
-
 const validateArtist = (record: ValidationRecord) => {
     for (const field of ["aliases", "searchNames"]) {
         const encoded = record.getString(field);
@@ -71,4 +52,25 @@ const validateArtist = (record: ValidationRecord) => {
     }
 };
 
+const validateCaptureDates = (record: ValidationRecord) => {
+    const week = new Date(record.getString("weekStart"));
+    const capture = new Date(record.getString("capturedAt"));
+
+    if (
+        !Number.isFinite(week.getTime()) ||
+        !Number.isFinite(capture.getTime()) ||
+        week.getUTCDay() !== 1 ||
+        week.getUTCHours() !== 0 ||
+        week.getUTCMinutes() !== 0 ||
+        week.getUTCSeconds() !== 0 ||
+        week.getUTCMilliseconds() !== 0 ||
+        capture < week ||
+        capture.getTime() >= week.getTime() + 7 * 86400000
+    ) {
+        throw new Error("weekStart must be the capture's Monday at 00:00 UTC");
+    }
+};
+
+// Pocketbase handlers load this module as a namespace.
+// eslint-disable-next-line collation/export-matches-filename
 export { validateArtist, validateSnapshot, validateSongSnapshot };

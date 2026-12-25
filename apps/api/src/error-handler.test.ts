@@ -11,14 +11,9 @@ import {
 import express from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { errorHandler } from "./error-handler";
-import { createLogger, requestLogging } from "./logging";
+import { createLogger, requestLogging } from "./logger";
 import { MetaController } from "./meta/meta-controller";
-import {
-    badRequest,
-    conflict,
-    notFound,
-    tooManyRequests,
-} from "./utilities/responses";
+import { Responses } from "./utilities/responses";
 
 vi.mock("./snapshots", () => ({
     artistSnapshotStore: { latest: vi.fn(async () => undefined) },
@@ -230,10 +225,10 @@ describe("HTTP error responses", () => {
 
     it("allowlists public client errors without invoking custom serializers", async () => {
         const testCases = [
-            { send: badRequest, status: 400 },
-            { send: notFound, status: 404 },
-            { send: conflict, status: 409 },
-            { send: tooManyRequests, status: 429 },
+            { send: Responses.badRequest, status: 400 },
+            { send: Responses.notFound, status: 404 },
+            { send: Responses.conflict, status: 409 },
+            { send: Responses.tooManyRequests, status: 429 },
         ];
         const toJSON = vi.fn(() => ({ token: PRIVATE_VALUE }));
         const error = {

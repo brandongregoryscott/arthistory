@@ -14,6 +14,7 @@ const LIST_ARTIST_SNAPSHOTS_ROUTE = "/artists/snapshots";
 
 const LIST_SONG_SNAPSHOTS_ROUTE = "/artists/:id/songs/snapshots";
 
+// eslint-disable-next-line collation/export-matches-filename
 export {
     GET_ARTIST_SNAPSHOTS_ROUTE,
     GET_HOME_ROUTE,

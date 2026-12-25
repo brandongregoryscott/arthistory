@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { trackEvent } from "@/utils/analytics";
+import { Analytics } from "@/utils/analytics";
 
 type UseTrackArtistViewOptions = {
     artistId: string;
@@ -29,7 +29,7 @@ const useTrackArtistView = (options: UseTrackArtistViewOptions) => {
         }
 
         isTracked.current = true;
-        trackEvent("Artist Viewed", {
+        Analytics.track("Artist Viewed", {
             artistId,
             hasTopSongs,
             isFound,

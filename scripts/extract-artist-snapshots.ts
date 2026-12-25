@@ -1,5 +1,6 @@
 #!/usr/bin/env -S tsx
 
+import { isEmpty, sortBy } from "lodash-es";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -69,7 +70,7 @@ async function main() {
 
     const data = extract(source, spotifyId, values["timestamp-unit"]);
 
-    if (data.snapshots.length === 0) {
+    if (isEmpty(data.snapshots)) {
         throw new Error("No snapshots found for this artist; nothing imported");
     }
 
@@ -175,9 +176,7 @@ function extract(
     }
 
     return {
-        snapshots: [...snapshots.values()].sort((a, b) =>
-            a.weekStart.localeCompare(b.weekStart)
-        ),
+        snapshots: sortBy([...snapshots.values()], "weekStart"),
         spotifyId,
     };
 }
@@ -187,11 +186,11 @@ function validateOrigin(input: string) {
 
     if (
         url.protocol !== "https:" ||
-        url.username.length > 0 ||
-        url.password.length > 0 ||
+        !isEmpty(url.username) ||
+        !isEmpty(url.password) ||
         url.pathname !== "/" ||
-        url.search.length > 0 ||
-        url.hash.length > 0
+        !isEmpty(url.search) ||
+        !isEmpty(url.hash)
     ) {
         throw new Error(
             "--pocketbase must be the HTTPS origin, without /_/ or credentials"
@@ -233,7 +232,7 @@ async function credentials(email?: string): Promise<Credentials> {
 
     try {
         const identity =
-            email == null || email.length === 0
+            email == null || isEmpty(email)
                 ? await rl.question("Superuser email: ", {
                       signal: abort.signal,
                   })
@@ -278,7 +277,7 @@ async function importSnapshots(
 
         if (!response.ok) {
             throw new Error(
-                `PocketBase ${method} ${path}: HTTP ${response.status}`
+                `Pocketbase ${method} ${path}: HTTP ${response.status}`
             );
         }
 

@@ -1,12 +1,12 @@
-import { loadPocketBaseConfig } from "../config";
+import { loadPocketbaseConfig } from "../config";
 import { artistSnapshotStore } from "../snapshots";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 import { HomeService } from "./home-service";
 import { StoryJob } from "./story-job";
 import { StoryStore } from "./story-store";
 
 const storyStore = new StoryStore({
-    client: new PocketBaseClient(loadPocketBaseConfig()),
+    client: new PocketbaseClient(loadPocketbaseConfig()),
 });
 
 const homeService = new HomeService({ storyStore });

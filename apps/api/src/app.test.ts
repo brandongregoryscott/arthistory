@@ -15,6 +15,7 @@ import {
     test,
     vi,
 } from "vitest";
+import type * as rateLimitersModule from "./utilities/rate-limiters";
 
 // Keep the real limiter and store, lowering the quota only in rate-limit cases.
 const generalQuota = vi.hoisted(() => ({ max: 1000 }));
@@ -37,9 +38,7 @@ vi.mock("express-rate-limit", async (importOriginal) => {
 
 let app: Express;
 
-let readRateLimiter: rateLimitModule.RateLimitRequestHandler;
-
-let requestRateLimiter: rateLimitModule.RateLimitRequestHandler;
+let rateLimiters: typeof rateLimitersModule.rateLimiters;
 
 let server: Server | undefined;
 
@@ -69,34 +68,34 @@ describe("app", () => {
         vi.stubEnv("POCKETBASE_SUPERUSER_EMAIL", "owner@example.com");
         vi.stubEnv("POCKETBASE_SUPERUSER_PASSWORD", "test-password");
 
-        const { ArtistsController } =
+        const { ArtistController } =
             await import("./artists/artist-controller.js");
         const { MetaController } = await import("./meta/meta-controller.js");
 
         const { HomeController } = await import("./stories/home-controller.js");
 
         // Stub dependencies before Express captures the controllers, then exercise
-        // the actual HTTP router without contacting PocketBase.
+        // the actual HTTP router without contacting Pocketbase.
         vi.spyOn(HomeController, "get").mockImplementation(respond("home"));
         vi.spyOn(MetaController, "latest").mockImplementation(
             respond("latest")
         );
-        vi.spyOn(ArtistsController, "requestArtist").mockImplementation(
+        vi.spyOn(ArtistController, "requestArtist").mockImplementation(
             respond("requestArtist")
         );
-        vi.spyOn(ArtistsController, "searchArtistsByName").mockImplementation(
+        vi.spyOn(ArtistController, "searchArtistsByName").mockImplementation(
             respond("searchArtistsByName")
         );
-        vi.spyOn(ArtistsController, "getArtistSnapshots").mockImplementation(
+        vi.spyOn(ArtistController, "getArtistSnapshots").mockImplementation(
             respond("getArtistSnapshots")
         );
-        vi.spyOn(ArtistsController, "listSongSnapshots").mockImplementation(
+        vi.spyOn(ArtistController, "listSongSnapshots").mockImplementation(
             respond("listSongSnapshots")
         );
-        vi.spyOn(ArtistsController, "listArtists").mockImplementation(
+        vi.spyOn(ArtistController, "listArtists").mockImplementation(
             respond("listArtists")
         );
-        vi.spyOn(ArtistsController, "listArtistSnapshots").mockImplementation(
+        vi.spyOn(ArtistController, "listArtistSnapshots").mockImplementation(
             respond("listArtistSnapshots")
         );
 
@@ -106,8 +105,7 @@ describe("app", () => {
 
         const { metrics } = application;
 
-        ({ readRateLimiter, requestRateLimiter } =
-            await import("./utilities/rate-limiter.js"));
+        ({ rateLimiters } = await import("./utilities/rate-limiters.js"));
         ({ registry } = metrics);
 
         const activeServer = app.listen(0, "127.0.0.1");
@@ -148,8 +146,8 @@ describe("app", () => {
         registry.resetMetrics();
 
         for (const ip of [CLIENT, OTHER_CLIENT, "127.0.0.1"]) {
-            readRateLimiter.resetKey(ip);
-            requestRateLimiter.resetKey(ip);
+            rateLimiters.read.resetKey(ip);
+            rateLimiters.request.resetKey(ip);
         }
     });
 
