@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import type { DataRecord, SyncApp } from "./sync-app.js";
+import type { SyncApp } from "./sync-app.js";
+import { TestRecord } from "../test/test-record.js";
 import { assignSlug, createSlug } from "./artist-slug.js";
 
-const isFree = () => false;
+const isTaken = () => false;
 
 describe("artist slugs", () => {
     describe("createSlug", () => {
@@ -13,13 +14,14 @@ describe("artist slugs", () => {
             ["César Menotti & Fabiano", "cesar-menotti-fabiano"],
             ["$uicideboy$", "suicideboys"],
             ["Mø", "mo"],
+            ["𝐋𝐮𝐧𝐚™", "lunatm"],
             ["上田麗奈", "上田麗奈"],
             ["방탄소년단", "방탄소년단"],
             ["  (Sandy) Alex G ", "sandy-alex-g"],
             ["!!!", ""],
             ["", ""],
         ])("turns %j into %j", (name, slug) => {
-            expect(createSlug(name, isFree)).toBe(slug);
+            expect(createSlug(name, isTaken)).toBe(slug);
         });
 
         it("counts up until a slug is free", () => {
@@ -29,13 +31,13 @@ describe("artist slugs", () => {
         });
 
         it("never looks like a Spotify ID", () => {
-            expect(createSlug("a".repeat(22), isFree)).toBe(
+            expect(createSlug("a".repeat(22), isTaken)).toBe(
                 `${"a".repeat(22)}-2`
             );
         });
 
         it("shortens long names", () => {
-            expect(createSlug("word ".repeat(100), isFree)).toBe(
+            expect(createSlug("word ".repeat(100), isTaken)).toBe(
                 "word-".repeat(16).slice(0, -1)
             );
         });
@@ -43,14 +45,11 @@ describe("artist slugs", () => {
 
     describe("assignSlug", () => {
         const createArtist = (values: Record<string, string>) => {
-            const artist = {
-                getString: (field: string) => values[field] ?? "",
-                set: (field: string, value: string) => {
-                    values[field] = value;
-                },
-            };
+            const artist = new TestRecord("artists");
 
-            return artist as unknown as DataRecord;
+            artist.values = values;
+
+            return artist;
         };
 
         const createApp = (used: string[]) => ({

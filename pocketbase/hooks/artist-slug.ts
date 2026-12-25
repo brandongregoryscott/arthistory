@@ -63,8 +63,9 @@ const assignSlug = (app: SyncApp, artist: DataRecord) => {
 const slugify = (name: string): string =>
     Array.from(
         name
-            .toLowerCase()
             .normalize("NFKD")
+            // After NFKD, which can add capitals: "™" becomes "TM".
+            .toLowerCase()
             // Only accents on Latin letters, since other scripts change meaning without their marks.
             .replace(/([a-z])[\u0300-\u036f]+/g, "$1")
             .normalize("NFC")
