@@ -105,7 +105,9 @@ const run = (options: RunOptions) => {
             mode === "names"
                 ? "displayName = '' && (metadataNextAttemptAt = '' || metadataNextAttemptAt <= {:now})"
                 : "syncEnabled = true && (nextAttemptAt = '' || nextAttemptAt <= {:now})",
-            mode === "names" ? "metadataNextAttemptAt,id" : "nextAttemptAt,id",
+            mode === "names"
+                ? "metadataNextAttemptAt,id"
+                : "-prioritized,nextAttemptAt,id",
             1,
             0,
             { now: date(now) }
@@ -247,6 +249,8 @@ const run = (options: RunOptions) => {
                         "nextAttemptAt",
                         date(monday(capture) + 7 * DAY_MS)
                     );
+                    // Only the first sync after a request goes ahead of other artists.
+                    artist.set("prioritized", false);
                 }
 
                 tx.save(artist);

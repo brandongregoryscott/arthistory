@@ -11,12 +11,19 @@ type RegistryOptions = {
     pages?: Pick<ArtistPageClient, "read">;
 };
 
-type RegisteredArtist = ArtistRecord & RecordModel;
+type RegisteredArtist = {
+    nextAttemptAt: string;
+    prioritized: boolean;
+} & ArtistRecord &
+    RecordModel;
 
 type CreateArtistOptions = {
+    /** Whether a visitor asked for them, rather than the owner. */
+    isRequested: boolean;
     page: ArtistPage;
-    syncEnabled: boolean;
 };
+
+const FIELDS = `${ARTIST_RECORD_FIELDS},nextAttemptAt,prioritized`;
 
 class ArtistRegistry {
     readonly #client: PocketBaseClient;
@@ -40,34 +47,32 @@ class ArtistRegistry {
 
         const page = await this.#pages.read(spotifyId);
 
-        return this.#create({ page, syncEnabled: false });
+        return this.#create({ isRequested: false, page });
     }
 
-    /** Turns on weekly syncing, adding the artist first if they're new. */
+    /** Turns on weekly syncing, adding the artist first if they're new. Their first sync gets priority. */
     async track(spotifyId: string): Promise<RegisteredArtist> {
         const existing = await this.#find(spotifyId);
 
         if (existing?.syncEnabled === true) {
-            return existing;
+            return this.#prioritize(existing);
         }
 
         // Checked for stored artists too: a page that can't be read pauses the whole sync job.
         const page = await this.#pages.read(spotifyId);
         const artist =
-            existing ?? (await this.#create({ page, syncEnabled: true }));
+            existing ?? (await this.#create({ isRequested: true, page }));
 
         if (artist.syncEnabled) {
-            return artist;
+            return this.#prioritize(artist);
         }
 
-        const updated = await this.#client.run((pb) =>
-            pb.collection("artists").update<RegisteredArtist>(
-                artist.id,
-                // Artists without a next attempt are first in line.
-                { nextAttemptAt: "", syncEnabled: true },
-                { fields: ARTIST_RECORD_FIELDS }
-            )
-        );
+        const updated = await this.#update(artist.id, {
+            // Prioritized artists without a next attempt are first in line.
+            nextAttemptAt: "",
+            prioritized: true,
+            syncEnabled: true,
+        });
 
         // Saving a name here would mark it as set by the owner, so the sync job does that.
         return {
@@ -80,7 +85,7 @@ class ArtistRegistry {
     }
 
     async #create(options: CreateArtistOptions): Promise<RegisteredArtist> {
-        const { page, syncEnabled } = options;
+        const { isRequested, page } = options;
         const { displayName, spotifyId } = page;
 
         try {
@@ -91,11 +96,12 @@ class ArtistRegistry {
                         displayName,
                         metadataSource: "spotify-public-page",
                         metadataUpdatedAt: new Date().toISOString(),
+                        prioritized: isRequested,
                         searchNames: [],
                         spotifyId,
-                        syncEnabled,
+                        syncEnabled: isRequested,
                     },
-                    { fields: ARTIST_RECORD_FIELDS }
+                    { fields: FIELDS }
                 )
             );
         } catch (error) {
@@ -118,13 +124,28 @@ class ArtistRegistry {
     async #find(spotifyId: string) {
         const result = await this.#client.run((pb) =>
             pb.collection("artists").getList<RegisteredArtist>(1, 1, {
-                fields: ARTIST_RECORD_FIELDS,
+                fields: FIELDS,
                 filter: pb.filter("spotifyId = {:spotifyId}", { spotifyId }),
                 skipTotal: true,
             })
         );
 
         return result.items[0];
+    }
+
+    /** Only for artists still waiting on their first sync, who have no next attempt yet. */
+    async #prioritize(artist: RegisteredArtist): Promise<RegisteredArtist> {
+        return artist.prioritized || artist.nextAttemptAt !== ""
+            ? artist
+            : this.#update(artist.id, { prioritized: true });
+    }
+
+    async #update(id: string, changes: Record<string, unknown>) {
+        return this.#client.run((pb) =>
+            pb
+                .collection("artists")
+                .update<RegisteredArtist>(id, changes, { fields: FIELDS })
+        );
     }
 }
 
