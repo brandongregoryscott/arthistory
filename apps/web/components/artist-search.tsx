@@ -134,8 +134,9 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
                     px="4"
                 />
             </Combobox.Control>
-            {!isEmpty(query) && (
-                <Combobox.Positioner>
+            {/* Stays mounted: a new one added to an open dropdown is never positioned. */}
+            <Combobox.Positioner>
+                {!isEmpty(query) && (
                     <Combobox.Content
                         // The page sets its own text color, which can be white.
                         color="ink"
@@ -176,8 +177,8 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
                             )}
                         </Combobox.Empty>
                     </Combobox.Content>
-                </Combobox.Positioner>
-            )}
+                )}
+            </Combobox.Positioner>
         </Combobox.Root>
     );
 };
