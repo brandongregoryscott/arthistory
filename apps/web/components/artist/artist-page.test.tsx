@@ -2,10 +2,10 @@ import { WEEK_MS } from "@repo/common";
 import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiStub } from "../test/render-app";
-import { renderApp } from "../test/render-app";
-import { TestArtist } from "../test/test-artist";
-import { Analytics } from "../utils/analytics";
+import { Analytics } from "@/utils/analytics";
+import type { ApiStub } from "../../test/render-app";
+import { renderApp } from "../../test/render-app";
+import { TestArtist } from "../../test/test-artist";
 
 const createApi = (changes: ApiStub = {}): ApiStub => ({
     "/artists": { [TestArtist.ID]: TestArtist.create() },

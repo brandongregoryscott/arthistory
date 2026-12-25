@@ -2,10 +2,10 @@ import type { Artist } from "@repo/common";
 import { screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApiStub } from "../test/render-app";
-import { renderApp } from "../test/render-app";
-import { TestArtist } from "../test/test-artist";
-import { Analytics } from "../utils/analytics";
+import { Analytics } from "@/utils/analytics";
+import type { ApiStub } from "../../test/render-app";
+import { renderApp } from "../../test/render-app";
+import { TestArtist } from "../../test/test-artist";
 
 const search = async (text: string, api: ApiStub) => {
     const app = renderApp("/", {

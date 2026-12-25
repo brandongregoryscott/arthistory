@@ -8,12 +8,15 @@ import {
 } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
+import {
+    CHART_HEIGHT_PX,
+    HistoryChart,
+} from "@/components/artist/history-chart";
+import { HeroHeading } from "@/components/hero-heading";
+import { GUTTER } from "@/components/page-layout";
 import { useGetArtistSnapshots } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
 import { getArtistLink } from "@/utils/get-artist-link";
-import { HeroHeading } from "./hero-heading";
-import { CHART_HEIGHT_PX, HistoryChart } from "./history-chart";
-import { GUTTER } from "./page-layout";
 
 type FeaturedArtistProps = {
     artist: ArtistCover;
@@ -55,7 +58,7 @@ const FeaturedArtist: React.FC<FeaturedArtistProps> = (props) => {
                     {name}: {story.headline}
                 </HeroHeading>
                 <Box pb="2">
-                    <Text fontSize="19px" maxW="38ch">
+                    <Text maxW="38ch" textStyle="lead">
                         {story.detail}
                         {gain > 0 &&
                             !WEEKLY_STORIES.includes(story.kind) &&

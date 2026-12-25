@@ -11,10 +11,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { isString, without } from "lodash-es";
 import { useState } from "react";
 import { useTitle } from "react-use";
-import { ComparisonColumns } from "@/components/comparison-columns";
+import { ComparisonColumns } from "@/components/compare/comparison-columns";
+import { ScaleToggle } from "@/components/compare/scale-toggle";
 import { HeroHeading } from "@/components/hero-heading";
 import { GUTTER, PageLayout } from "@/components/page-layout";
-import { ScaleToggle } from "@/components/scale-toggle";
 import { useComparedArtists } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
 import { parseComparedIds } from "@/utils/parse-compared-ids";
@@ -109,7 +109,7 @@ function ComparePage() {
                             {headline}
                         </HeroHeading>
                         <Box>
-                            <Text fontSize="19px" maxW="42ch">
+                            <Text maxW="42ch" textStyle="lead">
                                 {detail}
                             </Text>
                             {drawn.length > 1 && (
@@ -118,7 +118,10 @@ function ComparePage() {
                                         isShared={isScaleShared}
                                         onChange={handleScaleChange}
                                     />
-                                    <Text color="soft" fontSize="15px" mt="3">
+                                    <Text
+                                        color="soft"
+                                        mt="3"
+                                        textStyle="caption">
                                         Drawn from{" "}
                                         {DateUtils.formatShortMonth(
                                             scale.start

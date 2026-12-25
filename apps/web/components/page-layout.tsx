@@ -1,9 +1,9 @@
 import type { ArtistPalette } from "@repo/common";
 import type { PropsWithChildren, ReactNode } from "react";
 import { Box, Link as ChakraLink, Flex } from "@chakra-ui/react";
-import { FooterLinks } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
-import { ArtistSearch } from "./artist-search";
+import { ArtistSearch } from "@/components/search/artist-search";
+import { FooterLinks } from "./footer-links";
 
 type PageLayoutProps = {
     /** Sits on the colored part of the page, under the site header. */
@@ -32,10 +32,8 @@ const PageLayout: React.FC<PageLayoutProps> = (props) => {
                     _hover={{ textDecoration: "none" }}
                     asChild={true}
                     color={foreground}
-                    fontFamily="heading"
                     fontSize="30px"
-                    fontWeight="900"
-                    lineHeight="1">
+                    textStyle="display">
                     <Link to="/">arthistory</Link>
                 </ChakraLink>
                 <Box flex="1" maxW="420px">
@@ -53,11 +51,11 @@ const PageLayout: React.FC<PageLayoutProps> = (props) => {
                 bg="ink"
                 color="white"
                 flexWrap="wrap"
-                fontSize="15px"
                 gap="6"
                 justify={{ md: "flex-end" }}
                 px={GUTTER}
-                py="8">
+                py="8"
+                textStyle="caption">
                 <ChakraLink asChild={true} color="inherit">
                     <Link to="/compare">Compare artists</Link>
                 </ChakraLink>

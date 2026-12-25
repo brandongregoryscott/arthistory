@@ -1,4 +1,4 @@
-import { RequestArtistButton } from "./request-artist-button";
+import { RequestArtistButton } from "@/components/search/request-artist-button";
 
 type WeeklyUpdatesButtonProps = {
     bg: string;

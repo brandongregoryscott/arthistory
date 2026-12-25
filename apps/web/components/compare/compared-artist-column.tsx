@@ -3,10 +3,10 @@ import { Box, Link as ChakraLink, Spinner, Text } from "@chakra-ui/react";
 import { getCurve, getCurveScale, getArtistPalette } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import type { ArtistPick } from "@/hooks";
+import { CoverArt } from "@/components/cover-art";
 import { Analytics } from "@/utils/analytics";
 import { getArtistLink } from "@/utils/get-artist-link";
 import { ArtistColumn } from "./artist-column";
-import { CoverArt } from "./cover-art";
 import { LatestCount } from "./latest-count";
 
 type ComparedArtistColumnProps = {

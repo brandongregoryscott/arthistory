@@ -1,7 +1,7 @@
 import type { HistoryPoint, ArtistPalette } from "@repo/common";
 import { Box, Text } from "@chakra-ui/react";
 import { DateUtils } from "@repo/common";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/section-heading";
 import { WeeklyUpdatesButton } from "./weekly-updates-button";
 
 type PausedHistoryProps = {
@@ -20,13 +20,13 @@ const PausedHistory: React.FC<PausedHistoryProps> = (props) => {
                 This history pauses in {DateUtils.formatShortMonth(latest.time)}
             </SectionHeading>
             {isSyncEnabled ? (
-                <Text fontSize="19px" maxW="46ch" mt="4">
+                <Text maxW="46ch" mt="4" textStyle="lead">
                     Weekly updates are on for this artist. New numbers will show
                     up here soon.
                 </Text>
             ) : (
                 <>
-                    <Text fontSize="19px" maxW="46ch" mt="4">
+                    <Text maxW="46ch" mt="4" textStyle="lead">
                         This artist isn't on weekly updates right now. Turn them
                         back on to pick this history up again.
                     </Text>

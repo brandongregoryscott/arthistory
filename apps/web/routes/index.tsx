@@ -1,8 +1,8 @@
 import { DEFAULT_PALETTE, getArtistPalette } from "@repo/common";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTitle } from "react-use";
-import { HomeHero } from "@/components/home-hero";
-import { HomeShelves } from "@/components/home-shelves";
+import { HomeHero } from "@/components/home/home-hero";
+import { HomeShelves } from "@/components/home/home-shelves";
 import { PageLayout } from "@/components/page-layout";
 import { useGetHome } from "@/hooks";
 

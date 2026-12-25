@@ -1,8 +1,8 @@
 import type { Shelf, StoryKind } from "@repo/common";
 import { Box, Grid } from "@chakra-ui/react";
+import { SectionHeading } from "@/components/section-heading";
 import { ArtistCoverUtils } from "@/utils/artist-cover-utils";
 import { ArtistCoverLink } from "./artist-cover-link";
-import { SectionHeading } from "./section-heading";
 
 type ArtistShelfProps = {
     shelf: Shelf;

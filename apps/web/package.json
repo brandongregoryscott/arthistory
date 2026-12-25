@@ -19,7 +19,6 @@
         "@fontsource-variable/big-shoulders-display": "5.3.1",
         "@fontsource-variable/instrument-sans": "5.3.1",
         "@repo/common": "*",
-        "@repo/ui": "*",
         "@tanstack/react-query": "5.104.5",
         "@tanstack/react-router": "1.170.46",
         "lodash-es": "4.17.23",

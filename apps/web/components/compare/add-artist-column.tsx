@@ -1,7 +1,7 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { isEmpty } from "lodash-es";
 import type { ArtistPick } from "@/hooks";
-import { ArtistSearch } from "./artist-search";
+import { ArtistSearch } from "@/components/search/artist-search";
 
 type AddArtistColumnProps = {
     onAdd: (id: string) => void;
@@ -21,12 +21,7 @@ const AddArtistColumn: React.FC<AddArtistColumnProps> = (props) => {
             minW="0"
             px={{ base: "5", lg: "6" }}
             py="8">
-            <Text
-                fontFamily="heading"
-                fontSize="40px"
-                fontWeight="900"
-                lineHeight="1"
-                mb="4">
+            <Text fontSize="40px" mb="4" textStyle="display">
                 {isEmpty(picks) ? "Pick an artist" : "Who else?"}
             </Text>
             <Box maxW="460px">

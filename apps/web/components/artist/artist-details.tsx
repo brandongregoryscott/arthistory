@@ -5,8 +5,8 @@ import type {
     ArtistPalette,
 } from "@repo/common";
 import { Flex, Grid } from "@chakra-ui/react";
+import { GUTTER } from "@/components/page-layout";
 import { Milestones } from "./milestones";
-import { GUTTER } from "./page-layout";
 import { PausedHistory } from "./paused-history";
 import { TopSongsSection } from "./top-songs-section";
 

@@ -1,6 +1,6 @@
 import { DEFAULT_PALETTE } from "@repo/common";
-import { HeroMessage } from "./hero-message";
-import { PageLayout } from "./page-layout";
+import { HeroMessage } from "@/components/hero-message";
+import { PageLayout } from "@/components/page-layout";
 
 const ArtistLoadError: React.FC = () => (
     <PageLayout
