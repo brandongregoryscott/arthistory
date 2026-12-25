@@ -5,7 +5,6 @@ import {
     getCurve,
     getStories,
     isSpotifyId,
-    NumberUtils,
     toHistoryPoints,
 } from "@repo/common";
 import type { ShareMeta } from "./build-share-page";
@@ -16,7 +15,7 @@ import { renderShareCard } from "./share-card";
 type ShareServiceOptions = {
     listArtists: (ids: string[]) => Record<string, ArtistWithTrackingStatus>;
     listSnapshots: (id: string) => Promise<ArtistSnapshot[]>;
-    readShell: () => Promise<string>;
+    readShell: (onError: (error: unknown) => void) => Promise<string>;
     renderCard?: (card: ShareCard) => Promise<Uint8Array>;
     webUrl: string;
 };
@@ -36,7 +35,7 @@ const MAX_CACHED_ARTISTS = 500;
 
 /** What link previews show for an artist: page tags and a card image in their colors. */
 class ShareService {
-    readonly #artists = new Map<string, Promise<SharedArtist | undefined>>();
+    readonly #artists = new Map<string, Promise<SharedArtist>>();
 
     readonly #options: ShareServiceOptions;
 
@@ -68,7 +67,7 @@ class ShareService {
         onError: (error: unknown) => void
     ): Promise<string> {
         const [shell, artist] = await Promise.all([
-            this.#options.readShell(),
+            this.#options.readShell(onError),
             // Anything else is the web app's to explain, with its own not found page.
             isSpotifyId(id)
                 ? this.#getArtist(id).catch((error: unknown) => {
@@ -90,12 +89,19 @@ class ShareService {
         if (cached !== undefined) {
             const artist = await cached;
 
-            if (artist === undefined || Date.now() < artist.expiresAt) {
+            if (Date.now() < artist.expiresAt) {
                 return artist;
             }
         }
 
-        const loading = this.#loadArtist(id);
+        const artist = this.#options.listArtists([id])[id];
+
+        // Never cached: they may be tracked any moment, and made-up IDs would push out real artists.
+        if (artist === undefined) {
+            return undefined;
+        }
+
+        const loading = this.#loadArtist(id, artist);
 
         this.#artists.delete(id);
         this.#artists.set(id, loading);
@@ -116,23 +122,16 @@ class ShareService {
         }
     }
 
-    async #loadArtist(id: string): Promise<SharedArtist | undefined> {
-        const { listArtists, listSnapshots, webUrl } = this.#options;
-        const artist = listArtists([id])[id];
-
-        if (artist === undefined) {
-            return undefined;
-        }
-
+    async #loadArtist(
+        id: string,
+        artist: ArtistWithTrackingStatus
+    ): Promise<SharedArtist> {
+        const { listSnapshots, webUrl } = this.#options;
         const name = getArtistName(artist);
         const points = toHistoryPoints(await listSnapshots(id));
         const latest = points.at(-1);
         const [story] = getStories(points);
-        const headline =
-            story?.headline ??
-            (latest === undefined
-                ? "Follower history"
-                : `${NumberUtils.formatNumber(latest.followers)} followers`);
+        const headline = story?.headline ?? "Follower history";
         const url = new URL(`/artists/${id}`, webUrl);
         const imageUrl = new URL(`/artists/${id}/preview.png`, webUrl);
 

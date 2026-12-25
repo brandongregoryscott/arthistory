@@ -6,6 +6,7 @@ import {
     ValidationError,
 } from "@repo/common";
 import { isEmpty, isString, uniq } from "lodash-es";
+import { parseArtistId } from "../utilities/parse-artist-id";
 import { Responses } from "../utilities/responses";
 import { normalizeSearchQuery } from "./artist-search-index";
 import { ArtistService } from "./artist-service";
@@ -95,14 +96,6 @@ class ArtistController {
         return Responses.ok(response, artists);
     }
 }
-
-const parseArtistId = (value: unknown): string => {
-    if (!isSpotifyId(value)) {
-        throw new ValidationError("Provide a Spotify artist ID.");
-    }
-
-    return value;
-};
 
 const parseArtistIds = (value: unknown) => {
     if (!isString(value) || value.length > 50 * 23) {

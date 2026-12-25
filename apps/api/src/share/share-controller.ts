@@ -1,7 +1,8 @@
 import type { Request, Response } from "express";
-import { isSpotifyId, NotFoundError, ValidationError } from "@repo/common";
+import { NotFoundError } from "@repo/common";
 import { shareService } from ".";
 import { logRequestError } from "../logger";
+import { parseArtistId } from "../utilities/parse-artist-id";
 import { Responses } from "../utilities/responses";
 
 /** Link previews may be refreshed while they're shown, so the card can be kept a while. */
@@ -48,13 +49,5 @@ class ShareController {
             .send(page);
     }
 }
-
-const parseArtistId = (value: unknown): string => {
-    if (!isSpotifyId(value)) {
-        throw new ValidationError("Provide a Spotify artist ID.");
-    }
-
-    return value;
-};
 
 export { ShareController };

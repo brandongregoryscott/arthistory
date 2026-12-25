@@ -27,8 +27,8 @@ describe("WebShell", () => {
         );
         fetch.mockResolvedValueOnce(new Response(null, { status: 304 }));
 
-        await expect(shell.read()).resolves.toBe("<html>v1</html>");
-        await expect(shell.read()).resolves.toBe("<html>v1</html>");
+        await expect(shell.read(vi.fn())).resolves.toBe("<html>v1</html>");
+        await expect(shell.read(vi.fn())).resolves.toBe("<html>v1</html>");
         expect(fetch).toHaveBeenLastCalledWith(
             new URL("https://example.com/index.html"),
             expect.objectContaining({
@@ -37,7 +37,7 @@ describe("WebShell", () => {
         );
     });
 
-    it("falls back to the last page it read", async () => {
+    it("reports a failure and falls back to the last page it read", async () => {
         const fetch = stubFetch();
         const shell = new WebShell({ webUrl: "https://example.com" });
 
@@ -45,9 +45,18 @@ describe("WebShell", () => {
         fetch.mockResolvedValueOnce(new Response("down", { status: 503 }));
         fetch.mockRejectedValueOnce(new Error("offline"));
 
-        await shell.read();
-        await expect(shell.read()).resolves.toBe("<html>v1</html>");
-        await expect(shell.read()).resolves.toBe("<html>v1</html>");
+        const onError = vi.fn();
+
+        await shell.read(onError);
+        expect(onError).not.toHaveBeenCalled();
+
+        await expect(shell.read(onError)).resolves.toBe("<html>v1</html>");
+        expect(onError).toHaveBeenLastCalledWith(
+            new Error("Web app page returned HTTP 503.")
+        );
+
+        await expect(shell.read(onError)).resolves.toBe("<html>v1</html>");
+        expect(onError).toHaveBeenLastCalledWith(new Error("offline"));
     });
 
     it("fails without a page to fall back to", async () => {
@@ -56,6 +65,6 @@ describe("WebShell", () => {
 
         fetch.mockResolvedValueOnce(new Response("down", { status: 503 }));
 
-        await expect(shell.read()).rejects.toThrow("HTTP 503");
+        await expect(shell.read(vi.fn())).rejects.toThrow("HTTP 503");
     });
 });

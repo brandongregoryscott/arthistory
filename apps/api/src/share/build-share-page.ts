@@ -1,3 +1,5 @@
+import { CARD_SIZE } from "./share-card";
+
 type ShareMeta = {
     description: string;
     imageUrl: string;
@@ -27,8 +29,8 @@ const buildSharePage = (shell: string, meta: ShareMeta): string => {
         `<meta property="og:description" content="${description}" />`,
         `<meta property="og:url" content="${url}" />`,
         `<meta property="og:image" content="${imageUrl}" />`,
-        `<meta property="og:image:width" content="1200" />`,
-        `<meta property="og:image:height" content="630" />`,
+        `<meta property="og:image:width" content="${CARD_SIZE.width}" />`,
+        `<meta property="og:image:height" content="${CARD_SIZE.height}" />`,
         `<meta name="twitter:card" content="summary_large_image" />`,
     ].join("\n        ");
 

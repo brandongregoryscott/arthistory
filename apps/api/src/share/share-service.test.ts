@@ -1,4 +1,5 @@
 import type { ArtistSnapshot, ArtistWithTrackingStatus } from "@repo/common";
+import { WEEK_MS } from "@repo/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShareService } from "./share-service";
 
@@ -8,8 +9,6 @@ const ID = "4Z8W4fKeB5YxbusRsdQVPb";
 
 const SHELL =
     "<head><!-- share --><title>arthistory</title><!-- /share --></head>";
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const createArtist = (name = "Mon Leiden"): ArtistWithTrackingStatus => ({
     external_urls: {},
@@ -75,6 +74,20 @@ describe("ShareService", () => {
             SHELL
         );
         expect(options.listArtists).toHaveBeenCalledOnce();
+    });
+
+    it("describes an artist once they're tracked", async () => {
+        const { options, service } = createService({});
+
+        await expect(service.getPage(ID, vi.fn())).resolves.toBe(SHELL);
+        await expect(service.getImage(ID)).resolves.toBeUndefined();
+
+        options.listArtists.mockReturnValue({ [ID]: createArtist() });
+
+        await expect(service.getPage(ID, vi.fn())).resolves.toContain(
+            "Mon Leiden"
+        );
+        await expect(service.getImage(ID)).resolves.toBeDefined();
     });
 
     it("still serves the page when the history fails to load", async () => {

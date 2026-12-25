@@ -17,15 +17,16 @@ type ShareCard = {
     palette: ArtistPalette;
 };
 
-type Element = {
+type CardElement = {
+    key: null;
     props: Record<string, unknown>;
     type: string;
 };
 
-type Child = Element | string;
+type Child = CardElement | string;
 
 /** The size link previews expect, at a 1.91:1 ratio. */
-const CARD = { height: 630, width: 1200 } as const;
+const CARD_SIZE = { height: 630, width: 1200 } as const;
 
 /** A strip along the bottom: most curves flatten into wide bands that text can't sit on. */
 const RIDGE_HEIGHT = 150;
@@ -52,26 +53,23 @@ const renderShareCard = async (card: ShareCard): Promise<Uint8Array> => {
     ready ??= initWasm(resvgWasm);
     await ready;
 
-    const svg = await satori(
-        getCardElement(card) as unknown as Parameters<typeof satori>[0],
-        {
-            ...CARD,
-            fonts: FONTS.map((font) => ({
-                ...font,
-                data: Buffer.from(font.data),
-                style: "normal",
-            })),
-        }
-    );
+    const svg = await satori(getCardElement(card), {
+        ...CARD_SIZE,
+        fonts: FONTS.map((font) => ({
+            ...font,
+            data: Buffer.from(font.data),
+            style: "normal",
+        })),
+    });
 
     return new Resvg(svg).render().asPng();
 };
 
-const getCardElement = (card: ShareCard): Element => {
+const getCardElement = (card: ShareCard): CardElement => {
     const { curve, headline, name, palette } = card;
     const ridges = getRidges(curve, {
         height: RIDGE_HEIGHT,
-        width: CARD.width,
+        width: CARD_SIZE.width,
     });
 
     return element(
@@ -84,12 +82,12 @@ const getCardElement = (card: ShareCard): Element => {
                 display: "flex",
                 flexDirection: "column",
                 fontFamily: HEADING,
-                height: CARD.height,
+                height: CARD_SIZE.height,
                 justifyContent: "space-between",
                 padding: PADDING,
                 paddingBottom: RIDGE_HEIGHT + 40,
                 position: "relative",
-                width: CARD.width,
+                width: CARD_SIZE.width,
             },
         },
         element(
@@ -97,8 +95,8 @@ const getCardElement = (card: ShareCard): Element => {
             {
                 height: RIDGE_HEIGHT,
                 style: { bottom: 0, left: 0, position: "absolute" },
-                viewBox: `0 0 ${CARD.width} ${RIDGE_HEIGHT}`,
-                width: CARD.width,
+                viewBox: `0 0 ${CARD_SIZE.width} ${RIDGE_HEIGHT}`,
+                width: CARD_SIZE.width,
             },
             ...ridges.map((ridge) =>
                 element("path", {
@@ -167,7 +165,7 @@ const element = (
     type: string,
     props: Record<string, unknown>,
     ...children: Child[]
-): Element => ({ props: { ...props, children }, type });
+): CardElement => ({ key: null, props: { ...props, children }, type });
 
-export { renderShareCard };
+export { CARD_SIZE, renderShareCard };
 export type { ShareCard };

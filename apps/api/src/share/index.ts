@@ -10,7 +10,7 @@ const shareService = new ShareService({
     listArtists: (ids) => artistCache.list(ids),
     listSnapshots: (id) =>
         artistSnapshotStore.list({ ids: [id], resolution: "weekly" }),
-    readShell: () => webShell.read(),
+    readShell: (onError) => webShell.read(onError),
     webUrl: config.WEB_URL,
 });
 

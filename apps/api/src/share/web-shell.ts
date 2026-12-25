@@ -22,7 +22,8 @@ class WebShell {
         this.#url = new URL("/index.html", options.webUrl);
     }
 
-    async read(): Promise<string> {
+    /** `onError` hears about failures that the last page it read covers for. */
+    async read(onError: (error: unknown) => void): Promise<string> {
         const cached = this.#cached;
 
         try {
@@ -58,6 +59,8 @@ class WebShell {
         } catch (error) {
             // Better than no page: it still loads unless a deploy has replaced the app since.
             if (cached !== undefined) {
+                onError(error);
+
                 return cached.html;
             }
 
