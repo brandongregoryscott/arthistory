@@ -1,5 +1,5 @@
 import { createSystem, defaultConfig, defineConfig } from "@chakra-ui/react";
-import { DARK, SOFT } from "@/utils/artist-palette";
+import { DARK, SOFT } from "@repo/common";
 
 const config = defineConfig({
     theme: {

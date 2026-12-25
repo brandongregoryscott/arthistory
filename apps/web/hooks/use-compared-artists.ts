@@ -1,7 +1,6 @@
 import type { ComparedArtist } from "@repo/common";
-import { toHistoryPoints } from "@repo/common";
+import { toHistoryPoints, getArtistName } from "@repo/common";
 import { useQueries } from "@tanstack/react-query";
-import { getArtistName } from "@/utils/get-artist-name";
 import { getArtistSnapshotsQuery } from "./use-get-artist-snapshots";
 import { useListArtists } from "./use-list-artists";
 

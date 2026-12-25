@@ -3,12 +3,16 @@ import type {
     HistoryPoint,
     Milestone,
     Story,
+    ArtistPalette,
 } from "@repo/common";
 import { Box, Link as ChakraLink, Flex, Heading, Text } from "@chakra-ui/react";
-import { DateUtils, getLatestWeeklyGain, NumberUtils } from "@repo/common";
-import type { ArtistPalette } from "@/utils/artist-palette";
+import {
+    DateUtils,
+    getLatestWeeklyGain,
+    NumberUtils,
+    getArtistName,
+} from "@repo/common";
 import { Analytics } from "@/utils/analytics";
-import { getArtistName } from "@/utils/get-artist-name";
 import { HistoryChart } from "./history-chart";
 import { GUTTER } from "./page-layout";
 

@@ -17,6 +17,7 @@ import { createMetrics } from "./create-metrics";
 import { errorHandler } from "./error-handler";
 import { requestLogging } from "./logger";
 import { MetaController } from "./meta/meta-controller";
+import { ShareController } from "./share/share-controller";
 import { HomeController } from "./stories/home-controller";
 import { rateLimiters } from "./utilities/rate-limiters";
 
@@ -34,6 +35,11 @@ app.use(cors());
 app.get("/health", (_request: Request, response: Response): Response =>
     response.json({ ok: true })
 );
+
+// Before the limiter: the web host proxies every visit to an artist page here, from a few addresses.
+app.get("/share/artists/:id", ShareController.getArtistPage);
+
+app.get("/share/artists/:id/preview.png", ShareController.getArtistImage);
 
 app.use(rateLimiters.read);
 

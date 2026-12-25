@@ -1,8 +1,6 @@
 import type { ArtistCover, Home } from "@repo/common";
-import { getHomeArtists } from "@repo/common";
+import { getHomeArtists, getArtistPalette, hash } from "@repo/common";
 import { isEmpty } from "lodash-es";
-import { getArtistPalette } from "./artist-palette";
-import { hash } from "./hash";
 
 class ArtistCoverUtils {
     /**

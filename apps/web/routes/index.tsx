@@ -1,10 +1,10 @@
+import { DEFAULT_PALETTE, getArtistPalette } from "@repo/common";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTitle } from "react-use";
 import { HomeHero } from "@/components/home-hero";
 import { HomeShelves } from "@/components/home-shelves";
 import { PageLayout } from "@/components/page-layout";
 import { useGetHome } from "@/hooks";
-import { DEFAULT_PALETTE, getArtistPalette } from "@/utils/artist-palette";
 
 const Route = createFileRoute("/")({ component: HomePage });
 

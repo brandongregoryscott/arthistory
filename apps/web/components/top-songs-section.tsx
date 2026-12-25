@@ -1,7 +1,6 @@
-import type { TopSongs } from "@repo/common";
+import type { TopSongs, ArtistPalette } from "@repo/common";
 import { Box, Text } from "@chakra-ui/react";
 import { isRecent, DateUtils } from "@repo/common";
-import type { ArtistPalette } from "@/utils/artist-palette";
 import { SectionHeading } from "./section-heading";
 import { SongRow } from "./song-row";
 

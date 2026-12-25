@@ -14,6 +14,8 @@ const config = {
     METRICS_PORT: Number(process.env.METRICS_PORT ?? 9464),
     PORT: process.env.PORT ?? 6768,
     TRUST_PROXY_HOPS: Number(process.env.TRUST_PROXY_HOPS ?? 0),
+    /** Where shared links point, and where the web app's page is read from. */
+    WEB_URL: process.env.WEB_URL ?? "https://arthistory.brandonscott.me",
 };
 
 if (
@@ -21,6 +23,10 @@ if (
     config.TRUST_PROXY_HOPS < 0
 ) {
     throw new Error("Invalid TRUST_PROXY_HOPS.");
+}
+
+if (!URL.canParse(config.WEB_URL)) {
+    throw new Error("Invalid WEB_URL.");
 }
 
 if (isEmpty(config.METRICS_HOST.trim())) {

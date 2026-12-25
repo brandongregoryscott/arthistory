@@ -1,9 +1,9 @@
 import { Box, Link as ChakraLink, Flex, Text } from "@chakra-ui/react";
+import { getArtistPalette } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { useGetHome } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
 import { ArtistCoverUtils } from "@/utils/artist-cover-utils";
-import { getArtistPalette } from "@/utils/artist-palette";
 import { CoverArt } from "./cover-art";
 import { GUTTER } from "./page-layout";
 

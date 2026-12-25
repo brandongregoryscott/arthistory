@@ -1,11 +1,15 @@
-import type { HistoryPoint, Milestone, Story } from "@repo/common";
+import type {
+    HistoryPoint,
+    Milestone,
+    Story,
+    ArtistPalette,
+} from "@repo/common";
 import type { PointerEvent } from "react";
 import { Box } from "@chakra-ui/react";
 import { NumberUtils } from "@repo/common";
 import { isEmpty } from "lodash-es";
 import { useState } from "react";
 import { useMeasure } from "react-use";
-import type { ArtistPalette } from "@/utils/artist-palette";
 import {
     createHistoryScale,
     getBridges,

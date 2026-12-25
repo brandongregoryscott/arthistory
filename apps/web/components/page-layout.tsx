@@ -1,8 +1,8 @@
+import type { ArtistPalette } from "@repo/common";
 import type { PropsWithChildren, ReactNode } from "react";
 import { Box, Link as ChakraLink, Flex } from "@chakra-ui/react";
 import { FooterLinks } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
-import type { ArtistPalette } from "@/utils/artist-palette";
 import { ArtistSearch } from "./artist-search";
 
 type PageLayoutProps = {

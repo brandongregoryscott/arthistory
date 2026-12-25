@@ -1,4 +1,4 @@
-import type { ArtistPalette } from "@/utils/artist-palette";
+import type { ArtistPalette } from "@repo/common";
 import { WeeklyUpdatesButton } from "./weekly-updates-button";
 
 type StartTrackingButtonProps = {

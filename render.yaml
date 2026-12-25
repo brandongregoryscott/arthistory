@@ -17,6 +17,13 @@ services:
           - key: VITE_POSTHOG_KEY
             value: phc_iSgcnUOjqBagUk7Oih9msmlqRlMp0TnPfFLHswmNUB9
       routes:
+          # The API adds link preview tags for the artist, then serves this site's own page.
+          - type: rewrite
+            source: /artists/:id/preview.png
+            destination: https://bscott-arthistory-api.tuns.sh/share/artists/:id/preview.png
+          - type: rewrite
+            source: /artists/:id
+            destination: https://bscott-arthistory-api.tuns.sh/share/artists/:id
           - type: rewrite
             source: /*
             destination: /index.html

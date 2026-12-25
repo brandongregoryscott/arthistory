@@ -1,6 +1,5 @@
-import type { HistoryPoint } from "@repo/common";
+import type { HistoryPoint, ArtistPalette } from "@repo/common";
 import { DateUtils, NumberUtils } from "@repo/common";
-import type { ArtistPalette } from "@/utils/artist-palette";
 import type { MilestonePin } from "@/utils/history-scale";
 
 type MilestonePinsProps = {
