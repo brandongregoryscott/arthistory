@@ -6,3 +6,4 @@ export * from "./use-list-artists";
 export * from "./use-list-song-snapshots";
 export * from "./use-request-artist";
 export * from "./use-search-artists-by-name";
+export * from "./use-track-artist-view";

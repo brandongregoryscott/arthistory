@@ -18,6 +18,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import type { ArtistPick } from "@/hooks";
+import { trackEvent } from "@/utils/analytics";
 import { getArtistPalette } from "@/utils/artist-palette";
 import { formatCompact } from "@/utils/format";
 import { CoverArt } from "./cover-art";
@@ -84,6 +85,12 @@ const ComparedArtistColumn: React.FC<ComparedArtistColumnProps> = (props) => {
     const { name, points } = artist;
     const { highest } = isScaleShared ? scale : getCurveScale([points]);
 
+    const handleNameClick = () =>
+        trackEvent("Artist Selected", {
+            artistId: id,
+            source: "compare page",
+        });
+
     return (
         <Column id={id} isDense={isDense} name={name} onRemove={props.onRemove}>
             <ChakraLink
@@ -101,7 +108,10 @@ const ComparedArtistColumn: React.FC<ComparedArtistColumnProps> = (props) => {
                 // Clears the remove button.
                 mr="8"
                 overflowWrap="anywhere">
-                <Link params={{ id }} to="/artists/$id">
+                <Link
+                    onClick={handleNameClick}
+                    params={{ id }}
+                    to="/artists/$id">
                     {name}
                 </Link>
             </ChakraLink>

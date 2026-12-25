@@ -13,6 +13,9 @@ services:
       envVars:
           - key: VITE_API_URL
             value: https://bscott-arthistory-api.tuns.sh
+          # Safe to commit: it can only send events, and it's public in the built site.
+          - key: VITE_POSTHOG_KEY
+            value: phc_iSgcnUOjqBagUk7Oih9msmlqRlMp0TnPfFLHswmNUB9
       routes:
           - type: rewrite
             source: /*

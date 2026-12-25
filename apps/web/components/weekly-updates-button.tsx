@@ -21,7 +21,8 @@ const WeeklyUpdatesButton: React.FC<WeeklyUpdatesButtonProps> = (props) => {
             h="52px"
             id={id}
             mt="6"
-            px="7">
+            px="7"
+            source="artist page">
             {children}
         </RequestArtistButton>
     );

@@ -2,6 +2,7 @@ import type { TopSong, TopSongs } from "@repo/common";
 import { Box, Link as ChakraLink, Grid, Text } from "@chakra-ui/react";
 import { isRecent } from "@repo/common";
 import type { ArtistPalette } from "@/utils/artist-palette";
+import { trackEvent } from "@/utils/analytics";
 import { formatCompact, formatDay } from "@/utils/format";
 import { SectionHeading } from "./section-heading";
 
@@ -54,6 +55,9 @@ const SongRow: React.FC<SongRowProps> = (props) => {
     const { name, spotifyId, totalPlays, weeklyPlays = 0 } = song;
     const change = getChangeLabel(song);
 
+    const handleSongClick = () =>
+        trackEvent("Spotify Opened", { spotifyId, type: "song" });
+
     return (
         <Grid
             alignItems="center"
@@ -75,6 +79,7 @@ const SongRow: React.FC<SongRowProps> = (props) => {
                 fontWeight="600"
                 href={`https://open.spotify.com/track/${spotifyId}`}
                 lineHeight="1.25"
+                onClick={handleSongClick}
                 overflowWrap="anywhere">
                 {name}
             </ChakraLink>

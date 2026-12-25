@@ -21,8 +21,6 @@ type ListArtistSnapshotsOptions = {
 
 type ListArtistsOptions = { ids: string[] };
 
-type ArtistSearchPage = { artists: ArtistWithTrackingStatus[]; total: number };
-
 const client = new PocketBaseClient(loadPocketBaseConfig());
 
 const artistCache = new ArtistCache({ client });
@@ -48,10 +46,10 @@ class ArtistService {
         return songSnapshotStore.list(options.id);
     }
 
-    static async searchArtists(name: string): Promise<ArtistSearchPage> {
-        const artists = artistCache.search(name);
-
-        return { artists, total: artists.length };
+    static async searchArtists(
+        name: string
+    ): Promise<ArtistWithTrackingStatus[]> {
+        return artistCache.search(name);
     }
 
     static async trackArtist(id: string): Promise<ArtistWithTrackingStatus> {

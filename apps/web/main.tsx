@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { routeTree } from "./routeTree.gen";
 import { system } from "./theme";
+import { startAnalytics } from "./utils/analytics";
 import "./global.css";
 
 const router = createRouter({ routeTree });
@@ -20,6 +21,8 @@ const root = document.getElementById("root");
 if (root === null) {
     throw new Error("Missing application root.");
 }
+
+startAnalytics();
 
 createRoot(root).render(
     <StrictMode>

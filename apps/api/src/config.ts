@@ -55,14 +55,11 @@ if (
     throw new Error("Invalid METRICS_PORT.");
 }
 
-const POSTHOG_KEY = process.env.POSTHOG_KEY ?? "";
-
 export {
     loadPocketBaseConfig,
     METRICS_HOST,
     METRICS_PORT,
     PORT,
-    POSTHOG_KEY,
     TRUST_PROXY_HOPS,
 };
 export type { PocketBaseConfig };
