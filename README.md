@@ -24,7 +24,7 @@ The Spotify API _used_ to provide follower count and a popularity score for an a
 
 ## How it works
 
-The Express API serves stored artist metadata and weekly snapshots from a Pocketbase sidecar.
+The NestJS API serves stored artist metadata and weekly snapshots from a Pocketbase sidecar.
 
 Not every artist on Spotify is tracked, but anyone can add one by pasting their Spotify link into the search box, or turn weekly updates back on from an artist's page. Both go through the same endpoint, limited to 30 requests an hour per IP address.
 

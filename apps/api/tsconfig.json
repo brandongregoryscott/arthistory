@@ -3,6 +3,7 @@
     "include": ["src/**/*.ts", "test/**/*.ts"],
     "compilerOptions": {
         "allowJs": true,
+        "experimentalDecorators": true,
         "rootDir": "../..",
         "outDir": "dist"
     },
