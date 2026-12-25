@@ -16,7 +16,6 @@ type SyncApp = {
         field: string,
         value: string
     ): DataRecord;
-    findRecordById(collection: string, id: string): DataRecord;
     findRecordsByFilter(
         collection: string,
         filter: string,

@@ -1,23 +1,22 @@
-import type { HistoryPoint, ArtistPalette } from "@repo/common";
+import type { ArtistPalette } from "@repo/common";
 import { DateUtils, NumberUtils } from "@repo/common";
+import type { ChartGeometry } from "@/utils/chart-geometry";
 import type { MilestonePin } from "@/utils/history-scale";
 
 type MilestonePinsProps = {
+    geometry: ChartGeometry;
     palette: ArtistPalette;
     pins: MilestonePin[];
-    toX: (point: HistoryPoint) => number;
-    toY: (followers: number) => number;
-    width: number;
 };
 
 const MilestonePins: React.FC<MilestonePinsProps> = (props) => {
-    const { palette, pins, toX, toY, width } = props;
+    const { geometry, palette, pins } = props;
     const { background, foreground } = palette;
 
     return pins.map((pin) => {
         const { milestone, point } = pin;
-        const pinX = toX(point);
-        const pinY = toY(point.followers);
+        const pinX = geometry.toX(point);
+        const pinY = geometry.toY(point.followers);
 
         return (
             <g key={milestone.followers}>
@@ -38,7 +37,7 @@ const MilestonePins: React.FC<MilestonePinsProps> = (props) => {
                 />
                 <text
                     fontWeight={600}
-                    textAnchor={getPinAnchor(pinX, width)}
+                    textAnchor={getPinAnchor(pinX, geometry.width)}
                     x={pinX}
                     y={pinY - 32}>
                     {NumberUtils.formatCompact(milestone.followers)},{" "}

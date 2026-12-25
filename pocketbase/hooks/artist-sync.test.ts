@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SyncApp, PageResult } from "./artist-sync.js";
+import type { PageResult } from "./read-artist-name.js";
+import type { SyncApp } from "./sync-app.js";
 import { TestRecord } from "../test/test-record.js";
 import { collect, tick } from "./artist-sync.js";
 
@@ -59,7 +60,6 @@ const setup = () => {
         findCollectionByNameOrId: (name) => name,
         findFirstRecordByData: (name) =>
             name === "sync_settings" ? settings : state,
-        findRecordById: () => artist,
         findRecordsByFilter: (name, _filter, _sort, limit, _offset, params) => {
             const rows = table(name).filter(
                 (row) =>

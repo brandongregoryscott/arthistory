@@ -1,7 +1,7 @@
 import type { Server } from "node:http";
 import { createApp } from "./app";
 import { config } from "./config";
-import { logger } from "./logger";
+import { logger } from "./logging/logger";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 

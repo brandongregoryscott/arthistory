@@ -1,12 +1,8 @@
-import type { RecordModel } from "pocketbase";
 import type { PocketbaseClient } from "../storage/pocketbase-client";
-import type { ArtistRecord, IndexLimits } from "./artist-search-index";
-import { PAGE_SIZE } from "../storage/pocketbase-client";
-import {
-    ARTIST_RECORD_FIELDS,
-    ArtistSearchIndex,
-    MAX_INDEX_ARTISTS,
-} from "./artist-search-index";
+import type { ArtistRecord } from "./artist-record";
+import type { IndexLimits } from "./artist-search-index";
+import { ARTIST_RECORD_FIELDS } from "./artist-record";
+import { ArtistSearchIndex } from "./artist-search-index";
 
 type CacheOptions = {
     client: PocketbaseClient;
@@ -103,49 +99,6 @@ class ArtistCache {
         this.#controller?.abort();
     }
 
-    async *#pages(historyOnly: boolean, signal: AbortSignal) {
-        let cursor = "";
-        let count = 0;
-        const maxArtists = this.#limits.maxArtists ?? MAX_INDEX_ARTISTS;
-
-        while (true) {
-            const result = await this.#client.run((pb) => {
-                const filters = [pb.filter("id > {:cursor}", { cursor })];
-
-                if (historyOnly) {
-                    // Any matching back-relation is enough. Filtering its artist
-                    // field lets Pocketbase use the covering artist/week index.
-                    filters.push("snapshots_via_artist.artist ?!= ''");
-                }
-
-                return pb
-                    .collection("artists")
-                    .getList<RecordModel>(1, PAGE_SIZE, {
-                        fields: historyOnly ? "id" : ARTIST_RECORD_FIELDS,
-                        filter: filters.join(" && "),
-                        signal,
-                        skipTotal: true,
-                        sort: "id",
-                    });
-            });
-
-            for (const row of result.items) {
-                if (row.id <= cursor || ++count > maxArtists) {
-                    throw new Error(
-                        "Artist cache pagination did not advance within its artist budget."
-                    );
-                }
-
-                cursor = row.id;
-                yield row;
-            }
-
-            if (result.items.length < PAGE_SIZE) {
-                return;
-            }
-        }
-    }
-
     #readyIndex() {
         if (this.#index == null) {
             throw new Error("Artist cache is not initialized.");
@@ -162,12 +115,36 @@ class ArtistCache {
 
         const next = new ArtistSearchIndex(this.#limits);
 
-        for await (const row of this.#pages(false, controller.signal)) {
-            next.add(row as unknown as ArtistRecord);
+        const artists = this.#client.readAll<ArtistRecord>({
+            collection: "artists",
+            cursorField: "id",
+            fields: ARTIST_RECORD_FIELDS,
+            getFilter: (pb, cursor) => pb.filter("id > {:cursor}", { cursor }),
+            signal: controller.signal,
+        });
+
+        for await (const artist of artists) {
+            next.add(artist);
         }
 
-        for await (const row of this.#pages(true, controller.signal)) {
-            next.markHistory(row.id);
+        const artistsWithHistory = this.#client.readAll<
+            Pick<ArtistRecord, "id">
+        >({
+            collection: "artists",
+            cursorField: "id",
+            fields: "id",
+            // Any matching back-relation is enough. Filtering its artist
+            // field lets Pocketbase use the covering artist/week index.
+            getFilter: (pb, cursor) =>
+                pb.filter(
+                    "id > {:cursor} && snapshots_via_artist.artist ?!= ''",
+                    { cursor }
+                ),
+            signal: controller.signal,
+        });
+
+        for await (const artist of artistsWithHistory) {
+            next.markHistory(artist.id);
         }
 
         for (const record of this.#savedDuringRefresh) {

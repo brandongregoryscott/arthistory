@@ -1,6 +1,6 @@
 import { DEFAULT_PALETTE } from "@repo/common";
 import { HeroLoading } from "@/components/hero-loading";
-import { HeroMessage } from "@/components/hero-message";
+import { MessagePage } from "@/components/message-page";
 import { PageLayout } from "@/components/page-layout";
 import { useGetArtistBySlug } from "@/hooks";
 import { ArtistLoadError } from "./artist-load-error";
@@ -30,14 +30,9 @@ const ArtistBySlug: React.FC<ArtistBySlugProps> = (props) => {
 
     if (artist === null) {
         return (
-            <PageLayout
-                hero={
-                    <HeroMessage
-                        description="Search for them above, or paste their Spotify link there to add them."
-                        title="Artist not found"
-                    />
-                }
-                palette={DEFAULT_PALETTE}
+            <MessagePage
+                description="Search for them above, or paste their Spotify link there to add them."
+                title="Artist not found"
             />
         );
     }

@@ -40,4 +40,3 @@ const getRidges = (curve: CurvePoint[], box: RidgeBox): Ridge[] => {
 };
 
 export { getRidges };
-export type { Ridge, RidgeBox };

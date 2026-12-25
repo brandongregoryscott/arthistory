@@ -1,5 +1,14 @@
+import type { RecordListOptions } from "pocketbase";
 import Pocketbase, { ClientResponseError } from "pocketbase";
 import type { PocketbaseConfig } from "../config";
+
+type ReadAllOptions<TRecord> = {
+    collection: string;
+    /** A field with a different value in every row that `getFilter` matches. Rows are read in its order. */
+    cursorField: Extract<keyof TRecord, string>;
+    /** Has to leave out everything up to `cursor`, which is empty for the first page. */
+    getFilter: (pb: Pocketbase, cursor: string) => string;
+} & Pick<RecordListOptions, "expand" | "fields" | "signal">;
 
 /** Rows to ask for at a time when reading a whole collection. */
 const PAGE_SIZE = 500;
@@ -35,6 +44,42 @@ class PocketbaseClient {
 
     get origin() {
         return new URL(this.#config.url).origin;
+    }
+
+    /** Every matching row, a page at a time. Continues from the last row, so changes in between never shift the pages. */
+    async *readAll<TRecord>(
+        options: ReadAllOptions<TRecord>
+    ): AsyncGenerator<TRecord> {
+        const { collection, cursorField, getFilter, ...listOptions } = options;
+        let cursor = "";
+
+        while (true) {
+            const { items } = await this.run((pb) =>
+                pb.collection(collection).getList<TRecord>(1, PAGE_SIZE, {
+                    ...listOptions,
+                    filter: getFilter(pb, cursor),
+                    skipTotal: true,
+                    sort: cursorField,
+                })
+            );
+
+            for (const record of items) {
+                const next = String(record[cursorField]);
+
+                if (next <= cursor) {
+                    throw new Error(
+                        `Pocketbase pagination did not advance in ${collection}.`
+                    );
+                }
+
+                cursor = next;
+                yield record;
+            }
+
+            if (items.length < PAGE_SIZE) {
+                return;
+            }
+        }
     }
 
     async run<T>(operation: (pb: Pocketbase) => Promise<T>): Promise<T> {

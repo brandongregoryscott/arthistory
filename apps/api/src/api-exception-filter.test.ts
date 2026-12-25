@@ -1,8 +1,6 @@
 import "reflect-metadata";
 import type { ApiError } from "@repo/common";
 import type { Express } from "express";
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { ExpressAdapter } from "@nestjs/platform-express";
@@ -14,11 +12,13 @@ import {
 } from "@repo/common";
 import express from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TestServers } from "../test/test-servers";
 import { ApiExceptionFilter } from "./api-exception-filter";
-import { createLogger, requestLogging } from "./logger";
+import { createLogger } from "./logging/logger";
+import { requestLogging } from "./logging/request-logging";
 import { Responses } from "./utilities/responses";
 
-const SERVERS: Server[] = [];
+const servers = new TestServers();
 
 const PRIVATE_VALUE = "private-provider-token";
 
@@ -47,18 +47,6 @@ const createApp = () => {
     return { app, lines };
 };
 
-const serve = async (app: Express) => {
-    const server = app.listen(0, "127.0.0.1");
-
-    SERVERS.push(server);
-    await new Promise<void>((resolve, reject) => {
-        server.once("listening", resolve);
-        server.once("error", reject);
-    });
-
-    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-};
-
 /** Nest hands errors from anywhere in the Express app to its global filters. */
 const serveWithFilter = async (app: Express) => {
     const nest = await NestFactory.create(
@@ -73,23 +61,14 @@ const serveWithFilter = async (app: Express) => {
     nest.useGlobalFilters(new ApiExceptionFilter());
     await nest.init();
 
-    return serve(app);
+    return servers.listen(app);
 };
 
 describe("HTTP error responses", () => {
     afterEach(async () => {
         vi.unstubAllEnvs();
 
-        await Promise.all(
-            SERVERS.splice(0).map(
-                (server) =>
-                    new Promise<void>((resolve) => {
-                        server.close(() => resolve());
-
-                        server.closeAllConnections();
-                    })
-            )
-        );
+        await servers.close();
     });
 
     it("hides provider diagnostics while retaining correlated sanitized logs", async () => {
@@ -238,7 +217,7 @@ describe("HTTP error responses", () => {
             });
         }
 
-        const origin = await serve(app);
+        const origin = await servers.listen(app);
 
         for (const testCase of testCases) {
             const response = await fetch(`${origin}/status/${testCase.status}`);

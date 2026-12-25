@@ -4,12 +4,6 @@ import { TestUtils } from "../../test/test-utils";
 import { PocketbaseClient } from "../storage/pocketbase-client";
 import { ArtistSnapshotStore } from "./artist-snapshot-store";
 
-const config = {
-    email: "owner@example.com",
-    password: "test-password",
-    url: "http://pocketbase.invalid",
-};
-
 const artistId = (number: number) => String(number).padStart(22, "0");
 
 const record = (number: number, artist = 1) => ({
@@ -37,14 +31,7 @@ const remote = (records: ReturnType<typeof record>[]) => {
             ])
         ).values(),
     ];
-    const fetch = vi.fn(async (input: string) => {
-        if (input.includes("auth-with-password")) {
-            return Response.json({
-                record: { id: "owner" },
-                token: TestUtils.TOKEN,
-            });
-        }
-
+    const fetch = TestUtils.stubPocketbase((input) => {
         const url = new URL(input);
 
         calls.push(url);
@@ -83,8 +70,6 @@ const remote = (records: ReturnType<typeof record>[]) => {
         });
     });
 
-    vi.stubGlobal("fetch", fetch);
-
     return { artists, calls, fetch };
 };
 
@@ -94,7 +79,7 @@ describe("ArtistSnapshotStore", () => {
     it("resolves artist identities before querying history through the artist/week index", async () => {
         const source = remote([record(1)]);
         const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         await store.list({ ids: [artistId(1)] });
@@ -135,7 +120,7 @@ describe("ArtistSnapshotStore", () => {
 
         const source = remote(rows);
         const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         const result = await store.list({
@@ -177,7 +162,7 @@ describe("ArtistSnapshotStore", () => {
         ]);
 
         const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         expect(await store.list({ ids: [artistId(1)] })).toEqual([
@@ -203,7 +188,7 @@ describe("ArtistSnapshotStore", () => {
         remote([first, latest]);
 
         const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         const result = await store.list({ ids: [artistId(1)] });
@@ -223,7 +208,7 @@ describe("ArtistSnapshotStore", () => {
     it("rejects oversized requests and read results instead of returning truncated history", async () => {
         const source = remote([record(1), record(2)]);
         const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
             maxSnapshots: 1,
         });
 
@@ -247,7 +232,7 @@ describe("ArtistSnapshotStore", () => {
         const row = record(1);
         const source = remote([row]);
         const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         expect(await store.list({ ids: [] })).toEqual([]);
@@ -255,7 +240,7 @@ describe("ArtistSnapshotStore", () => {
 
         const originalFetch = source.fetch.getMockImplementation();
 
-        source.fetch.mockImplementation(async (url: string) => {
+        source.fetch.mockImplementation(async (url, options) => {
             if (url.includes("/snapshots/")) {
                 return Response.json({
                     items: [{ ...row, artist: "invalid" }],
@@ -264,7 +249,7 @@ describe("ArtistSnapshotStore", () => {
 
             return originalFetch == null
                 ? Response.error()
-                : originalFetch(url);
+                : originalFetch(url, options);
         });
 
         await expect(store.list({ ids: [artistId(1)] })).rejects.toThrow(
@@ -275,7 +260,7 @@ describe("ArtistSnapshotStore", () => {
     it("ignores unknown artists and deduplicates requested identities", async () => {
         const source = remote([record(1)]);
         const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         const result = await store.list({
@@ -297,7 +282,7 @@ describe("ArtistSnapshotStore", () => {
         const source = remote(rows);
         const originalFetch = source.fetch.getMockImplementation();
 
-        source.fetch.mockImplementation(async (url: string) => {
+        source.fetch.mockImplementation(async (url, options) => {
             if (
                 new URL(url).searchParams
                     .get("filter")
@@ -308,11 +293,11 @@ describe("ArtistSnapshotStore", () => {
 
             return originalFetch == null
                 ? Response.error()
-                : originalFetch(url);
+                : originalFetch(url, options);
         });
 
         const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         await expect(store.list({ ids: [artistId(1)] })).rejects.toThrow();
@@ -324,7 +309,7 @@ describe("ArtistSnapshotStore", () => {
         remote([record(2), record(1)]);
 
         const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         await expect(store.list({ ids: [artistId(1)] })).rejects.toThrow(
@@ -339,7 +324,7 @@ describe("ArtistSnapshotStore", () => {
         ]);
 
         const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         const result = await store.list({

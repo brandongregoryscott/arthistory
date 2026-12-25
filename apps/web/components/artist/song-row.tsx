@@ -1,6 +1,6 @@
 import type { TopSong } from "@repo/common";
 import { Box, Link as ChakraLink, Grid, Text } from "@chakra-ui/react";
-import { NumberUtils } from "@repo/common";
+import { NumberUtils, SpotifyUtils } from "@repo/common";
 import { Analytics } from "@/utils/analytics";
 
 type SongRowProps = {
@@ -38,7 +38,7 @@ const SongRow: React.FC<SongRowProps> = (props) => {
                 color="ink"
                 fontSize="20px"
                 fontWeight="600"
-                href={`https://open.spotify.com/track/${spotifyId}`}
+                href={SpotifyUtils.getTrackUrl(spotifyId)}
                 lineHeight="1.25"
                 onClick={handleSongClick}
                 overflowWrap="anywhere">

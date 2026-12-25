@@ -81,4 +81,4 @@ class Analytics {
 }
 
 export { Analytics };
-export type { ArtistSource, RequestSource };
+export type { RequestSource };

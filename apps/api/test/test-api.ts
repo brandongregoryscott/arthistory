@@ -1,7 +1,6 @@
 import type { Registry } from "@prometheus-io/client";
 import type { Express } from "express";
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import { TestServers } from "./test-servers";
 
 type TestApi = {
     app: Express;
@@ -18,32 +17,19 @@ const startTestApi = async (): Promise<TestApi> => {
 
     await nest.listen(0, "127.0.0.1");
 
-    const metricsServer = await listen(metrics.app);
+    const servers = new TestServers();
 
     return {
         app,
-        metricsOrigin: getOrigin(metricsServer),
-        origin: getOrigin(nest.getHttpServer()),
+        metricsOrigin: await servers.listen(metrics.app),
+        origin: TestServers.getOrigin(nest.getHttpServer()),
         registry: metrics.registry,
         stop: async () => {
             nest.getHttpServer().closeAllConnections();
-            await Promise.all([nest.close(), close(metricsServer)]);
+            await Promise.all([nest.close(), servers.close()]);
         },
     };
 };
-
-const listen = async (app: Express) =>
-    new Promise<Server>((resolve) => {
-        const server = app.listen(0, "127.0.0.1", () => resolve(server));
-    });
-
-const close = async (server: Server) => {
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-};
-
-const getOrigin = (server: Server) =>
-    `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
 export { startTestApi };
 export type { TestApi };

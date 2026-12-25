@@ -1,14 +1,14 @@
-import type { Artist } from "@repo/common";
-import { Combobox, createListCollection, Text } from "@chakra-ui/react";
-import { parseSpotifyArtistLink, getArtistName } from "@repo/common";
+import { Combobox, createListCollection } from "@chakra-ui/react";
+import { getArtistName } from "@repo/common";
 import { useNavigate } from "@tanstack/react-router";
 import { isEmpty } from "lodash-es";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useDebounce } from "react-use";
-import { useFindArtists } from "@/hooks";
+import { useFindArtists, useTrackSearch } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
+import { canOpenArtist } from "@/utils/can-open-artist";
 import { getArtistLink } from "@/utils/get-artist-link";
-import { UntrackedArtist } from "./untracked-artist";
+import { ArtistSearchResults } from "./artist-search-results";
 
 type ArtistSearchProps = {
     color: string;
@@ -21,9 +21,6 @@ type ArtistSearchProps = {
 };
 
 const DEBOUNCE_MS = 200;
-
-/** Long enough that a search isn't recorded while it's still being typed. */
-const TRACKING_DEBOUNCE_MS = 1500;
 
 const DEFAULT_LABEL = "Find an artist";
 
@@ -41,12 +38,11 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
     const [settledQuery, setSettledQuery] = useState("");
     const { artists, error, isFetching, newArtistId } =
         useFindArtists(settledQuery);
-    const trackedQuery = useRef("");
     const query = value.trim();
     const isSettled = query === settledQuery && !isFetching;
     const collection = createListCollection({
         isItemDisabled: (artist) =>
-            !canOpen(artist) || disabledIds.includes(artist.id),
+            !canOpenArtist(artist) || disabledIds.includes(artist.id),
         items: isEmpty(query) ? [] : artists,
         itemToString: getArtistName,
         itemToValue: (artist) => artist.id,
@@ -54,31 +50,11 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
 
     useDebounce(() => setSettledQuery(query), DEBOUNCE_MS, [query]);
 
-    const trackSearch = () => {
-        if (isEmpty(query) || query === trackedQuery.current) {
-            return;
-        }
-
-        // Spotify's share links end with a code that identifies who shared them.
-        const [queryWithoutCode = ""] = query.split("?");
-
-        trackedQuery.current = query;
-        Analytics.track("Artist Searched", {
-            isLink: parseSpotifyArtistLink(query) !== undefined,
-            query: queryWithoutCode,
-            totalCount: artists.length,
-        });
-    };
-
-    useDebounce(
-        () => {
-            if (isSettled && error === null) {
-                trackSearch();
-            }
-        },
-        TRACKING_DEBOUNCE_MS,
-        [query, isSettled]
-    );
+    const trackSearch = useTrackSearch({
+        isReady: isSettled && error === null,
+        query,
+        totalCount: artists.length,
+    });
 
     const handleInputValueChange = (
         details: Combobox.InputValueChangeDetails
@@ -144,59 +120,17 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
                         color="ink"
                         maxH="80"
                         zIndex="dropdown">
-                        {collection.items.map((artist) =>
-                            canOpen(artist) ? (
-                                <Combobox.Item item={artist} key={artist.id}>
-                                    <Combobox.ItemText>
-                                        {getArtistName(artist)}
-                                    </Combobox.ItemText>
-                                    {!artist.isTracked && (
-                                        <Text color="fg.muted" fontSize="sm">
-                                            Just added
-                                        </Text>
-                                    )}
-                                </Combobox.Item>
-                            ) : (
-                                <UntrackedArtist
-                                    id={artist.id}
-                                    key={artist.id}
-                                    name={getArtistName(artist)}
-                                />
-                            )
-                        )}
-                        {/* Without this part, Chakra hides a dropdown that has no items. */}
-                        <Combobox.Empty p="0" textAlign="start">
-                            {newArtistId !== undefined && isSettled ? (
-                                <UntrackedArtist
-                                    id={newArtistId}
-                                    key={newArtistId}
-                                    name="New to arthistory"
-                                />
-                            ) : (
-                                <Text color="fg.muted" p="3" role="status">
-                                    {getEmptyMessage(isSettled, error)}
-                                </Text>
-                            )}
-                        </Combobox.Empty>
+                        <ArtistSearchResults
+                            artists={collection.items}
+                            error={error}
+                            isSettled={isSettled}
+                            newArtistId={newArtistId}
+                        />
                     </Combobox.Content>
                 )}
             </Combobox.Positioner>
         </Combobox.Root>
     );
-};
-
-/** Artists who were just added have a page before their first numbers arrive. */
-const canOpen = (artist: Artist) =>
-    artist.isTracked || artist.syncEnabled === true;
-
-const getEmptyMessage = (isSettled: boolean, error: Error | null) => {
-    if (error !== null) {
-        return "Search isn't working right now";
-    }
-
-    return isSettled
-        ? "No artists found. Paste their Spotify link to add them."
-        : "Searching…";
 };
 
 export { ArtistSearch };

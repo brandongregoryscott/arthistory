@@ -16,25 +16,12 @@ const PAGE = {
     spotifyId: ID,
 };
 
-const CONFIG = {
-    email: "owner@example.com",
-    password: "test-password",
-    url: "http://pocketbase.invalid",
-};
-
 describe("ArtistRegistry", () => {
     afterEach(() => vi.unstubAllGlobals());
 
     it("validates a public page then creates a disabled artist and preserves existing owner data on rerun", async () => {
         let stored: Record<string, unknown> | undefined;
-        const fetch = vi.fn(async (url: string, options: RequestInit) => {
-            if (url.includes("auth-with-password")) {
-                return Response.json({
-                    record: { id: "owner" },
-                    token: TestUtils.TOKEN,
-                });
-            }
-
+        const fetch = TestUtils.stubPocketbase((url, options) => {
             if (options.method === "POST") {
                 stored = {
                     id: "111111111111111",
@@ -53,13 +40,11 @@ describe("ArtistRegistry", () => {
             });
         });
 
-        vi.stubGlobal("fetch", fetch);
-
         const pages = {
             read: vi.fn(async () => PAGE),
         };
         const registry = new ArtistRegistry({
-            client: new PocketbaseClient(CONFIG),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
             pages,
         });
 
@@ -106,14 +91,7 @@ describe("ArtistRegistry", () => {
             spotifyId: ID,
             syncEnabled: true,
         };
-        const fetch = vi.fn(async (url: string, options: RequestInit) => {
-            if (url.includes("auth-with-password")) {
-                return Response.json({
-                    record: { id: "owner" },
-                    token: TestUtils.TOKEN,
-                });
-            }
-
+        const fetch = TestUtils.stubPocketbase((url, options) => {
             if (options.method === "POST") {
                 return Response.json(
                     {
@@ -130,14 +108,12 @@ describe("ArtistRegistry", () => {
             });
         });
 
-        vi.stubGlobal("fetch", fetch);
-
         const pages = {
             read: vi.fn(async () => PAGE),
         };
 
         const result = await new ArtistRegistry({
-            client: new PocketbaseClient(CONFIG),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
             pages,
         }).add(ID);
 
@@ -146,18 +122,12 @@ describe("ArtistRegistry", () => {
     });
 
     it("does not create an artist when page validation fails", async () => {
-        const fetch = vi.fn(async (url: string) =>
-            Response.json(
-                url.includes("auth-with-password")
-                    ? { record: { id: "owner" }, token: TestUtils.TOKEN }
-                    : { items: [] }
-            )
+        const fetch = TestUtils.stubPocketbase(() =>
+            Response.json({ items: [] })
         );
 
-        vi.stubGlobal("fetch", fetch);
-
         const registry = new ArtistRegistry({
-            client: new PocketbaseClient(CONFIG),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
             pages: {
                 read: async () => {
                     throw new Error("Identity mismatch");
@@ -174,39 +144,29 @@ describe("ArtistRegistry", () => {
         const setup = (existing?: Record<string, unknown>) => {
             const writes: Array<{ body: unknown; method: string }> = [];
 
-            vi.stubGlobal(
-                "fetch",
-                vi.fn(async (url: string, options: RequestInit) => {
-                    if (url.includes("auth-with-password")) {
-                        return Response.json({
-                            record: { id: "owner" },
-                            token: TestUtils.TOKEN,
-                        });
-                    }
+            TestUtils.stubPocketbase((url, options) => {
+                const { method = "GET" } = options;
 
-                    const { method = "GET" } = options;
-
-                    if (method === "GET") {
-                        return Response.json({
-                            items: existing == null ? [] : [existing],
-                        });
-                    }
-
-                    const body = JSON.parse(String(options.body));
-
-                    writes.push({ body, method });
-
+                if (method === "GET") {
                     return Response.json({
-                        id: "111111111111111",
-                        ...existing,
-                        ...body,
+                        items: existing == null ? [] : [existing],
                     });
-                })
-            );
+                }
+
+                const body = JSON.parse(String(options.body));
+
+                writes.push({ body, method });
+
+                return Response.json({
+                    id: "111111111111111",
+                    ...existing,
+                    ...body,
+                });
+            });
 
             const pages = { read: vi.fn(async () => PAGE) };
             const registry = new ArtistRegistry({
-                client: new PocketbaseClient(CONFIG),
+                client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
                 pages,
             });
 

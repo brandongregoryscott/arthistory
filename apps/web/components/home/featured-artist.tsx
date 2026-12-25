@@ -8,14 +8,12 @@ import {
 } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import {
-    CHART_HEIGHT_PX,
-    HistoryChart,
-} from "@/components/artist/history-chart";
+import { HistoryChart } from "@/components/artist/history-chart";
 import { HeroHeading } from "@/components/hero-heading";
 import { GUTTER } from "@/components/page-layout";
 import { useGetArtistSnapshots } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
+import { CHART_HEIGHT_PX } from "@/utils/chart-geometry";
 import { getArtistLink } from "@/utils/get-artist-link";
 
 type FeaturedArtistProps = {

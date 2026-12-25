@@ -1,6 +1,6 @@
 import type { ArtistSnapshot, SnapshotResolution } from "@repo/common";
-import { bucketSnapshots, snapshotBucket } from "@repo/common";
 import { describe, expect, it } from "vitest";
+import { bucketSnapshots, snapshotBucket } from "./bucket-snapshots";
 
 type ResolutionCase = { expected: string; value: SnapshotResolution };
 

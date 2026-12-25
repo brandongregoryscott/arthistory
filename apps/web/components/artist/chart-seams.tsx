@@ -1,24 +1,22 @@
 import type { HistoryPoint } from "@repo/common";
 import { sumBy } from "lodash-es";
-import type { Seam } from "@/utils/history-scale";
+import type { ChartGeometry } from "@/utils/chart-geometry";
 import { formatSeam, LONG_SEAM_DAYS } from "@/utils/history-scale";
 
 type ChartSeamsProps = {
-    bottom: number;
     /** One per seam, in the same order. */
     bridges: HistoryPoint[][];
-    isSmall: boolean;
-    seams: Seam[];
-    top: number;
-    toY: (followers: number) => number;
+    geometry: ChartGeometry;
 };
 
 const ChartSeams: React.FC<ChartSeamsProps> = (props) => {
-    const { bottom, bridges, isSmall, seams, top, toY } = props;
+    const { bridges, geometry } = props;
+    const { bottom, isSmall, scale, top } = geometry;
 
-    return seams.map((seam, index) => {
+    return scale.seams.map((seam, index) => {
         const ends = bridges[index] ?? [];
-        const middle = sumBy(ends, (point) => toY(point.followers)) / 2;
+        const middle =
+            sumBy(ends, (point) => geometry.toY(point.followers)) / 2;
         // Keep the label in whichever half the dotted line isn't crossing.
         const position = middle > (top + bottom) / 2 ? 0.3 : 0.72;
         const labelX = (seam.from + seam.to) / 2 + 4;

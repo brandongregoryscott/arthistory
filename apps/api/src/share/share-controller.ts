@@ -5,7 +5,7 @@ import {
     GET_SHARED_ARTIST_PAGE_ROUTE,
     NotFoundError,
 } from "@repo/common";
-import { logRequestError } from "../logger";
+import { logRequestError } from "../logging/request-logging";
 import { parseArtistId } from "../utilities/parse-artist-id";
 import { ShareService } from "./share-service";
 

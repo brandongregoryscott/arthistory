@@ -37,7 +37,17 @@ const checks = job("checks", {
     timeoutMinutes: 15,
     strategy: {
         failFast: false,
-        matrix: { script: ["format", "lint", "typecheck", "test", "build"] },
+        matrix: {
+            script: [
+                "format",
+                "lint",
+                "typecheck",
+                "test",
+                "build",
+                "check:unused",
+                "check:duplicates",
+            ],
+        },
     },
     steps: [
         step.dependsOn(install)({

@@ -2,14 +2,13 @@ import type { HistoryPoint, Milestone } from "@repo/common";
 import { DAY_MS, WEEK_MS } from "@repo/common";
 import { sortBy } from "lodash-es";
 import { describe, expect, it } from "vitest";
+import { getWeeklyTimes } from "../test/get-weekly-times";
 import {
     createHistoryScale,
     formatSeam,
     getBridges,
-    getFollowerTicks,
     getMilestonePins,
     getNearestPoint,
-    getTimeTicks,
     splitAtGaps,
 } from "./history-scale";
 
@@ -19,12 +18,6 @@ const RESUMED = Date.UTC(2024, 3, 1);
 
 const END = Date.UTC(2026, 0, 12);
 
-const weekly = (start: number, end: number) =>
-    Array.from(
-        { length: Math.floor((end - start) / WEEK_MS) + 1 },
-        (_item, index) => start + index * WEEK_MS
-    );
-
 const point = (time: number, followers = 100): HistoryPoint => ({
     followers,
     monthlyListeners: null,
@@ -32,20 +25,12 @@ const point = (time: number, followers = 100): HistoryPoint => ({
     time,
 });
 
-const labels = (times: number[]) =>
-    getTimeTicks({
-        maxX: 940,
-        minDistance: 70,
-        scale: createHistoryScale({ left: 0, right: 1000, times }),
-        shortYear: false,
-    }).map((tick) => tick.label);
-
 describe("history scale", () => {
     describe("createHistoryScale", () => {
         it("folds unrecorded years into a seam and fills the width", () => {
             const times = [
-                ...weekly(START, START + 21 * DAY_MS),
-                ...weekly(RESUMED, END),
+                ...getWeeklyTimes(START, START + 21 * DAY_MS),
+                ...getWeeklyTimes(RESUMED, END),
             ];
             const { seams, spans, toX } = createHistoryScale({
                 left: 0,
@@ -61,7 +46,11 @@ describe("history scale", () => {
         });
 
         it("always moves right as time passes", () => {
-            const times = [START, ...weekly(RESUMED, END), END + 300 * DAY_MS];
+            const times = [
+                START,
+                ...getWeeklyTimes(RESUMED, END),
+                END + 300 * DAY_MS,
+            ];
             const { toX } = createHistoryScale({ left: 0, right: 1000, times });
             const positions = times.map(toX);
 
@@ -85,8 +74,8 @@ describe("history scale", () => {
     describe("getBridges", () => {
         it("joins the points around each gap, in the order of the seams", () => {
             const points = [
-                ...weekly(START, START + 21 * DAY_MS),
-                ...weekly(RESUMED, END),
+                ...getWeeklyTimes(START, START + 21 * DAY_MS),
+                ...getWeeklyTimes(RESUMED, END),
                 END + 300 * DAY_MS,
             ].map((time) => point(time));
             const bridges = getBridges(splitAtGaps(points));
@@ -133,7 +122,7 @@ describe("history scale", () => {
     });
 
     describe("getNearestPoint", () => {
-        const points = weekly(START, START + 2 * WEEK_MS).map((time) =>
+        const points = getWeeklyTimes(START, START + 2 * WEEK_MS).map((time) =>
             point(time)
         );
         const scale = createHistoryScale({
@@ -152,37 +141,6 @@ describe("history scale", () => {
             expect(
                 getNearestPoint({ points: [], scale, x: 0 })
             ).toBeUndefined();
-        });
-    });
-
-    describe("getTimeTicks", () => {
-        it("handles no captures and a single capture", () => {
-            expect(labels([])).toStrictEqual([]);
-            expect(labels([START])).toStrictEqual(["Jan 6"]);
-        });
-
-        it("labels resumptions and Januaries from the data's own years", () => {
-            const start = Date.UTC(2029, 5, 4);
-
-            expect(labels(weekly(start, Date.UTC(2031, 5, 2)))).toStrictEqual([
-                "Jun 2029",
-                "Jan 2030",
-                "Jan 2031",
-            ]);
-        });
-    });
-
-    describe("getFollowerTicks", () => {
-        it("keeps follower ticks whole for tiny artists", () => {
-            expect(getFollowerTicks({ count: 4, max: 1 })).toStrictEqual([
-                0, 1,
-            ]);
-            expect(getFollowerTicks({ count: 4, max: 10.6 })).toStrictEqual([
-                0, 5, 10,
-            ]);
-            expect(
-                getFollowerTicks({ count: 4, max: 4_900_000 })
-            ).toStrictEqual([0, 2_000_000, 4_000_000]);
         });
     });
 

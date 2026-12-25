@@ -1,44 +1,13 @@
-import type { Express } from "express";
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
+import { TestServers } from "../test/test-servers";
 import { createMetrics } from "./create-metrics";
 
-const SERVERS: Server[] = [];
-
-async function serve(app: Express) {
-    const server = app.listen(0, "127.0.0.1");
-
-    SERVERS.push(server);
-    await new Promise<void>((resolve, reject) => {
-        server.once("listening", resolve);
-        server.once("error", reject);
-    });
-
-    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-}
+const servers = new TestServers();
 
 describe("createMetrics", () => {
     afterEach(async () => {
-        await Promise.all(
-            SERVERS.splice(0).map(
-                (server) =>
-                    new Promise<void>((resolve, reject) => {
-                        if (!server.listening) {
-                            resolve();
-
-                            return;
-                        }
-
-                        server.close((error) =>
-                            error == null ? resolve() : reject(error)
-                        );
-
-                        server.closeAllConnections();
-                    })
-            )
-        );
+        await servers.close();
     });
 
     it("aggregates request latency by template and status without leaking identifiers or secrets", async () => {
@@ -49,8 +18,8 @@ describe("createMetrics", () => {
 
         app.get("/artists/:id/snapshots", (_req, res) => res.status(503).end());
 
-        const origin = await serve(app);
-        const endpoint = await serve(metrics.app);
+        const origin = await servers.listen(app);
+        const endpoint = await servers.listen(metrics.app);
 
         await fetch(
             `${origin}/artists/private-artist/snapshots?query=private-query`,
@@ -92,7 +61,7 @@ describe("createMetrics", () => {
 
         app.use(metrics.middleware);
 
-        const origin = await serve(app);
+        const origin = await servers.listen(app);
 
         await fetch(`${origin}/first-private-path`);
         await fetch(`${origin}/second-private-path`);
@@ -120,8 +89,8 @@ describe("createMetrics", () => {
 
         app.get("/health", (_req, res) => res.status(503).end());
 
-        const origin = await serve(app);
-        const endpoint = await serve(metrics.app);
+        const origin = await servers.listen(app);
+        const endpoint = await servers.listen(metrics.app);
 
         await fetch(`${origin}/health`);
         await fetch(`${endpoint}/metrics`);
@@ -139,7 +108,7 @@ describe("createMetrics", () => {
 
         app.use(first.middleware);
 
-        const origin = await serve(app);
+        const origin = await servers.listen(app);
 
         await fetch(`${origin}/unknown`);
 

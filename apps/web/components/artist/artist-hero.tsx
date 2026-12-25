@@ -6,14 +6,10 @@ import type {
     ArtistPalette,
 } from "@repo/common";
 import { Box, Link as ChakraLink, Flex, Heading, Text } from "@chakra-ui/react";
-import {
-    DateUtils,
-    getLatestWeeklyGain,
-    NumberUtils,
-    getArtistName,
-} from "@repo/common";
+import { getArtistName, SpotifyUtils } from "@repo/common";
 import { GUTTER } from "@/components/page-layout";
 import { Analytics } from "@/utils/analytics";
+import { ArtistFacts } from "./artist-facts";
 import { HistoryChart } from "./history-chart";
 
 type ArtistHeroProps = {
@@ -26,18 +22,10 @@ type ArtistHeroProps = {
     story: Story;
 };
 
-type FactsOptions = Pick<ArtistHeroProps, "isCurrent" | "latest" | "points">;
-
-type Fact = {
-    label: string;
-    value: string;
-};
-
 const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
     const { artist, isCurrent, latest, milestones, palette, points, story } =
         props;
     const name = getArtistName(artist);
-    const facts = getFacts({ isCurrent, latest, points });
 
     const handleSpotifyClick = () =>
         Analytics.track("Spotify Opened", {
@@ -74,23 +62,14 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
                 flexWrap="wrap"
                 mt={{ base: "6", md: "8" }}
                 rowGap="4">
-                {facts.map((fact) => {
-                    const { label, value } = fact;
-
-                    return (
-                        <Box key={label}>
-                            <Text
-                                fontSize={{ base: "30px", md: "36px" }}
-                                textStyle="stat">
-                                {value}
-                            </Text>
-                            <Text>{label}</Text>
-                        </Box>
-                    );
-                })}
+                <ArtistFacts
+                    isCurrent={isCurrent}
+                    latest={latest}
+                    points={points}
+                />
                 <ChakraLink
                     color="inherit"
-                    href={`https://open.spotify.com/artist/${artist.id}`}
+                    href={SpotifyUtils.getArtistUrl(artist.id)}
                     onClick={handleSpotifyClick}
                     textDecoration="underline">
                     Open in Spotify
@@ -114,45 +93,6 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
             )}
         </Box>
     );
-};
-
-const getFacts = (options: FactsOptions): Fact[] => {
-    const { isCurrent, latest, points } = options;
-    const { followers, monthlyListeners, time } = latest;
-    const facts = [
-        {
-            label: isCurrent
-                ? "followers"
-                : `followers on ${DateUtils.formatDay(time)}`,
-            value: NumberUtils.formatNumber(followers),
-        },
-    ];
-    const gain = getLatestWeeklyGain(points);
-    const popularity = points.flatMap((point) => point.popularity ?? []).at(-1);
-
-    if (monthlyListeners !== null) {
-        facts.push({
-            label: "monthly listeners",
-            value: NumberUtils.formatNumber(monthlyListeners),
-        });
-    }
-
-    if (isCurrent && gain !== undefined) {
-        facts.push({
-            label: "followers in the latest week",
-            value: NumberUtils.formatChange(gain),
-        });
-    }
-
-    // Spotify stopped publishing popularity, so it only describes archived histories.
-    if (!isCurrent && popularity !== undefined) {
-        facts.push({
-            label: "last popularity score",
-            value: `${popularity} of 100`,
-        });
-    }
-
-    return facts;
 };
 
 const getNameSize = (name: string) => {

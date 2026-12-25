@@ -7,7 +7,7 @@ import { ApiExceptionFilter } from "./api-exception-filter";
 import { AppModule } from "./app-module";
 import { config } from "./config";
 import { createMetrics } from "./create-metrics";
-import { requestLogging } from "./logger";
+import { requestLogging } from "./logging/request-logging";
 
 /** Modules load their data and start their jobs once the app is initialized, which listening does. */
 const createApp = async () => {

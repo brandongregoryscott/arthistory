@@ -1,6 +1,6 @@
 import type { OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { Inject, Module } from "@nestjs/common";
-import { logger } from "../logger";
+import { logger } from "../logging/logger";
 import { ArtistSnapshotStore } from "../snapshots/artist-snapshot-store";
 import { SnapshotModule } from "../snapshots/snapshot-module";
 import { SongSnapshotStore } from "../snapshots/song-snapshot-store";
