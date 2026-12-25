@@ -29,7 +29,12 @@ const config = defineConfig({
             { test: { name: "common", root: "./packages/common" } },
             {
                 extends: "./apps/web/vite.config.ts",
-                test: { name: "web", root: "./apps/web" },
+                test: {
+                    environment: "jsdom",
+                    name: "web",
+                    root: "./apps/web",
+                    setupFiles: ["./test/setup.ts"],
+                },
             },
             { test: { name: "pocketbase", root: "./pocketbase" } },
         ],
