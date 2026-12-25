@@ -1,5 +1,5 @@
 import type { StoryKind } from "@repo/common";
-import type { PostHog } from "posthog-js";
+import { posthog } from "posthog-js";
 import { POSTHOG_HOST, POSTHOG_KEY } from "@/utils/config";
 
 /** The part of the site that led to an artist. */
@@ -45,26 +45,13 @@ type AnalyticsEvents = {
     };
 };
 
-/** Undefined without a key, which turns analytics off. */
-let client: Promise<PostHog> | undefined;
-
 /** Page views are recorded from here on, including moves between pages. */
 const startAnalytics = () => {
     if (POSTHOG_KEY === "") {
         return;
     }
 
-    client = loadClient();
-
-    // Analytics may be blocked, and the site works the same without it.
-    client.catch(() => undefined);
-};
-
-const loadClient = async () => {
-    // Loaded separately, so it doesn't hold up the page.
-    const { posthog } = await import("posthog-js");
-
-    return posthog.init(POSTHOG_KEY, {
+    posthog.init(POSTHOG_KEY, {
         // Skips the feature flags and remote settings we don't use.
         advanced_disable_flags: true,
         api_host: POSTHOG_HOST,
@@ -83,13 +70,12 @@ const trackEvent = <TName extends keyof AnalyticsEvents>(
     name: TName,
     properties: AnalyticsEvents[TName]
 ) => {
-    client
-        ?.then((posthog) => posthog.capture(name, properties))
-        .catch(() => undefined);
+    if (POSTHOG_KEY === "") {
+        return;
+    }
+
+    posthog.capture(name, properties);
 };
 
-/** Drops the end of a pasted link, since Spotify's share links identify who shared them. */
-const removeLinkParameters = (query: string) => query.replace(/\?\S*=\S*/g, "");
-
-export { removeLinkParameters, startAnalytics, trackEvent };
+export { startAnalytics, trackEvent };
 export type { ArtistSource, RequestSource };

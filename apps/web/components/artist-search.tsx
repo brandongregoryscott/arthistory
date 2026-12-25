@@ -6,7 +6,7 @@ import { isEmpty } from "lodash";
 import { useRef, useState } from "react";
 import { useDebounce } from "react-use";
 import { useFindArtists } from "@/hooks";
-import { removeLinkParameters, trackEvent } from "@/utils/analytics";
+import { trackEvent } from "@/utils/analytics";
 import { getArtistName } from "@/utils/artist-name";
 import { RequestArtistButton } from "./request-artist-button";
 
@@ -64,10 +64,13 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
             return;
         }
 
+        // Spotify's share links end with a code that identifies who shared them.
+        const [queryWithoutCode = ""] = query.split("?");
+
         trackedQuery.current = query;
         trackEvent("Artist Searched", {
             isLink: parseSpotifyArtistLink(query) !== undefined,
-            query: removeLinkParameters(query),
+            query: queryWithoutCode,
             totalCount: artists.length,
         });
     };
