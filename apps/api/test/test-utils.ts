@@ -1,5 +1,3 @@
-import type { Response } from "express";
-import { vi } from "vitest";
 import type { DueArtist } from "../src/stories/story-store";
 
 class TestUtils {
@@ -12,17 +10,6 @@ class TestUtils {
             spotifyId: String(number).padStart(22, "0"),
             storiesId: undefined,
         };
-    }
-
-    static createResponse() {
-        const json = vi.fn();
-        const status = vi.fn();
-        const value = { json, status };
-
-        json.mockReturnValue(value);
-        status.mockReturnValue(value);
-
-        return { json, status, value: value as unknown as Response };
     }
 }
 

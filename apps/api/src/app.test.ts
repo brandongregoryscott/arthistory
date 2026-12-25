@@ -1,9 +1,9 @@
 import type { Registry } from "@prometheus-io/client";
-import type { Express, Request, Response } from "express";
+import type { Express } from "express";
 import type * as rateLimitModule from "express-rate-limit";
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import { readFileSync } from "node:fs";
 import { request } from "node:http";
+import { resolve } from "node:path";
 import { deflateSync, gzipSync } from "node:zlib";
 import {
     afterAll,
@@ -15,7 +15,11 @@ import {
     test,
     vi,
 } from "vitest";
+import type { FakeRecord } from "../test/fake-pocketbase";
+import type { TestApi } from "../test/test-api";
 import type * as rateLimitersModule from "./utilities/rate-limiters";
+import { FakePocketbase } from "../test/fake-pocketbase";
+import { startTestApi } from "../test/test-api";
 
 // Keep the real limiter and store, lowering the quota only in rate-limit cases.
 const generalQuota = vi.hoisted(() => ({ max: 1000 }));
@@ -36,15 +40,17 @@ vi.mock("express-rate-limit", async (importOriginal) => {
     };
 });
 
+const pocketbase = new FakePocketbase();
+
+const readSpotifyPage = vi.fn<() => Promise<Response>>();
+
+let api: TestApi;
+
 let app: Express;
 
 let rateLimiters: typeof rateLimitersModule.rateLimiters;
 
-let server: Server | undefined;
-
 let origin: string;
-
-let metricsServer: Server | undefined;
 
 let metricsOrigin: string;
 
@@ -54,87 +60,124 @@ const CLIENT = "198.51.100.10";
 
 const OTHER_CLIENT = "198.51.100.11";
 
+const DUSTER = "5AyEXCtu3xnnsTGCo4RVZh";
+
+const SNAPSHOTS = "1111111111111111111111";
+
+/** The artist in the page fixture, who isn't stored to begin with. */
+const ALEX_G = "6lcwlkAjBPSKnFBZjjZFJs";
+
+const WEB_URL = "https://web.example.com";
+
+const SHELL =
+    "<head><!-- share --><title>arthistory</title><!-- /share --></head>";
+
+const ARTIST_PAGE = readFileSync(
+    resolve(__dirname, "artists/fixtures/artist.html"),
+    "utf8"
+);
+
+const ARTIST_RECORDS: FakeRecord[] = [
+    {
+        aliases: ["Dust"],
+        displayName: "Duster",
+        hasHistory: true,
+        id: "000000000000001",
+        nextAttemptAt: "2027-01-01 00:00:00.000Z",
+        prioritized: false,
+        slug: "duster",
+        spotifyId: DUSTER,
+        syncEnabled: true,
+    },
+    {
+        aliases: [],
+        displayName: "Snapshots",
+        id: "000000000000002",
+        nextAttemptAt: "",
+        prioritized: false,
+        slug: "snapshots",
+        spotifyId: SNAPSHOTS,
+        syncEnabled: false,
+    },
+];
+
+const SNAPSHOT_RECORDS: FakeRecord[] = [1000, 1100].map((followers, week) => ({
+    artist: "000000000000001",
+    capturedAt: `2026-01-${String(7 + week * 7).padStart(2, "0")}T12:00:00.000Z`,
+    followers,
+    id: String(week + 1).padStart(15, "0"),
+    monthlyListeners: -1,
+    popularity: -1,
+    weekStart: `2026-01-${String(5 + week * 7).padStart(2, "0")}T00:00:00.000Z`,
+}));
+
+const SONG_SNAPSHOT_RECORDS: FakeRecord[] = [
+    {
+        artist: "000000000000001",
+        capturedAt: "2026-01-07T12:00:00.000Z",
+        expand: { song: { spotifyId: "2222222222222222222222" } },
+        id: "000000000000001",
+        listenCount: 5000,
+        name: "Inside Out",
+        song: "000000000000009",
+        weekStart: "2026-01-05T00:00:00.000Z",
+    },
+];
+
 const headers = (ip = CLIENT, prefix = "203.0.113.1") => ({
     "X-Forwarded-For": `${prefix}, ${ip}`,
 });
 
-const respond =
-    (route: string) => async (_request: Request, response: Response) =>
-        response.json({ route });
+const htmlResponse = (html: string) =>
+    new Response(html, { headers: { "Content-Type": "text/html" } });
+
+const get = async (path: string) => {
+    const response = await fetch(`${origin}${path}`);
+
+    return { body: (await response.json()) as unknown, response };
+};
 
 describe("app", () => {
     beforeAll(async () => {
-        vi.stubEnv("POCKETBASE_URL", "http://pocketbase.invalid");
+        const realFetch = globalThis.fetch;
+
+        // Only Pocketbase and the app itself are real servers here.
+        vi.stubGlobal(
+            "fetch",
+            async (input: string | URL, options?: RequestInit) => {
+                const { hostname } = new URL(input);
+
+                if (hostname === "open.spotify.com") {
+                    return readSpotifyPage();
+                }
+
+                return hostname === new URL(WEB_URL).hostname
+                    ? new Response(SHELL)
+                    : realFetch(input, options);
+            }
+        );
+
+        await pocketbase.start();
+        pocketbase.seed("artists", ARTIST_RECORDS);
+        pocketbase.seed("snapshots", SNAPSHOT_RECORDS);
+        pocketbase.seed("song_snapshots", SONG_SNAPSHOT_RECORDS);
+
+        vi.stubEnv("POCKETBASE_URL", pocketbase.origin);
         vi.stubEnv("POCKETBASE_SUPERUSER_EMAIL", "owner@example.com");
         vi.stubEnv("POCKETBASE_SUPERUSER_PASSWORD", "test-password");
+        vi.stubEnv("TRUST_PROXY_HOPS", "0");
+        vi.stubEnv("WEB_URL", WEB_URL);
 
-        const { ArtistController } =
-            await import("./artists/artist-controller.js");
-        const { HomeController } = await import("./stories/home-controller.js");
-
-        // Stub dependencies before Express captures the controllers, then exercise
-        // the actual HTTP router without contacting Pocketbase.
-        vi.spyOn(HomeController, "get").mockImplementation(respond("home"));
-        vi.spyOn(ArtistController, "requestArtist").mockImplementation(
-            respond("requestArtist")
-        );
-        vi.spyOn(ArtistController, "searchArtistsByName").mockImplementation(
-            respond("searchArtistsByName")
-        );
-        vi.spyOn(ArtistController, "getArtistBySlug").mockImplementation(
-            respond("getArtistBySlug")
-        );
-        vi.spyOn(ArtistController, "getArtistSnapshots").mockImplementation(
-            respond("getArtistSnapshots")
-        );
-        vi.spyOn(ArtistController, "listSongSnapshots").mockImplementation(
-            respond("listSongSnapshots")
-        );
-        vi.spyOn(ArtistController, "listArtists").mockImplementation(
-            respond("listArtists")
-        );
-
-        const application = await import("./app.js");
-
-        ({ app } = application);
-
-        const { metrics } = application;
-
+        api = await startTestApi();
+        ({ app, metricsOrigin, origin, registry } = api);
         ({ rateLimiters } = await import("./utilities/rate-limiters.js"));
-        ({ registry } = metrics);
-
-        const activeServer = app.listen(0, "127.0.0.1");
-
-        server = activeServer;
-        await new Promise<void>((resolve) =>
-            activeServer.once("listening", resolve)
-        );
-        origin = `http://127.0.0.1:${(activeServer.address() as AddressInfo).port}`;
-
-        const activeMetricsServer = metrics.app.listen(0, "127.0.0.1");
-
-        metricsServer = activeMetricsServer;
-        await new Promise<void>((resolve) =>
-            activeMetricsServer.once("listening", resolve)
-        );
-        metricsOrigin = `http://127.0.0.1:${(activeMetricsServer.address() as AddressInfo).port}`;
     });
 
     afterAll(async () => {
-        vi.restoreAllMocks();
+        await api.stop();
+        await pocketbase.stop();
+        vi.unstubAllGlobals();
         vi.unstubAllEnvs();
-
-        for (const activeServer of [server, metricsServer]) {
-            if (activeServer == null) {
-                continue;
-            }
-
-            await new Promise<void>((resolve, reject) =>
-                activeServer.close((error) =>
-                    error != null ? reject(error) : resolve()
-                )
-            );
-        }
     });
 
     beforeEach(() => {
@@ -153,24 +196,269 @@ describe("app", () => {
         expect(await response.json()).toEqual({ ok: true });
     });
 
-    test("unversioned routes reach their existing controllers", async () => {
-        const routes = [
-            ["GET", "/home", "home"],
-            ["GET", "/artists/search?name=test", "searchArtistsByName"],
-            ["GET", "/artists/slugs/katseye", "getArtistBySlug"],
-            ["GET", "/artists/slugs/snapshots", "getArtistBySlug"],
-            ["GET", "/artists/test/snapshots", "getArtistSnapshots"],
-            ["GET", "/artists/test/songs/snapshots", "listSongSnapshots"],
-            ["GET", "/artists?ids=test", "listArtists"],
-            ["POST", "/artists/test/request", "requestArtist"],
-        ] as const;
+    test("lists artists by ID, with missing audience metrics as null", async () => {
+        const { body, response } = await get(
+            `/artists?ids=${DUSTER},${ALEX_G}`
+        );
 
-        for (const [method, path, handler] of routes) {
-            const response = await fetch(`${origin}${path}`, { method });
+        expect(response.status).toBe(200);
+        expect(body).toEqual({
+            data: {
+                [DUSTER]: expect.objectContaining({
+                    hasHistory: true,
+                    id: DUSTER,
+                    isTracked: true,
+                    name: "Duster",
+                    slug: "duster",
+                    syncEnabled: true,
+                }),
+            },
+            error: null,
+        });
+        expect(await get("/artists?ids=")).toMatchObject({
+            body: { data: {}, error: null },
+        });
+    });
 
-            expect(response.status, `${method} ${path}`).toBe(200);
-            expect(await response.json()).toEqual({ route: handler });
+    test("searches names loosely, and reports history separately from syncing", async () => {
+        const { body } = await get("/artists/search?name=Dustr");
+
+        expect(body).toEqual({
+            data: [expect.objectContaining({ id: DUSTER, isTracked: true })],
+            error: null,
+        });
+        expect((await get("/artists/search?name=snapshots")).body).toEqual({
+            data: [
+                expect.objectContaining({ id: SNAPSHOTS, isTracked: false }),
+            ],
+            error: null,
+        });
+    });
+
+    test("finds artists by slug, even one that looks like another route", async () => {
+        expect((await get("/artists/slugs/duster")).body).toMatchObject({
+            data: { id: DUSTER },
+            error: null,
+        });
+        expect((await get("/artists/slugs/snapshots")).body).toMatchObject({
+            data: { id: SNAPSHOTS },
+            error: null,
+        });
+
+        const { body, response } = await get("/artists/slugs/nobody");
+
+        expect(response.status).toBe(404);
+        expect(body).toEqual({
+            data: null,
+            error: {
+                message: "No artist has this link.",
+                name: "ERROR_NOT_FOUND",
+            },
+        });
+    });
+
+    test("returns follower history monthly unless asked for another resolution", async () => {
+        const monthly = await get(`/artists/${DUSTER}/snapshots`);
+        const weekly = await get(
+            `/artists/${DUSTER}/snapshots?resolution=weekly`
+        );
+
+        expect(monthly.body).toEqual({
+            data: [
+                {
+                    capturedAt: "2026-01-14T12:00:00.000Z",
+                    followers: 1100,
+                    id: DUSTER,
+                    monthlyListeners: null,
+                    popularity: null,
+                    timestamp: "2026-01-01T00:00:00.000Z",
+                },
+            ],
+            error: null,
+        });
+        expect(weekly.body).toMatchObject({
+            data: [{ followers: 1000 }, { followers: 1100 }],
+        });
+    });
+
+    test("returns song history", async () => {
+        expect((await get(`/artists/${DUSTER}/songs/snapshots`)).body).toEqual({
+            data: [
+                {
+                    capturedAt: "2026-01-07T12:00:00.000Z",
+                    listenCount: 5000,
+                    name: "Inside Out",
+                    spotifyId: "2222222222222222222222",
+                    timestamp: "2026-01-05T00:00:00.000Z",
+                },
+            ],
+            error: null,
+        });
+    });
+
+    test("returns the home page's artists", async () => {
+        expect((await get("/home")).body).toEqual({
+            data: { featured: null, shelves: [] },
+            error: null,
+        });
+    });
+
+    test.each([
+        "/artists",
+        "/artists?ids=bad-id",
+        `/artists?ids=${DUSTER}&ids=${SNAPSHOTS}`,
+        `/artists?ids=${Array.from({ length: 51 }, (_item, number) => String(number).padStart(22, "0")).join(",")}`,
+        "/artists/search",
+        "/artists/search?name=a&name=b",
+        `/artists/search?name=${"x".repeat(101)}`,
+        "/artists/bad-id/snapshots",
+        `/artists/${DUSTER}/snapshots?resolution=hourly`,
+        "/artists/bad-id/songs/snapshots",
+        "/share/artists/bad-id/preview.png",
+    ])("rejects invalid input to %s", async (path) => {
+        const { body, response } = await get(path);
+
+        expect(response.status).toBe(400);
+        expect(body).toMatchObject({
+            data: null,
+            error: { name: "ERROR_VALIDATION" },
+        });
+    });
+
+    test("hides why Pocketbase failed", async () => {
+        pocketbase.failOn("snapshots");
+
+        try {
+            const { body, response } = await get(
+                `/artists/${DUSTER}/snapshots`
+            );
+
+            expect(response.status).toBe(500);
+            expect(body).toEqual({
+                data: null,
+                error: {
+                    message: "An unhandled error occurred.",
+                    name: "ERROR_UNHANDLED",
+                },
+            });
+        } finally {
+            pocketbase.failOn();
         }
+    });
+
+    describe("requesting artists", () => {
+        const requestArtist = async (id: string) => {
+            const response = await fetch(`${origin}/artists/${id}/request`, {
+                method: "POST",
+            });
+
+            return { body: (await response.json()) as unknown, response };
+        };
+
+        test("leaves a stored artist alone when Spotify returns someone else's page", async () => {
+            readSpotifyPage.mockResolvedValueOnce(htmlResponse(ARTIST_PAGE));
+
+            expect((await requestArtist(SNAPSHOTS)).response.status).toBe(500);
+            expect(pocketbase.find("artists", "000000000000002")).toMatchObject(
+                {
+                    syncEnabled: false,
+                }
+            );
+        });
+
+        test("adds a new artist and shows them right away", async () => {
+            readSpotifyPage.mockResolvedValueOnce(htmlResponse(ARTIST_PAGE));
+
+            const { body, response } = await requestArtist(ALEX_G);
+
+            expect(response.status).toBe(200);
+            expect(body).toEqual({
+                data: expect.objectContaining({
+                    id: ALEX_G,
+                    isTracked: false,
+                    name: "Alex G",
+                    syncEnabled: true,
+                }),
+                error: null,
+            });
+            expect((await get(`/artists?ids=${ALEX_G}`)).body).toMatchObject({
+                data: { [ALEX_G]: { name: "Alex G" } },
+            });
+        });
+
+        test("explains when Spotify doesn't have the artist", async () => {
+            readSpotifyPage.mockResolvedValueOnce(
+                new Response(null, { status: 404 })
+            );
+
+            const { body, response } = await requestArtist("3".repeat(22));
+
+            expect(response.status).toBe(404);
+            expect(body).toEqual({
+                data: null,
+                error: {
+                    message: "Spotify doesn't have this artist.",
+                    name: "ERROR_NOT_FOUND",
+                },
+            });
+        });
+
+        test("rejects an invalid ID before contacting Spotify", async () => {
+            readSpotifyPage.mockClear();
+
+            const { response } = await requestArtist("bad-id");
+
+            expect(response.status).toBe(400);
+            expect(readSpotifyPage).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("sharing", () => {
+        test("describes a tracked artist, and leaves other pages to the web app", async () => {
+            const page = await fetch(`${origin}/share/artists/duster`);
+            const other = await fetch(`${origin}/share/artists/nobody`);
+
+            expect(page.status).toBe(200);
+            expect(page.headers.get("Content-Type")).toContain("text/html");
+            expect(page.headers.get("Cache-Control")).toBe("no-cache");
+            expect(await page.text()).toContain(
+                "<title>Duster · arthistory</title>"
+            );
+            expect(other.status).toBe(200);
+            expect(await other.text()).toBe(SHELL);
+        });
+
+        test("draws a tracked artist's card", async () => {
+            const image = await fetch(
+                `${origin}/share/artists/${DUSTER}/preview.png`
+            );
+            const bytes = Buffer.from(await image.arrayBuffer());
+
+            expect(image.status).toBe(200);
+            expect(image.headers.get("Content-Type")).toBe("image/png");
+            expect(image.headers.get("Cache-Control")).toBe(
+                "public, max-age=86400"
+            );
+            expect(bytes.subarray(1, 4).toString()).toBe("PNG");
+
+            const missing = await get(
+                `/share/artists/${"4".repeat(22)}/preview.png`
+            );
+
+            expect(missing.response.status).toBe(404);
+            expect(missing.body).toMatchObject({
+                data: null,
+                error: { message: "This artist isn't tracked." },
+            });
+        });
+
+        test("stays outside the read limit, since the web host's addresses are shared", async () => {
+            const { response } = await get(
+                `/share/artists/${"4".repeat(22)}/preview.png`
+            );
+
+            expect(response.headers.get("RateLimit-Limit")).toBeNull();
+        });
     });
 
     test("removed routes return 404", async () => {
@@ -197,7 +485,7 @@ describe("app", () => {
 
     test("records the real controller route template without artist IDs or query strings", async () => {
         const response = await fetch(
-            `${origin}/artists/private-artist/snapshots?token=private-query`
+            `${origin}/artists/${DUSTER}/snapshots?token=private-query`
         );
         const text = await registry.metrics();
 
@@ -205,7 +493,7 @@ describe("app", () => {
         expect(text).toContain(
             'route="/artists/:id/snapshots",status_code="200"'
         );
-        expect(text).not.toContain("private-artist");
+        expect(text).not.toContain(DUSTER);
         expect(text).not.toContain("private-query");
     });
 
@@ -229,7 +517,7 @@ describe("app", () => {
         ]);
         const trailing = Buffer.alloc(1024);
         const status = await new Promise<number | undefined>(
-            (resolve, reject) => {
+            (resolveStatus, reject) => {
                 const client = request(
                     `${origin}/health`,
                     {
@@ -247,7 +535,7 @@ describe("app", () => {
                         response.once("error", reject);
 
                         response.once("end", () =>
-                            resolve(response.statusCode)
+                            resolveStatus(response.statusCode)
                         );
                     }
                 );
@@ -365,7 +653,7 @@ describe("app", () => {
             generalQuota.max = 1000;
 
             const send = async (ip = CLIENT) =>
-                fetch(`${origin}/artists/test/request`, {
+                fetch(`${origin}/artists/${DUSTER}/request`, {
                     headers: headers(ip),
                     method: "POST",
                 });
@@ -426,11 +714,11 @@ describe("app", () => {
         });
 
         test("counts writes in the general request quota", async () => {
-            const first = await fetch(`${origin}/artists/test/request`, {
+            const first = await fetch(`${origin}/artists/${DUSTER}/request`, {
                 headers: headers(),
                 method: "POST",
             });
-            const second = await fetch(`${origin}/artists/test/request`, {
+            const second = await fetch(`${origin}/artists/${DUSTER}/request`, {
                 headers: headers(),
                 method: "POST",
             });
