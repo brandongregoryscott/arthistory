@@ -9,3 +9,7 @@ apps/web/out/
 
 # Upstream Pocketbase runtime declarations
 pocketbase/vendor/
+
+# Local experiments and Pocketbase's automatic backups
+prototypes/
+@auto_pb_backup_*/

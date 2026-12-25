@@ -9,8 +9,6 @@ import type {
 
 type GetHomeResult = ApiResponse<Home>;
 
-type GetLatestMetaResult = ApiResponse<Pick<ArtistSnapshot, "timestamp">>;
-
 type GetArtistBySlugOptions = {
     slug: string;
 };
@@ -54,7 +52,6 @@ export type {
     GetArtistSnapshotsOptions,
     GetArtistSnapshotsResult,
     GetHomeResult,
-    GetLatestMetaResult,
     ListArtistsOptions,
     ListArtistsResult,
     ListSongSnapshotsOptions,

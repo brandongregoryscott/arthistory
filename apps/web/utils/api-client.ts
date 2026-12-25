@@ -8,14 +8,6 @@ const HEADERS = {
 };
 
 class ApiClient {
-    static async delete<TBody, TResponse>(route: string, body: TBody) {
-        return requestJson<TResponse>(route, {
-            body: JSON.stringify(body),
-            headers: HEADERS,
-            method: "DELETE",
-        });
-    }
-
     static async get<T>(route: string): Promise<T> {
         return requestJson(route);
     }
@@ -25,14 +17,6 @@ class ApiClient {
             body: JSON.stringify(body),
             headers: HEADERS,
             method: "POST",
-        });
-    }
-
-    static async put<TBody, TResponse>(route: string, body: TBody) {
-        return requestJson<TResponse>(route, {
-            body: JSON.stringify(body),
-            headers: HEADERS,
-            method: "PUT",
         });
     }
 }

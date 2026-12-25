@@ -45,20 +45,6 @@ class ArtistSnapshotStore {
         this.#maxSnapshots = maxSnapshots;
     }
 
-    async latest(): Promise<Pick<ArtistSnapshot, "timestamp"> | undefined> {
-        const result = await this.#client.run((pb) =>
-            pb.collection("snapshots").getList<SnapshotRecord>(1, 1, {
-                fields: "capturedAt",
-                sort: "-capturedAt",
-            })
-        );
-        const [record] = result.items;
-
-        return record == null
-            ? undefined
-            : { timestamp: new Date(record.capturedAt).toISOString() };
-    }
-
     async list(options: ListSnapshotsOptions) {
         const { ids, resolution = "monthly" } = options;
         const requestedIds = uniq(ids);

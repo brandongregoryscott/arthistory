@@ -43,6 +43,7 @@ yarn-error.log*
 .tanstack/
 
 pocketbase/pb_data/
+@auto_pb_backup_*/
 
 # Prepared catalogue data
 /prepared-data/
