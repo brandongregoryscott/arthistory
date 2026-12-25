@@ -128,6 +128,15 @@ const headers = (ip = CLIENT, prefix = "203.0.113.1") => ({
     "X-Forwarded-For": `${prefix}, ${ip}`,
 });
 
+const getHome = async (ip?: string, prefix?: string) =>
+    fetch(`${origin}/home`, { headers: headers(ip, prefix) });
+
+/** Checks that the quota of two ran out on the third request. */
+const expectBlocked = (...responses: Response[]) =>
+    expect(responses.map((response) => response.status)).toEqual([
+        200, 200, 429,
+    ]);
+
 const htmlResponse = (html: string) =>
     new Response(html, { headers: { "Content-Type": "text/html" } });
 
@@ -586,39 +595,23 @@ describe("app", () => {
             app.set("trust proxy", 0);
 
             try {
-                const first = await fetch(`${origin}/home`, {
-                    headers: headers(CLIENT),
-                });
-                const second = await fetch(`${origin}/home`, {
-                    headers: headers(OTHER_CLIENT),
-                });
-                const blocked = await fetch(`${origin}/home`, {
-                    headers: headers("198.51.100.12"),
-                });
+                const first = await getHome(CLIENT);
+                const second = await getHome(OTHER_CLIENT);
+                const blocked = await getHome("198.51.100.12");
 
-                expect(first.status).toBe(200);
-                expect(second.status).toBe(200);
-                expect(blocked.status).toBe(429);
+                expectBlocked(first, second, blocked);
             } finally {
                 app.set("trust proxy", 1);
             }
         });
 
         test("limits successful reads and preserves the 429 response contract", async () => {
-            const first = await fetch(`${origin}/home`, {
-                headers: headers(),
-            });
-            const second = await fetch(`${origin}/home`, {
-                headers: headers(),
-            });
-            const blocked = await fetch(`${origin}/home`, {
-                headers: headers(),
-            });
+            const first = await getHome();
+            const second = await getHome();
+            const blocked = await getHome();
             const payload = await blocked.json();
 
-            expect(first.status).toBe(200);
-            expect(second.status).toBe(200);
-            expect(blocked.status).toBe(429);
+            expectBlocked(first, second, blocked);
             expect(blocked.headers.get("Retry-After")).not.toBeNull();
             expect(blocked.headers.get("RateLimit-Remaining")).toBe("0");
             expect(payload).toMatchObject({
@@ -628,23 +621,13 @@ describe("app", () => {
         });
 
         test("uses only the nearest forwarded client and keeps clients independent", async () => {
-            const first = await fetch(`${origin}/home`, {
-                headers: headers(CLIENT, "203.0.113.1"),
-            });
-            const second = await fetch(`${origin}/home`, {
-                headers: headers(CLIENT, "203.0.113.2"),
-            });
-            const blocked = await fetch(`${origin}/home`, {
-                headers: headers(CLIENT, "203.0.113.3"),
-            });
-            const independent = await fetch(`${origin}/home`, {
-                headers: headers(OTHER_CLIENT),
-            });
+            const first = await getHome(CLIENT, "203.0.113.1");
+            const second = await getHome(CLIENT, "203.0.113.2");
+            const blocked = await getHome(CLIENT, "203.0.113.3");
+            const independent = await getHome(OTHER_CLIENT);
 
             expect(app.get("trust proxy")).toBe(1);
-            expect(first.status).toBe(200);
-            expect(second.status).toBe(200);
-            expect(blocked.status).toBe(429);
+            expectBlocked(first, second, blocked);
             expect(independent.status).toBe(200);
         });
 
@@ -662,9 +645,7 @@ describe("app", () => {
             }
 
             const blocked = await send();
-            const read = await fetch(`${origin}/home`, {
-                headers: headers(),
-            });
+            const read = await getHome();
 
             expect(blocked.status).toBe(429);
             expect(await blocked.json()).toMatchObject({
@@ -684,15 +665,9 @@ describe("app", () => {
                 expect(health.headers.get("RateLimit-Limit")).toBeNull();
             }
 
-            const first = await fetch(`${origin}/home`, {
-                headers: headers(),
-            });
-            const second = await fetch(`${origin}/home`, {
-                headers: headers(),
-            });
-            const blocked = await fetch(`${origin}/home`, {
-                headers: headers(),
-            });
+            const first = await getHome();
+            const second = await getHome();
+            const blocked = await getHome();
             const healthy = await fetch(`${origin}/health`, {
                 headers: headers(),
             });
@@ -705,9 +680,7 @@ describe("app", () => {
                 method: "OPTIONS",
             });
 
-            expect(first.status).toBe(200);
-            expect(second.status).toBe(200);
-            expect(blocked.status).toBe(429);
+            expectBlocked(first, second, blocked);
             expect(healthy.status).toBe(200);
             expect(preflight.status).toBe(204);
         });
@@ -721,13 +694,9 @@ describe("app", () => {
                 headers: headers(),
                 method: "POST",
             });
-            const blocked = await fetch(`${origin}/home`, {
-                headers: headers(),
-            });
+            const blocked = await getHome();
 
-            expect(first.status).toBe(200);
-            expect(second.status).toBe(200);
-            expect(blocked.status).toBe(429);
+            expectBlocked(first, second, blocked);
         });
     });
 });

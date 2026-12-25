@@ -1,6 +1,5 @@
+import type { ArtistSnapshot, SnapshotResolution } from "@repo/common";
 import { sortBy } from "lodash-es";
-import type { SnapshotResolution } from "./snapshot-resolution.js";
-import type { ArtistSnapshot } from "./types/index.js";
 
 const bucketSnapshots = (
     snapshots: ArtistSnapshot[],

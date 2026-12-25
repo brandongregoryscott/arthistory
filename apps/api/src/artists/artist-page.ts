@@ -1,5 +1,5 @@
 import type { SongSnapshot } from "@repo/common";
-import { isSpotifyId, parseSpotifyArtistLink } from "@repo/common";
+import { SpotifyUtils } from "@repo/common";
 import {
     MAX_ARTIST_PAGE_BYTES,
     parseArtistPage as parsePage,
@@ -37,7 +37,7 @@ class ArtistPageHttpError extends Error {
 class ArtistPageClient {
     async read(input: string): Promise<ArtistPage> {
         const id = parseSpotifyArtistId(input);
-        const response = await fetch(`https://open.spotify.com/artist/${id}`, {
+        const response = await fetch(SpotifyUtils.getArtistUrl(id), {
             headers: { "Accept-Language": "en-US,en;q=0.9" },
             redirect: "manual",
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -78,7 +78,9 @@ const parseArtistPage = (html: string, id: string): ArtistPage => {
 };
 
 const parseSpotifyArtistId = (input: string): string => {
-    const id = isSpotifyId(input) ? input : parseSpotifyArtistLink(input);
+    const id = SpotifyUtils.isId(input)
+        ? input
+        : SpotifyUtils.parseArtistLink(input);
 
     if (id === undefined) {
         throw new Error("Provide a Spotify artist ID or HTTPS artist URL.");

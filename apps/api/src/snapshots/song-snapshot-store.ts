@@ -1,12 +1,10 @@
 import type { SongHistoryObservation } from "@repo/common";
-import { isSpotifyId, ValidationError } from "@repo/common";
+import { SpotifyUtils, ValidationError } from "@repo/common";
 import { isString, sortBy } from "lodash-es";
 import type { PocketbaseClient } from "../storage/pocketbase-client";
 import { MISSING_METRIC } from "../../../../pocketbase/hooks/missing-metric.js";
-import { PAGE_SIZE } from "../storage/pocketbase-client";
 import { isPocketbaseRecordId } from "../utilities/is-pocketbase-record-id";
-import { listArtistIdentities } from "./list-artist-identities";
-import { MAX_SNAPSHOTS, READ_TIMEOUT_MS } from "./read-limits";
+import { SnapshotUtils } from "./snapshot-utils";
 
 type SongSnapshotStoreOptions = {
     client: PocketbaseClient;
@@ -31,12 +29,12 @@ class SongSnapshotStore {
     }
 
     async list(id: string): Promise<SongHistoryObservation[]> {
-        if (!isSpotifyId(id)) {
+        if (!SpotifyUtils.isId(id)) {
             throw new ValidationError("Provide a Spotify artist ID.");
         }
 
-        const signal = AbortSignal.timeout(READ_TIMEOUT_MS);
-        const [artist] = await listArtistIdentities({
+        const signal = AbortSignal.timeout(SnapshotUtils.READ_TIMEOUT_MS);
+        const [artist] = await SnapshotUtils.listArtistIdentities({
             client: this.#client,
             signal,
             spotifyIds: [id],
@@ -47,62 +45,46 @@ class SongSnapshotStore {
         }
 
         const observations: SongHistoryObservation[] = [];
-        let cursor = "";
+        const records = this.#client.readAll<SongSnapshotRecord>({
+            collection: "song_snapshots",
+            // Songs share a week, so only the record ID can page without skipping any.
+            cursorField: "id",
+            expand: "song",
+            fields: "id,artist,song,name,weekStart,capturedAt,listenCount,expand.song.spotifyId",
+            getFilter: (pb, cursor) =>
+                pb.filter("artist = {:artist} && id > {:cursor}", {
+                    artist: artist.id,
+                    cursor,
+                }),
+            signal,
+        });
 
-        // Songs share a week, so only the record ID can page without skipping any.
-        while (true) {
-            const page = await this.#client.run((pb) =>
-                pb
-                    .collection("song_snapshots")
-                    .getList<SongSnapshotRecord>(1, PAGE_SIZE, {
-                        expand: "song",
-                        fields: "id,artist,song,name,weekStart,capturedAt,listenCount,expand.song.spotifyId",
-                        filter: pb.filter(
-                            "artist = {:artist} && id > {:cursor}",
-                            { artist: artist.id, cursor }
-                        ),
-                        signal,
-                        skipTotal: true,
-                        sort: "id",
-                    })
-            );
+        for await (const record of records) {
+            const spotifyId = record.expand?.song?.spotifyId;
 
-            for (const record of page.items) {
-                const spotifyId = record.expand?.song?.spotifyId;
-
-                if (
-                    record.artist !== artist.id ||
-                    !isPocketbaseRecordId(record.id) ||
-                    record.id <= cursor ||
-                    !isSpotifyId(spotifyId) ||
-                    !Number.isFinite(Date.parse(record.weekStart)) ||
-                    !Number.isFinite(Date.parse(record.capturedAt)) ||
-                    !isString(record.name) ||
-                    !Number.isSafeInteger(record.listenCount) ||
-                    record.listenCount < MISSING_METRIC ||
-                    observations.length >= MAX_SNAPSHOTS
-                ) {
-                    throw new Error(
-                        "Invalid song observation or history read limit exceeded."
-                    );
-                }
-
-                cursor = record.id;
-                observations.push({
-                    capturedAt: new Date(record.capturedAt).toISOString(),
-                    listenCount:
-                        record.listenCount === MISSING_METRIC
-                            ? null
-                            : record.listenCount,
-                    name: record.name,
-                    spotifyId,
-                    timestamp: new Date(record.weekStart).toISOString(),
-                });
+            if (
+                record.artist !== artist.id ||
+                !isPocketbaseRecordId(record.id) ||
+                !SpotifyUtils.isId(spotifyId) ||
+                !Number.isFinite(Date.parse(record.weekStart)) ||
+                !Number.isFinite(Date.parse(record.capturedAt)) ||
+                !isString(record.name) ||
+                !Number.isSafeInteger(record.listenCount) ||
+                record.listenCount < MISSING_METRIC ||
+                observations.length >= SnapshotUtils.MAX_SNAPSHOTS
+            ) {
+                throw new Error(
+                    "Invalid song observation or history read limit exceeded."
+                );
             }
 
-            if (page.items.length < PAGE_SIZE) {
-                break;
-            }
+            observations.push({
+                capturedAt: new Date(record.capturedAt).toISOString(),
+                listenCount: SnapshotUtils.toMetric(record.listenCount),
+                name: record.name,
+                spotifyId,
+                timestamp: new Date(record.weekStart).toISOString(),
+            });
         }
 
         return sortBy(observations, ["timestamp", "spotifyId"]);

@@ -1,0 +1,15 @@
+{
+    "path": ["apps", "packages", "pocketbase", "scripts"],
+    "format": ["typescript", "tsx", "javascript"],
+    "ignore": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/*.gen.ts",
+        "pocketbase/vendor/**"
+    ],
+    "ignorePattern": ["import[^;]*from [^;]*;"],
+    "minLines": 5,
+    "minTokens": 50,
+    "reporters": ["console-full"],
+    "exitCode": 1
+}

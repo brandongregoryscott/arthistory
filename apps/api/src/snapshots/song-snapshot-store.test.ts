@@ -27,14 +27,10 @@ const row = {
     weekStart: "2026-01-05",
 };
 
-const config = {
-    email: "owner@example.com",
-    password: "test-password",
-    url: "http://pocketbase.invalid",
-};
-
 const createStore = () =>
-    new SongSnapshotStore({ client: new PocketbaseClient(config) });
+    new SongSnapshotStore({
+        client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
+    });
 
 const remote = (
     records: TestRow[],
@@ -42,38 +38,27 @@ const remote = (
 ) => {
     const calls: URL[] = [];
 
-    vi.stubGlobal(
-        "fetch",
-        vi.fn(async (input: string) => {
-            if (input.includes("auth-with-password")) {
-                return Response.json({
-                    record: { id: "owner" },
-                    token: TestUtils.TOKEN,
-                });
-            }
+    TestUtils.stubPocketbase((input) => {
+        const url = new URL(input);
+        const artistRecords = options.artistExists
+            ? [{ id: ARTIST, spotifyId: ID }]
+            : [];
 
-            const url = new URL(input);
-            const artistRecords = options.artistExists
-                ? [{ id: ARTIST, spotifyId: ID }]
-                : [];
+        calls.push(url);
 
-            calls.push(url);
+        const cursor =
+            /id > "([^"]*)"/.exec(url.searchParams.get("filter") ?? "")?.[1] ??
+            "";
+        const observations = records
+            .filter((record) => record.id > cursor)
+            .slice(0, 500);
 
-            const cursor =
-                /id > "([^"]*)"/.exec(
-                    url.searchParams.get("filter") ?? ""
-                )?.[1] ?? "";
-            const observations = records
-                .filter((record) => record.id > cursor)
-                .slice(0, 500);
-
-            return Response.json({
-                items: url.pathname.includes("/artists/")
-                    ? artistRecords
-                    : observations,
-            });
-        })
-    );
+        return Response.json({
+            items: url.pathname.includes("/artists/")
+                ? artistRecords
+                : observations,
+        });
+    });
 
     return calls;
 };

@@ -8,6 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { syncDates } from "../pocketbase/hooks/sync-dates.js";
 
 type Snapshot = {
     capturedAt: string;
@@ -153,12 +154,9 @@ function extract(
                 }
             }
 
-            const week = new Date(captured);
-
-            week.setUTCHours(0, 0, 0, 0);
-            week.setUTCDate(week.getUTCDate() - ((week.getUTCDay() + 6) % 7));
-
-            const weekStart = week.toISOString();
+            const weekStart = new Date(
+                syncDates.monday(captured)
+            ).toISOString();
 
             if (!snapshots.has(weekStart)) {
                 snapshots.set(weekStart, {

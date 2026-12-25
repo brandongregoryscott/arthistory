@@ -50,6 +50,7 @@ describe("compiled Pocketbase hooks", () => {
             "missing-metric.js",
             "parse-artist-page.js",
             "read-artist-name.js",
+            "run-sync.js",
             "save-snapshot.js",
             "sync-app.js",
             "sync-dates.js",

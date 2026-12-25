@@ -12,7 +12,7 @@ import type { SongSnapshotStore } from "../snapshots/song-snapshot-store";
 import type { ArtistCache } from "./artist-cache";
 import type { ArtistRegistry } from "./artist-registry";
 import { ArtistPageHttpError } from "./artist-page";
-import { toArtist } from "./artist-search-index";
+import { toArtist } from "./artist-record";
 
 type ArtistServiceOptions = {
     artistCache: ArtistCache;

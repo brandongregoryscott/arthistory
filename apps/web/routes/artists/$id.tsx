@@ -1,4 +1,4 @@
-import { isSpotifyId } from "@repo/common";
+import { SpotifyUtils } from "@repo/common";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArtistBySlug } from "@/components/artist/artist-by-slug";
 import { ArtistPage } from "@/components/artist/artist-page";
@@ -15,7 +15,7 @@ const Route = createFileRoute("/artists/$id")({
 function ArtistRoute() {
     const { id: idOrSlug } = Route.useParams();
     const { linkedId } = Route.useRouteContext();
-    const id = isSpotifyId(idOrSlug) ? idOrSlug : linkedId;
+    const id = SpotifyUtils.isId(idOrSlug) ? idOrSlug : linkedId;
 
     // A new key per artist, so nothing from the last one shows while the next one loads.
     return id === undefined ? (

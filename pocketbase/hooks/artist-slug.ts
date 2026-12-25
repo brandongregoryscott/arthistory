@@ -81,4 +81,3 @@ const slugify = (name: string): string =>
 // Pocketbase handlers load this module as a namespace.
 // eslint-disable-next-line collation/export-matches-filename
 export { assignSlug, createSlug };
-export type { SyncApp };

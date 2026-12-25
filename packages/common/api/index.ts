@@ -1,6 +1,5 @@
 export * from "./api-error.js";
 export type * from "./api-response.js";
-export * from "./bucket-snapshots.js";
 export type * from "./endpoints/index.js";
 export * from "./get-artist-name.js";
 export * from "./routes.js";

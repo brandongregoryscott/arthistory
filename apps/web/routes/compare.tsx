@@ -1,19 +1,11 @@
-import { Box, Grid, Text } from "@chakra-ui/react";
-import {
-    compareArtists,
-    DateUtils,
-    getCurveScale,
-    getWeeklyPoints,
-    isRecent,
-    DEFAULT_PALETTE,
-} from "@repo/common";
+import { Grid } from "@chakra-ui/react";
+import { compareArtists, DEFAULT_PALETTE, getCurveScale } from "@repo/common";
 import { createFileRoute } from "@tanstack/react-router";
 import { isString, without } from "lodash-es";
 import { useState } from "react";
 import { useTitle } from "react-use";
 import { ComparisonColumns } from "@/components/compare/comparison-columns";
-import { ScaleToggle } from "@/components/compare/scale-toggle";
-import { HeroHeading } from "@/components/hero-heading";
+import { ComparisonSummary } from "@/components/compare/comparison-summary";
 import { GUTTER, PageLayout } from "@/components/page-layout";
 import { useComparedArtists } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
@@ -38,44 +30,27 @@ function ComparePage() {
     const ids = parseComparedIds(search.ids);
     const picks = useComparedArtists(ids);
     const artists = picks.flatMap((pick) => pick.artist ?? []);
-    const drawn = artists.filter(
-        (artist) => getWeeklyPoints(artist.points).length > 1
-    );
     const { detail, growth, headline } = compareArtists(artists);
     const scale = getCurveScale(artists.map((artist) => artist.points));
     const isLoading = picks.some((pick) => pick.isLoading);
-    const hasStopped = drawn.some(
-        (artist) => !isRecent(artist.points.at(-1)?.time ?? 0)
-    );
 
-    const setIds = (nextIds: string[]) =>
+    const changeIds = (
+        action: "added" | "removed",
+        artistId: string,
+        artistIds: string[]
+    ) => {
         void navigate({
             replace: true,
             resetScroll: false,
-            search: { ids: nextIds.join(",") },
+            search: { ids: artistIds.join(",") },
         });
-
-    const handleAdd = (id: string) => {
-        const nextIds = [...ids, id];
-
-        setIds(nextIds);
-        Analytics.track("Comparison Changed", {
-            action: "added",
-            artistId: id,
-            artistIds: nextIds,
-        });
+        Analytics.track("Comparison Changed", { action, artistId, artistIds });
     };
 
-    const handleRemove = (id: string) => {
-        const nextIds = without(ids, id);
+    const handleAdd = (id: string) => changeIds("added", id, [...ids, id]);
 
-        setIds(nextIds);
-        Analytics.track("Comparison Changed", {
-            action: "removed",
-            artistId: id,
-            artistIds: nextIds,
-        });
-    };
+    const handleRemove = (id: string) =>
+        changeIds("removed", id, without(ids, id));
 
     const handleScaleChange = (isShared: boolean) => setIsScaleShared(isShared);
 
@@ -104,40 +79,14 @@ function ComparePage() {
                 }}>
                 {/* Until everyone has loaded, the headline would be about the wrong artists. */}
                 {!isLoading && (
-                    <>
-                        <HeroHeading letterSpacing="-.01em" lineHeight="1.04">
-                            {headline}
-                        </HeroHeading>
-                        <Box>
-                            <Text maxW="42ch" textStyle="lead">
-                                {detail}
-                            </Text>
-                            {drawn.length > 1 && (
-                                <Box mt="5">
-                                    <ScaleToggle
-                                        isShared={isScaleShared}
-                                        onChange={handleScaleChange}
-                                    />
-                                    <Text
-                                        color="soft"
-                                        mt="3"
-                                        textStyle="caption">
-                                        Drawn from{" "}
-                                        {DateUtils.formatShortMonth(
-                                            scale.start
-                                        )}{" "}
-                                        to{" "}
-                                        {DateUtils.formatShortMonth(scale.end)},{" "}
-                                        {isScaleShared
-                                            ? "all to the same scale."
-                                            : "each to its own scale."}
-                                        {hasStopped &&
-                                            " Shapes end where the readings do."}
-                                    </Text>
-                                </Box>
-                            )}
-                        </Box>
-                    </>
+                    <ComparisonSummary
+                        artists={artists}
+                        detail={detail}
+                        headline={headline}
+                        isScaleShared={isScaleShared}
+                        onScaleChange={handleScaleChange}
+                        scale={scale}
+                    />
                 )}
             </Grid>
         </PageLayout>

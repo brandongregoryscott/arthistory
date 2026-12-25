@@ -5,7 +5,7 @@ import {
     Registry,
 } from "@prometheus-io/client";
 import express from "express";
-import { isString } from "lodash-es";
+import { RequestLabels } from "./utilities/request-labels";
 
 function createMetrics() {
     const registry = new Registry();
@@ -31,23 +31,10 @@ function createMetrics() {
         const start = process.hrtime.bigint();
 
         res.once("finish", () => {
-            // Only registered templates are safe: raw paths can contain credentials.
-            const route = (req.route as { path?: unknown } | undefined)?.path;
-
             duration.observe(
                 {
-                    method: [
-                        "GET",
-                        "POST",
-                        "PUT",
-                        "PATCH",
-                        "DELETE",
-                        "HEAD",
-                        "OPTIONS",
-                    ].includes(req.method)
-                        ? req.method
-                        : "OTHER",
-                    route: isString(route) ? route : "__unmatched__",
+                    method: RequestLabels.getMethod(req),
+                    route: RequestLabels.getRoute(req),
                     status_code: String(res.statusCode),
                 },
                 Number(process.hrtime.bigint() - start) / 1e9

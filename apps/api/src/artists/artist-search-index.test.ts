@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ArtistRecord } from "./artist-search-index";
+import type { ArtistRecord } from "./artist-record";
 import { ArtistSearchIndex } from "./artist-search-index";
 
 const artist = (

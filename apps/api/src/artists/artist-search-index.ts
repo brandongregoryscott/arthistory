@@ -1,9 +1,11 @@
 import type { Artist } from "@repo/common";
 import type { FuseSortFunctionArg } from "fuse.js";
-import { isSpotifyId, ValidationError } from "@repo/common";
+import { SpotifyUtils, ValidationError } from "@repo/common";
 import Fuse from "fuse.js";
 import { isArray, isBoolean, isString, uniq, isEmpty } from "lodash-es";
+import type { ArtistRecord } from "./artist-record";
 import { isPocketbaseRecordId } from "../utilities/is-pocketbase-record-id";
+import { toArtist } from "./artist-record";
 
 type IndexLimits = {
     maxArtists?: number;
@@ -11,25 +13,11 @@ type IndexLimits = {
     maxTextBytes?: number;
 };
 
-type ArtistRecord = {
-    aliases: null | string[];
-    displayName: string;
-    id: string;
-    /** Empty until the artist has a name. */
-    slug: string;
-    spotifyId: string;
-    syncEnabled: boolean;
-};
-
 type IndexedArtist = {
     artist: ArtistRecord;
     hasHistory: boolean;
     names: string[];
 };
-
-/** The fields to request from Pocketbase for an `ArtistRecord`. */
-const ARTIST_RECORD_FIELDS =
-    "id,spotifyId,slug,displayName,aliases,syncEnabled";
 
 const MAX_QUERY_LENGTH = 100;
 
@@ -97,7 +85,7 @@ class ArtistSearchIndex {
 
         if (
             !isPocketbaseRecordId(record.id) ||
-            !isSpotifyId(record.spotifyId) ||
+            !SpotifyUtils.isId(record.spotifyId) ||
             !isString(record.displayName) ||
             record.displayName.length > 500 ||
             !isBoolean(record.syncEnabled) ||
@@ -286,16 +274,6 @@ const parseSearchName = (input: unknown): string => {
     return input;
 };
 
-const toArtist = (artist: ArtistRecord, hasHistory = false): Artist => ({
-    id: artist.spotifyId,
-    isTracked: hasHistory,
-    name: isEmpty(artist.displayName.trim())
-        ? artist.spotifyId
-        : artist.displayName,
-    slug: isEmpty(artist.slug) ? undefined : artist.slug,
-    syncEnabled: artist.syncEnabled,
-});
-
 const matchRank = (entry: FuseSortFunctionArg, query: string) => {
     const { matches = [] } = entry;
     let rank = 3;
@@ -315,11 +293,5 @@ const matchRank = (entry: FuseSortFunctionArg, query: string) => {
     return rank;
 };
 
-export {
-    ARTIST_RECORD_FIELDS,
-    ArtistSearchIndex,
-    MAX_INDEX_ARTISTS,
-    parseSearchName,
-    toArtist,
-};
-export type { ArtistRecord, IndexLimits };
+export { ArtistSearchIndex, parseSearchName };
+export type { IndexLimits };

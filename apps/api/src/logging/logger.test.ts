@@ -1,19 +1,14 @@
-import type { ErrorRequestHandler, Express } from "express";
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import type { ErrorRequestHandler } from "express";
 import express from "express";
 import { sortBy } from "lodash-es";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-    createLogger,
-    logRequestError,
-    logStreamOpen,
-    requestLogging,
-} from "./logger";
+import { TestServers } from "../../test/test-servers";
+import { createLogger } from "./logger";
+import { logRequestError, requestLogging } from "./request-logging";
 
 type RecordData = Record<string, unknown>;
 
-const SERVERS: Server[] = [];
+const servers = new TestServers();
 
 const capture = (level = "info") => {
     const lines: string[] = [];
@@ -35,30 +30,9 @@ const capture = (level = "info") => {
     };
 };
 
-const serve = async (app: Express) => {
-    const server = app.listen(0, "127.0.0.1");
-
-    SERVERS.push(server);
-    await new Promise<void>((resolve, reject) => {
-        server.once("listening", resolve);
-        server.once("error", reject);
-    });
-
-    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-};
-
 describe("standard API logging", () => {
     afterEach(async () => {
-        await Promise.all(
-            SERVERS.splice(0).map(
-                (server) =>
-                    new Promise<void>((resolve) => {
-                        server.close(() => resolve());
-
-                        server.closeAllConnections();
-                    })
-            )
-        );
+        await servers.close();
     });
 
     it("correlates JSON logs with server-generated IDs and safe route templates", async () => {
@@ -75,7 +49,7 @@ describe("standard API logging", () => {
             response.json({ ok: true });
         });
 
-        const origin = await serve(app);
+        const origin = await servers.listen(app);
 
         const first = await fetch(
             `${origin}/items/private-id?token=private-query`,
@@ -149,7 +123,7 @@ describe("standard API logging", () => {
 
         app.use(reject);
 
-        const origin = await serve(app);
+        const origin = await servers.listen(app);
 
         const response = await fetch(
             origin + "/private-path?secret=private-query",
@@ -206,7 +180,7 @@ describe("standard API logging", () => {
 
         app.use(fail);
 
-        const origin = await serve(app);
+        const origin = await servers.listen(app);
 
         const response = await fetch(origin + "/fail/private-id");
 
@@ -252,7 +226,7 @@ describe("standard API logging", () => {
             response.status(503).end();
         });
 
-        const origin = await serve(app);
+        const origin = await servers.listen(app);
 
         await fetch(origin + "/health").then((response) => response.text());
         await fetch(origin + "/ready").then((response) => response.text());
@@ -265,22 +239,18 @@ describe("standard API logging", () => {
         expect(records[0]?.level).toBe("error");
     });
 
-    it("emits one stream open/error/close lifecycle instead of request completion", async () => {
+    it("logs a failing response once, without hiding that it completed", async () => {
         const output = capture();
         const app = express();
 
         app.use(requestLogging(output.log));
 
         app.get("/events/:id", (_request, response) => {
-            response.set("Content-Type", "text/event-stream");
-            logStreamOpen(response);
-            logStreamOpen(response);
-            response.write("data: ready\n\n");
-            response.emit("error", new Error("private-stream-error"));
+            response.emit("error", new Error("private-response-error"));
             response.end();
         });
 
-        const origin = await serve(app);
+        const origin = await servers.listen(app);
 
         const response = await fetch(origin + "/events/private-id");
 
@@ -289,9 +259,8 @@ describe("standard API logging", () => {
         const records = output.records();
 
         expect(records.map((record) => record.event)).toEqual([
-            "stream.opened",
-            "stream.error",
-            "stream.closed",
+            "request.failed",
+            "request.completed",
         ]);
         expect(
             records.every(
@@ -299,10 +268,8 @@ describe("standard API logging", () => {
                     record.requestId === response.headers.get("x-request-id")
             )
         ).toBe(true);
-        expect(records[0]?.durationMs).toBeTypeOf("number");
-        expect(records[2]?.connectionDurationMs).toBeTypeOf("number");
-        expect(records[2]?.durationMs).toBeUndefined();
-        expect(records[2]?.route).toBe("/events/:id");
+        expect(records[1]?.level).toBe("error");
+        expect(records[1]?.route).toBe("/events/:id");
         expect(output.lines.join("")).not.toContain("private-");
     });
 

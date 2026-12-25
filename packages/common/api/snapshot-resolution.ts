@@ -11,5 +11,5 @@ const SNAPSHOT_RESOLUTIONS = [
 const isSnapshotResolution = (value: unknown): value is SnapshotResolution =>
     SNAPSHOT_RESOLUTIONS.some((resolution) => resolution === value);
 
-export { isSnapshotResolution, SNAPSHOT_RESOLUTIONS };
+export { isSnapshotResolution };
 export type { SnapshotResolution };

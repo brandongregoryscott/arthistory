@@ -8,33 +8,17 @@ const NOW = Date.UTC(2026, 11, 24);
 
 const EMPTY_HOME: Home = { featured: null, shelves: [] };
 
-const config = {
-    email: "owner@example.com",
-    password: "test-password",
-    url: "http://pocketbase.invalid",
-};
-
 describe("StoryStore", () => {
     afterEach(() => vi.unstubAllGlobals());
 
     const remote = (items: unknown[] = []) => {
         const calls: Array<{ method: string; url: string }> = [];
 
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async (url: string, options: RequestInit) => {
-                if (url.includes("auth-with-password")) {
-                    return Response.json({
-                        record: { id: "owner" },
-                        token: TestUtils.TOKEN,
-                    });
-                }
+        TestUtils.stubPocketbase((url, options) => {
+            calls.push({ method: options.method ?? "GET", url });
 
-                calls.push({ method: options.method ?? "GET", url });
-
-                return Response.json({ items });
-            })
-        );
+            return Response.json({ items });
+        });
 
         return calls;
     };
@@ -55,7 +39,7 @@ describe("StoryStore", () => {
         ]);
 
         const store = new StoryStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         expect(await store.listDue("")).toStrictEqual([
@@ -67,7 +51,7 @@ describe("StoryStore", () => {
     it("creates a row for a new artist and replaces an existing one", async () => {
         const calls = remote();
         const store = new StoryStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
         const options = {
             computedAt: NOW,
@@ -95,7 +79,7 @@ describe("StoryStore", () => {
     it("skips the curve lookup when nobody qualifies", async () => {
         const calls = remote();
         const store = new StoryStore({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         expect(await store.addCurves(EMPTY_HOME)).toStrictEqual(EMPTY_HOME);

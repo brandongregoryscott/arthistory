@@ -18,7 +18,7 @@ import {
     GET_ARTIST_BY_SLUG_ROUTE,
     GET_ARTIST_SNAPSHOTS_ROUTE,
     isSnapshotResolution,
-    isSpotifyId,
+    SpotifyUtils,
     LIST_ARTISTS_ROUTE,
     LIST_SONG_SNAPSHOTS_ROUTE,
     REQUEST_ARTIST_ROUTE,
@@ -88,7 +88,7 @@ const parseArtistIds = (value: unknown) => {
 
     const ids = uniq(value.split(",").filter((id) => !isEmpty(id)));
 
-    if (ids.length > 50 || ids.some((id) => !isSpotifyId(id))) {
+    if (ids.length > 50 || ids.some((id) => !SpotifyUtils.isId(id))) {
         throw new ValidationError(
             "Provide at most 50 valid Spotify artist IDs."
         );

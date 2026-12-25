@@ -6,7 +6,7 @@ import {
     isValidationError,
     NotFoundError,
 } from "@repo/common";
-import { logRequestError } from "./logger";
+import { logRequestError } from "./logging/request-logging";
 import { Responses } from "./utilities/responses";
 
 /** Sets the status for expected errors, and hides the details of any others from the client. */

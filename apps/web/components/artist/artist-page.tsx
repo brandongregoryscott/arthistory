@@ -10,7 +10,7 @@ import {
 import { useMemo } from "react";
 import { useTitle } from "react-use";
 import { HeroLoading } from "@/components/hero-loading";
-import { HeroMessage } from "@/components/hero-message";
+import { MessagePage } from "@/components/message-page";
 import { PageLayout } from "@/components/page-layout";
 import {
     useGetArtistSnapshots,
@@ -90,45 +90,33 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
 
     if (artist === undefined || name === undefined) {
         return (
-            <PageLayout
-                hero={
-                    <HeroMessage
-                        description="Start tracking them to record their followers every week from now on."
-                        title="This artist isn't here yet">
-                        <StartTrackingButton id={id} palette={palette} />
-                    </HeroMessage>
-                }
+            <MessagePage
+                description="Start tracking them to record their followers every week from now on."
                 palette={palette}
-            />
+                title="This artist isn't here yet">
+                <StartTrackingButton id={id} palette={palette} />
+            </MessagePage>
         );
     }
 
     if (first === undefined && artist.syncEnabled === true) {
         return (
-            <PageLayout
-                hero={
-                    <HeroMessage
-                        description="They've just been added. Their first numbers usually arrive within a few minutes. Reload the page to see them."
-                        title={name}
-                    />
-                }
+            <MessagePage
+                description="They've just been added. Their first numbers usually arrive within a few minutes. Reload the page to see them."
                 palette={palette}
+                title={name}
             />
         );
     }
 
     if (first === undefined || latest === undefined || story === undefined) {
         return (
-            <PageLayout
-                hero={
-                    <HeroMessage
-                        description="Nothing has been recorded for this artist yet."
-                        title={name}>
-                        <StartTrackingButton id={id} palette={palette} />
-                    </HeroMessage>
-                }
+            <MessagePage
+                description="Nothing has been recorded for this artist yet."
                 palette={palette}
-            />
+                title={name}>
+                <StartTrackingButton id={id} palette={palette} />
+            </MessagePage>
         );
     }
 

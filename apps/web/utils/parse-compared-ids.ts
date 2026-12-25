@@ -1,4 +1,4 @@
-import { DEFAULT_ARTIST_IDS, isSpotifyId } from "@repo/common";
+import { DEFAULT_ARTIST_IDS, SpotifyUtils } from "@repo/common";
 import { uniq } from "lodash-es";
 
 const MAX_COMPARED_ARTISTS = 10;
@@ -10,7 +10,7 @@ const parseComparedIds = (ids: string | undefined): string[] => {
     }
 
     return uniq(ids.split(","))
-        .filter(isSpotifyId)
+        .filter(SpotifyUtils.isId)
         .slice(0, MAX_COMPARED_ARTISTS);
 };
 

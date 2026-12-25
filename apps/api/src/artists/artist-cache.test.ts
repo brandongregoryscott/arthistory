@@ -12,12 +12,6 @@ type RecordData = {
     syncEnabled: boolean;
 };
 
-const config = {
-    email: "owner@example.com",
-    password: "test-password",
-    url: "http://pocketbase.invalid",
-};
-
 const record = (number: number): RecordData => ({
     aliases: [],
     displayName: number === 1 ? "Duster" : `Artist ${number}`,
@@ -39,14 +33,7 @@ const source = (count: number) => {
         ),
     };
 
-    state.fetch = vi.fn(async (url: string) => {
-        if (url.includes("auth-with-password")) {
-            return Response.json({
-                record: { id: "owner" },
-                token: TestUtils.TOKEN,
-            });
-        }
-
+    state.fetch = TestUtils.stubPocketbase((url) => {
         if (state.fail) {
             throw new Error("unavailable");
         }
@@ -79,9 +66,23 @@ const source = (count: number) => {
         });
     });
 
-    vi.stubGlobal("fetch", state.fetch);
-
     return state;
+};
+
+/** Refreshes every 100 fake milliseconds. */
+const startCache = async () => {
+    vi.useFakeTimers();
+
+    const remote = source(1);
+    const onError = vi.fn();
+    const cache = new ArtistCache({
+        client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
+        refreshMs: 100,
+    });
+
+    await cache.start(onError);
+
+    return { cache, onError, remote };
 };
 
 describe("ArtistCache", () => {
@@ -93,7 +94,7 @@ describe("ArtistCache", () => {
     it("builds with bounded keyset pages and queries the in-memory index without requests", async () => {
         const remote = source(501);
         const cache = new ArtistCache({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         await cache.refresh();
@@ -126,7 +127,7 @@ describe("ArtistCache", () => {
         remote.history = new Set(remote.records.map((row) => row.id));
 
         const cache = new ArtistCache({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         await cache.refresh();
@@ -145,7 +146,7 @@ describe("ArtistCache", () => {
     it("reconciles dashboard renames/deletions, missed notifications and restored records on a full refresh", async () => {
         const remote = source(1);
         const cache = new ArtistCache({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         await cache.refresh();
@@ -181,7 +182,7 @@ describe("ArtistCache", () => {
     it("shares refresh work and keeps the last complete index on failure or budget overflow", async () => {
         const remote = source(1);
         const cache = new ArtistCache({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
             limits: { maxArtists: 1 },
         });
         const first = cache.refresh();
@@ -204,7 +205,7 @@ describe("ArtistCache", () => {
     it("rejects non-advancing pages without replacing the complete index", async () => {
         const remote = source(1);
         const cache = new ArtistCache({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         await cache.refresh();
@@ -216,16 +217,7 @@ describe("ArtistCache", () => {
     });
 
     it("reports periodic failures and recovers on the next successful refresh", async () => {
-        vi.useFakeTimers();
-
-        const remote = source(1);
-        const onError = vi.fn();
-        const cache = new ArtistCache({
-            client: new PocketbaseClient(config),
-            refreshMs: 100,
-        });
-
-        await cache.start(onError);
+        const { cache, onError, remote } = await startCache();
 
         remote.fail = true;
         await vi.advanceTimersByTimeAsync(101);
@@ -242,16 +234,7 @@ describe("ArtistCache", () => {
     });
 
     it("refreshes without notifications on its timer and stops cleanly", async () => {
-        vi.useFakeTimers();
-
-        const remote = source(1);
-        const onError = vi.fn();
-        const cache = new ArtistCache({
-            client: new PocketbaseClient(config),
-            refreshMs: 100,
-        });
-
-        await cache.start(onError);
+        const { cache, onError, remote } = await startCache();
 
         remote.records[0] = { ...record(1), displayName: "Changed" };
         await vi.advanceTimersByTimeAsync(101);
@@ -271,7 +254,7 @@ describe("ArtistCache", () => {
     it("shows saved artists right away and keeps them when a refresh had already started", async () => {
         const remote = source(1);
         const cache = new ArtistCache({
-            client: new PocketbaseClient(config),
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
         });
 
         await cache.refresh();

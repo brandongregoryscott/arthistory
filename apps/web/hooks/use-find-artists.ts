@@ -1,11 +1,11 @@
-import { parseSpotifyArtistLink } from "@repo/common";
+import { SpotifyUtils } from "@repo/common";
 import { isEmpty } from "lodash-es";
 import { useListArtists } from "./use-list-artists";
 import { useSearchArtistsByName } from "./use-search-artists-by-name";
 
 /** Finds artists by name, or the one a Spotify link points to. */
 const useFindArtists = (query: string) => {
-    const linkedId = parseSpotifyArtistLink(query);
+    const linkedId = SpotifyUtils.parseArtistLink(query);
     const isLink = linkedId !== undefined;
     const byName = useSearchArtistsByName({ name: isLink ? "" : query });
     const byLink = useListArtists({ ids: isLink ? [linkedId] : [] });

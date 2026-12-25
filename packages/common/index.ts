@@ -8,4 +8,4 @@ export * from "./home/index.js";
 export * from "./palette/index.js";
 export * from "./readings/index.js";
 export * from "./song-history/index.js";
-export * from "./validation/index.js";
+export * from "./spotify/index.js";

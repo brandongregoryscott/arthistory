@@ -6,19 +6,18 @@ import type {
 } from "@repo/common";
 import type { PointerEvent } from "react";
 import { Box } from "@chakra-ui/react";
-import { NumberUtils } from "@repo/common";
 import { isEmpty } from "lodash-es";
 import { useState } from "react";
 import { useMeasure } from "react-use";
+import { CHART_HEIGHT_PX, ChartGeometry } from "@/utils/chart-geometry";
 import {
-    createHistoryScale,
     getBridges,
-    getFollowerTicks,
     getMilestonePins,
     getNearestPoint,
-    getTimeTicks,
     splitAtGaps,
 } from "@/utils/history-scale";
+import { ChartAxes } from "./chart-axes";
+import { ChartLine } from "./chart-line";
 import { ChartSeams } from "./chart-seams";
 import { ChartTooltip } from "./chart-tooltip";
 import { MilestonePins } from "./milestone-pins";
@@ -31,31 +30,12 @@ type HistoryChartProps = {
     story: Story;
 };
 
-const LINE_WIDTH = 3.5;
-
-const SMALL_WIDTH = 600;
-
-/** In pixels. */
-const CHART_HEIGHT = { base: 290, md: 420 };
-
-/** For holding the chart's place before it can be drawn. */
-const CHART_HEIGHT_PX = {
-    base: `${CHART_HEIGHT.base}px`,
-    md: `${CHART_HEIGHT.md}px`,
-};
-
 /** Followers over time, with unrecorded stretches folded and drawn as dotted lines. */
 const HistoryChart: React.FC<HistoryChartProps> = (props) => {
     const { milestones, name, palette, points, story } = props;
     const { background, foreground } = palette;
     const [ref, { width }] = useMeasure<HTMLDivElement>();
     const [pointerX, setPointerX] = useState<number>();
-    const isSmall = width < SMALL_WIDTH;
-    const height = isSmall ? CHART_HEIGHT.base : CHART_HEIGHT.md;
-    const left = isSmall ? 46 : 54;
-    const right = width - 14;
-    const top = !isEmpty(milestones) ? 46 : 16;
-    const bottom = height - 30;
     const latest = points.at(-1);
 
     const handlePointerMove = (event: PointerEvent<SVGSVGElement>) =>
@@ -69,28 +49,13 @@ const HistoryChart: React.FC<HistoryChartProps> = (props) => {
         return <Box h={CHART_HEIGHT_PX} ref={ref} />;
     }
 
-    const max = Math.max(1, ...points.map((point) => point.followers)) * 1.06;
-    const scale = createHistoryScale({
-        left,
-        right,
-        times: points.map((point) => point.time),
+    const geometry = new ChartGeometry({
+        hasPins: !isEmpty(milestones),
+        points,
+        width,
     });
-
-    const toX = (point: HistoryPoint) => scale.toX(point.time);
-
-    const toY = (followers: number) =>
-        bottom - (followers / max) * (bottom - top);
-
-    const toLine = (line: HistoryPoint[]) =>
-        line
-            .map(
-                (point) =>
-                    `${toX(point).toFixed(1)},${toY(point.followers).toFixed(1)}`
-            )
-            .join("L");
-
+    const { bottom, height, isSmall, scale, top } = geometry;
     const parts = splitAtGaps(points);
-    // The straight lines across each unrecorded stretch.
     const bridges = getBridges(parts);
     const pins = getMilestonePins({ milestones, points });
     const active =
@@ -113,84 +78,22 @@ const HistoryChart: React.FC<HistoryChartProps> = (props) => {
                     touchAction: "pan-y",
                 }}
                 width={width}>
-                {getFollowerTicks({ count: isSmall ? 3 : 4, max }).map(
-                    (followers) => (
-                        <g key={followers}>
-                            <line
-                                stroke={foreground}
-                                strokeOpacity={0.18}
-                                x1={left}
-                                x2={right}
-                                y1={toY(followers)}
-                                y2={toY(followers)}
-                            />
-                            <text
-                                dy="4"
-                                textAnchor="end"
-                                x={left - 8}
-                                y={toY(followers)}>
-                                {NumberUtils.formatCompact(followers)}
-                            </text>
-                        </g>
-                    )
-                )}
-                <ChartSeams
-                    bottom={bottom}
+                <ChartAxes color={foreground} geometry={geometry} />
+                <ChartSeams bridges={bridges} geometry={geometry} />
+                <ChartLine
                     bridges={bridges}
-                    isSmall={isSmall}
-                    seams={scale.seams}
-                    toY={toY}
-                    top={top}
+                    color={foreground}
+                    geometry={geometry}
+                    parts={parts}
                 />
-                {getTimeTicks({
-                    maxX: width - 62,
-                    minDistance: isSmall ? 58 : 70,
-                    scale,
-                    shortYear: isSmall,
-                }).map((tick) => (
-                    <text key={tick.x} x={tick.x} y={height - 8}>
-                        {tick.label}
-                    </text>
-                ))}
-                {scale.spans.map((span, index) => (
-                    <path
-                        d={`M${span.from},${bottom}L${toLine(parts[index] ?? [])}L${scale.toX(span.end)},${bottom}Z`}
-                        fillOpacity={0.24}
-                        key={span.start}
-                    />
-                ))}
-                <g
-                    fill="none"
-                    stroke={foreground}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={LINE_WIDTH}>
-                    {bridges.map((bridge) => (
-                        <path
-                            d={`M${toLine(bridge)}`}
-                            key={bridge[0]?.time}
-                            strokeDasharray="2 6"
-                            strokeOpacity={0.55}
-                        />
-                    ))}
-                    {parts.map((part) => (
-                        <path
-                            // A lone capture still needs a visible dot.
-                            d={`M${toLine(part.length === 1 ? [...part, ...part] : part)}`}
-                            key={part[0]?.time}
-                        />
-                    ))}
-                </g>
                 <MilestonePins
+                    geometry={geometry}
                     palette={palette}
                     pins={pins.slice(isSmall ? -1 : 0)}
-                    toX={toX}
-                    toY={toY}
-                    width={width}
                 />
                 <circle
-                    cx={toX(latest)}
-                    cy={toY(latest.followers)}
+                    cx={geometry.toX(latest)}
+                    cy={geometry.toY(latest.followers)}
                     r={4.5}
                     stroke={background}
                     strokeWidth={2}
@@ -199,14 +102,14 @@ const HistoryChart: React.FC<HistoryChartProps> = (props) => {
                     <g pointerEvents="none">
                         <line
                             stroke={foreground}
-                            x1={toX(active)}
-                            x2={toX(active)}
+                            x1={geometry.toX(active)}
+                            x2={geometry.toX(active)}
                             y1={top}
                             y2={bottom}
                         />
                         <circle
-                            cx={toX(active)}
-                            cy={toY(active.followers)}
+                            cx={geometry.toX(active)}
+                            cy={geometry.toY(active.followers)}
                             r={5}
                             stroke={background}
                             strokeWidth={2}
@@ -220,11 +123,11 @@ const HistoryChart: React.FC<HistoryChartProps> = (props) => {
                     point={active}
                     top={top}
                     width={width}
-                    x={toX(active)}
+                    x={geometry.toX(active)}
                 />
             )}
         </Box>
     );
 };
 
-export { CHART_HEIGHT_PX, HistoryChart };
+export { HistoryChart };

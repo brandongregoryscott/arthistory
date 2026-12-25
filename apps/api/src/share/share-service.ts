@@ -4,7 +4,7 @@ import {
     getArtistPalette,
     getCurve,
     getStories,
-    isSpotifyId,
+    SpotifyUtils,
     toHistoryPoints,
 } from "@repo/common";
 import { isString } from "lodash-es";
@@ -87,7 +87,7 @@ class ShareService {
     }
 
     #findId(idOrSlug: unknown): string | undefined {
-        if (isSpotifyId(idOrSlug)) {
+        if (SpotifyUtils.isId(idOrSlug)) {
             return idOrSlug;
         }
 

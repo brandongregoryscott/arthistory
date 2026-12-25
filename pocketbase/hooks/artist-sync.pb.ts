@@ -1,12 +1,13 @@
 import type * as ArtistSync from "./artist-sync.js";
 import type * as ReadArtistName from "./read-artist-name.js";
+import type { SyncApp } from "./sync-app.js";
 
 cronAdd("artist-sync", "* * * * *", () => {
     const job = require(__hooks + "/artist-sync.js") as typeof ArtistSync;
 
     try {
         const results = job.scheduledBatch(
-            $app as unknown as ArtistSync.SyncApp,
+            $app as unknown as SyncApp,
             {
                 now: () => Date.now(),
                 readPage: (id, timeoutSeconds) =>
@@ -31,9 +32,7 @@ cronAdd("artist-sync", "* * * * *", () => {
             console.log(
                 JSON.stringify({
                     batchAttempt: index + 1,
-                    coverage: job.coverage(
-                        $app as unknown as ArtistSync.SyncApp
-                    ),
+                    coverage: job.coverage($app as unknown as SyncApp),
                     httpStatus: result.httpStatus,
                     message: "Artist sync",
                     mode: result.mode,
@@ -52,7 +51,7 @@ cronAdd("artist-sync", "* * * * *", () => {
                 "httpStatus",
                 result.httpStatus,
                 "coverage",
-                job.coverage($app as unknown as ArtistSync.SyncApp)
+                job.coverage($app as unknown as SyncApp)
             );
         }
     } catch {

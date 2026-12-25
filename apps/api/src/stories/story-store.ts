@@ -110,47 +110,37 @@ class StoryStore {
     /** Artists big enough, or updated recently enough, for a place on the home page. */
     async listCandidates(updatedSince: number): Promise<ArtistStories[]> {
         const candidates: ArtistStories[] = [];
-        let cursor = "";
+        const records = this.#client.readAll<StoriesRecord>({
+            collection: "artist_stories",
+            cursorField: "id",
+            expand: "artist",
+            fields: "id,stories,followers,firstCapturedAt,capturedAt,expand.artist.spotifyId,expand.artist.slug,expand.artist.displayName",
+            getFilter: (pb, cursor) =>
+                pb.filter(
+                    "id > {:cursor} && (followers >= {:followers} || capturedAt >= {:since})",
+                    {
+                        cursor,
+                        followers: MIN_SHELF_FOLLOWERS,
+                        since: new Date(updatedSince),
+                    }
+                ),
+        });
 
-        while (true) {
-            const { items } = await this.#client.run((pb) =>
-                pb
-                    .collection("artist_stories")
-                    .getList<StoriesRecord>(1, PAGE_SIZE, {
-                        expand: "artist",
-                        fields: "id,stories,followers,firstCapturedAt,capturedAt,expand.artist.spotifyId,expand.artist.slug,expand.artist.displayName",
-                        filter: pb.filter(
-                            "id > {:cursor} && (followers >= {:followers} || capturedAt >= {:since})",
-                            {
-                                cursor,
-                                followers: MIN_SHELF_FOLLOWERS,
-                                since: new Date(updatedSince),
-                            }
-                        ),
-                        skipTotal: true,
-                        sort: "id",
-                    })
-            );
+        for await (const record of records) {
+            const { displayName, slug, spotifyId } = record.expand.artist;
 
-            for (const record of items) {
-                const { displayName, slug, spotifyId } = record.expand.artist;
-
-                cursor = record.id;
-                candidates.push({
-                    firstTime: Date.parse(record.firstCapturedAt),
-                    followers: record.followers,
-                    id: spotifyId,
-                    name: displayName,
-                    slug: isEmpty(slug) ? undefined : slug,
-                    stories: record.stories,
-                    time: Date.parse(record.capturedAt),
-                });
-            }
-
-            if (items.length < PAGE_SIZE) {
-                return candidates;
-            }
+            candidates.push({
+                firstTime: Date.parse(record.firstCapturedAt),
+                followers: record.followers,
+                id: spotifyId,
+                name: displayName,
+                slug: isEmpty(slug) ? undefined : slug,
+                stories: record.stories,
+                time: Date.parse(record.capturedAt),
+            });
         }
+
+        return candidates;
     }
 
     /** Named artists that are new, were synced since, or were worked out with older rules. */
