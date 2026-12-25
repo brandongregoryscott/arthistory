@@ -1,4 +1,4 @@
-import type { ArtistWithTrackingStatus } from "@repo/common";
+import type { Artist } from "@repo/common";
 import { linkOptions } from "@tanstack/react-router";
 
 declare module "@tanstack/react-router" {
@@ -9,7 +9,7 @@ declare module "@tanstack/react-router" {
     }
 }
 
-type LinkedArtist = Pick<ArtistWithTrackingStatus, "id" | "slug">;
+type LinkedArtist = Pick<Artist, "id" | "slug">;
 
 /** Props for a link to an artist's page. Artists without a slug are linked by their Spotify ID. */
 const getArtistLink = (artist: LinkedArtist) => {

@@ -1,4 +1,4 @@
-import type { RequestArtistOptions, RequestArtistResult } from "@repo/common";
+import type { Artist, RequestArtistOptions } from "@repo/common";
 import {
     isNotFoundError,
     isRateLimitError,
@@ -22,19 +22,11 @@ const useRequestArtist = (options: UseRequestArtistOptions) => {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async (options: RequestArtistOptions) => {
-            const { id } = options;
-            const { data, error } = (await ApiClient.post(
-                REQUEST_ARTIST_ROUTE.replace(":id", id),
-                {}
-            )) as RequestArtistResult;
-
-            if (error !== null) {
-                throw error;
-            }
-
-            return data;
-        },
+        mutationFn: async (options: RequestArtistOptions) =>
+            ApiClient.post<Artist>({
+                params: { id: options.id },
+                route: REQUEST_ARTIST_ROUTE,
+            }),
         onError: (error, variables) =>
             Analytics.track("Artist Requested", {
                 artistId: variables.id,

@@ -117,13 +117,10 @@ describe("ArtistSearchIndex", () => {
         expect(results).toHaveLength(20);
         expect(new Set(results.map((result) => result.id)).size).toBe(20);
         expect(results[0]).toMatchObject({
-            followers: { total: null },
-            hasHistory: true,
             isTracked: true,
-            popularity: null,
             syncEnabled: false,
         });
-        expect(results[1]?.hasHistory).toBe(false);
+        expect(results[1]?.isTracked).toBe(false);
         expect(() => index.search("a".repeat(101))).toThrow("100");
     });
 
@@ -140,7 +137,7 @@ describe("ArtistSearchIndex", () => {
             index.list([record.spotifyId, artist(2, "").spotifyId])[
                 record.spotifyId
             ]
-        ).toMatchObject({ name: record.spotifyId, popularity: null });
+        ).toMatchObject({ name: record.spotifyId });
     });
 
     it("rejects record, name and byte budgets instead of publishing a partial index", () => {

@@ -1,7 +1,4 @@
-import type {
-    GetArtistBySlugOptions,
-    GetArtistBySlugResult,
-} from "@repo/common";
+import type { Artist, GetArtistBySlugOptions } from "@repo/common";
 import { GET_ARTIST_BY_SLUG_ROUTE, isNotFoundError } from "@repo/common";
 import { useQuery } from "@tanstack/react-query";
 import { ApiClient } from "@/utils/api-client";
@@ -13,21 +10,11 @@ const useGetArtistBySlug = (options: GetArtistBySlugOptions) => {
     return useQuery({
         queryFn: async () => {
             try {
-                const { data, error } = (await ApiClient.get(
-                    GET_ARTIST_BY_SLUG_ROUTE.replace(
-                        ":slug",
-                        // A function, because "$" is special in replacement text.
-                        () => encodeURIComponent(slug)
-                    )
-                )) as GetArtistBySlugResult;
-
-                if (error !== null) {
-                    throw error;
-                }
-
-                return data;
+                return await ApiClient.get<Artist>({
+                    params: { slug },
+                    route: GET_ARTIST_BY_SLUG_ROUTE,
+                });
             } catch (error) {
-                // Caught here so it isn't retried.
                 if (isNotFoundError(error)) {
                     return null;
                 }

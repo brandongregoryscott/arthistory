@@ -1,7 +1,4 @@
-import type {
-    SearchArtistByNameResult,
-    SearchArtistsByNameOptions,
-} from "@repo/common";
+import type { Artist, SearchArtistsByNameOptions } from "@repo/common";
 import { SEARCH_ARTISTS_BY_NAME_ROUTE } from "@repo/common";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { isEmpty } from "lodash-es";
@@ -15,18 +12,11 @@ const useSearchArtistsByName = (options: SearchArtistsByNameOptions) => {
     return useQuery({
         enabled: !isEmpty(name),
         placeholderData: keepPreviousData,
-        queryFn: async () => {
-            const query = new URLSearchParams({ name });
-            const { data, error } = (await ApiClient.get(
-                `${SEARCH_ARTISTS_BY_NAME_ROUTE}?${query}`
-            )) as SearchArtistByNameResult;
-
-            if (error !== null) {
-                throw error;
-            }
-
-            return data;
-        },
+        queryFn: async () =>
+            ApiClient.get<Artist[]>({
+                query: { name },
+                route: SEARCH_ARTISTS_BY_NAME_ROUTE,
+            }),
         queryKey: [SEARCH_ARTISTS_KEY, name],
     });
 };

@@ -1,6 +1,6 @@
 import type {
     ListSongSnapshotsOptions,
-    ListSongSnapshotsResult,
+    SongHistoryObservation,
 } from "@repo/common";
 import { LIST_SONG_SNAPSHOTS_ROUTE } from "@repo/common";
 import { useQuery } from "@tanstack/react-query";
@@ -12,17 +12,11 @@ const useListSongSnapshots = (options: ListSongSnapshotsOptions) => {
 
     return useQuery({
         enabled: !isEmpty(id),
-        queryFn: async () => {
-            const { data, error } = (await ApiClient.get(
-                LIST_SONG_SNAPSHOTS_ROUTE.replace(":id", id)
-            )) as ListSongSnapshotsResult;
-
-            if (error !== null) {
-                throw error;
-            }
-
-            return data;
-        },
+        queryFn: async () =>
+            ApiClient.get<SongHistoryObservation[]>({
+                params: { id },
+                route: LIST_SONG_SNAPSHOTS_ROUTE,
+            }),
         queryKey: ["list-song-snapshots", id],
     });
 };

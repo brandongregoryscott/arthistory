@@ -1,4 +1,4 @@
-import type { ArtistWithTrackingStatus } from "@repo/common";
+import type { Artist } from "@repo/common";
 import { Combobox, createListCollection, Text } from "@chakra-ui/react";
 import { parseSpotifyArtistLink, getArtistName } from "@repo/common";
 import { useNavigate } from "@tanstack/react-router";
@@ -186,7 +186,7 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
 };
 
 /** Artists who were just added have a page before their first numbers arrive. */
-const canOpen = (artist: ArtistWithTrackingStatus) =>
+const canOpen = (artist: Artist) =>
     artist.isTracked || artist.syncEnabled === true;
 
 const getEmptyMessage = (isSettled: boolean, error: Error | null) => {

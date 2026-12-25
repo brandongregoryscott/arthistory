@@ -134,8 +134,8 @@ describe("ArtistCache", () => {
         expect(
             cache.list([record(1).spotifyId, record(501).spotifyId])
         ).toMatchObject({
-            [record(1).spotifyId]: { hasHistory: true },
-            [record(501).spotifyId]: { hasHistory: true },
+            [record(1).spotifyId]: { isTracked: true },
+            [record(501).spotifyId]: { isTracked: true },
         });
         expect(remote.filters).toContain(
             "id > \"000000000000500\" && snapshots_via_artist.artist ?!= ''"
@@ -161,7 +161,7 @@ describe("ArtistCache", () => {
         await cache.refresh();
 
         expect(cache.search("Old alias")[0]).toMatchObject({
-            hasHistory: false,
+            isTracked: false,
             name: "Renamed",
             syncEnabled: true,
         });
@@ -289,7 +289,7 @@ describe("ArtistCache", () => {
         expect(remote.records).toHaveLength(1);
         expect(cache.search("Codeine")[0]?.name).toBe("Codeine");
         expect(cache.search("Dustr")[0]).toMatchObject({
-            hasHistory: true,
+            isTracked: true,
             syncEnabled: true,
         });
     });

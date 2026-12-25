@@ -1,4 +1,3 @@
-import type { ApiError } from "@repo/common";
 import {
     getMilestones,
     getStories,
@@ -54,7 +53,7 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
         };
     }, [snapshots]);
     const artist = artists?.[id];
-    const error: ApiError | null = artistError ?? snapshotsError;
+    const error = artistError ?? snapshotsError;
     const palette = getArtistPalette(id);
     const topSongs = getTopSongs(songSnapshots);
     const [first] = points;

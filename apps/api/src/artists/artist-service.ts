@@ -1,6 +1,6 @@
 import type {
     ArtistSnapshot,
-    ArtistWithTrackingStatus,
+    Artist,
     GetArtistSnapshotsOptions,
     ListArtistsOptions,
     ListSongSnapshotsOptions,
@@ -37,7 +37,7 @@ class ArtistService {
         this.#songSnapshotStore = options.songSnapshotStore;
     }
 
-    getArtistBySlug(slug: string): ArtistWithTrackingStatus {
+    getArtistBySlug(slug: string): Artist {
         const artist = this.#artistCache.findBySlug(slug);
 
         if (artist === undefined) {
@@ -55,9 +55,7 @@ class ArtistService {
         return this.#artistSnapshotStore.list({ ids: [id], resolution });
     }
 
-    listArtists(
-        options: ListArtistsOptions
-    ): Record<string, ArtistWithTrackingStatus> {
+    listArtists(options: ListArtistsOptions): Record<string, Artist> {
         return this.#artistCache.list(options.ids);
     }
 
@@ -67,11 +65,11 @@ class ArtistService {
         return this.#songSnapshotStore.list(options.id);
     }
 
-    searchArtists(name: string): ArtistWithTrackingStatus[] {
+    searchArtists(name: string): Artist[] {
         return this.#artistCache.search(name);
     }
 
-    async trackArtist(id: string): Promise<ArtistWithTrackingStatus> {
+    async trackArtist(id: string): Promise<Artist> {
         try {
             const artist = await this.#artistRegistry.track(id);
 
@@ -79,7 +77,7 @@ class ArtistService {
 
             return toArtist(
                 artist,
-                this.#artistCache.list([id])[id]?.hasHistory
+                this.#artistCache.list([id])[id]?.isTracked
             );
         } catch (error) {
             if (error instanceof ArtistPageHttpError && error.status === 404) {

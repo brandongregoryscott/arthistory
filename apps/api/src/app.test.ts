@@ -196,7 +196,7 @@ describe("app", () => {
         expect(await response.json()).toEqual({ ok: true });
     });
 
-    test("lists artists by ID, with missing audience metrics as null", async () => {
+    test("lists artists by ID", async () => {
         const { body, response } = await get(
             `/artists?ids=${DUSTER},${ALEX_G}`
         );
@@ -205,7 +205,6 @@ describe("app", () => {
         expect(body).toEqual({
             data: {
                 [DUSTER]: expect.objectContaining({
-                    hasHistory: true,
                     id: DUSTER,
                     isTracked: true,
                     name: "Duster",
