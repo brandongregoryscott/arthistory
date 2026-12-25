@@ -1,10 +1,10 @@
 import { DEFAULT_PALETTE } from "@repo/common";
+import { HeroLoading } from "@/components/hero-loading";
+import { HeroMessage } from "@/components/hero-message";
+import { PageLayout } from "@/components/page-layout";
 import { useGetArtistBySlug } from "@/hooks";
 import { ArtistLoadError } from "./artist-load-error";
 import { ArtistPage } from "./artist-page";
-import { HeroLoading } from "./hero-loading";
-import { HeroMessage } from "./hero-message";
-import { PageLayout } from "./page-layout";
 
 type ArtistBySlugProps = {
     slug: string;

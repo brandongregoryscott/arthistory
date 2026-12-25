@@ -12,9 +12,9 @@ import {
     NumberUtils,
     getArtistName,
 } from "@repo/common";
+import { GUTTER } from "@/components/page-layout";
 import { Analytics } from "@/utils/analytics";
 import { HistoryChart } from "./history-chart";
-import { GUTTER } from "./page-layout";
 
 type ArtistHeroProps = {
     artist: Artist;
@@ -81,9 +81,7 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
                         <Box key={label}>
                             <Text
                                 fontSize={{ base: "30px", md: "36px" }}
-                                fontWeight="600"
-                                letterSpacing="-.02em"
-                                lineHeight="1.1">
+                                textStyle="stat">
                                 {value}
                             </Text>
                             <Text>{label}</Text>

@@ -1,7 +1,7 @@
 import { isSpotifyId } from "@repo/common";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArtistBySlug } from "@/components/artist-by-slug";
-import { ArtistPage } from "@/components/artist-page";
+import { ArtistBySlug } from "@/components/artist/artist-by-slug";
+import { ArtistPage } from "@/components/artist/artist-page";
 
 const Route = createFileRoute("/artists/$id")({
     // Read here so it stays with this page. The router's location changes before the page does.

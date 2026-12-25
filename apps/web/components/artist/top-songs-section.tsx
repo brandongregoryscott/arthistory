@@ -1,7 +1,7 @@
 import type { TopSongs, ArtistPalette } from "@repo/common";
 import { Box, Text } from "@chakra-ui/react";
 import { isRecent, DateUtils } from "@repo/common";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/section-heading";
 import { SongRow } from "./song-row";
 
 type TopSongsSectionProps = {

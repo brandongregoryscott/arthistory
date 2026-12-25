@@ -9,6 +9,9 @@ import {
 } from "@repo/common";
 import { useMemo } from "react";
 import { useTitle } from "react-use";
+import { HeroLoading } from "@/components/hero-loading";
+import { HeroMessage } from "@/components/hero-message";
+import { PageLayout } from "@/components/page-layout";
 import {
     useGetArtistSnapshots,
     useListArtists,
@@ -18,10 +21,7 @@ import {
 import { ArtistDetails } from "./artist-details";
 import { ArtistHero } from "./artist-hero";
 import { ArtistLoadError } from "./artist-load-error";
-import { HeroLoading } from "./hero-loading";
-import { HeroMessage } from "./hero-message";
 import { NextArtist } from "./next-artist";
-import { PageLayout } from "./page-layout";
 import { StartTrackingButton } from "./start-tracking-button";
 
 type ArtistPageProps = {

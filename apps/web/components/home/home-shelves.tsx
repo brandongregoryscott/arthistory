@@ -1,8 +1,8 @@
 import type { Shelf } from "@repo/common";
 import { Grid } from "@chakra-ui/react";
+import { GUTTER } from "@/components/page-layout";
 import { ArtistShelf, COLUMN_GAP } from "./artist-shelf";
 import { MissingArtist } from "./missing-artist";
-import { GUTTER } from "./page-layout";
 
 type HomeShelvesProps = {
     shelves: Shelf[];

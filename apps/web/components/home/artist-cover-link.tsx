@@ -7,9 +7,9 @@ import {
     getArtistPalette,
 } from "@repo/common";
 import { Link } from "@tanstack/react-router";
+import { CoverArt } from "@/components/cover-art";
 import { Analytics } from "@/utils/analytics";
 import { getArtistLink } from "@/utils/get-artist-link";
-import { CoverArt } from "./cover-art";
 
 type ArtistCoverLinkProps = {
     cover: ArtistCover;
@@ -62,7 +62,7 @@ const ArtistCoverLink: React.FC<ArtistCoverLinkProps> = (props) => {
                 <Text fontWeight="600" mt="3">
                     {story.headline}
                 </Text>
-                <Text color="soft" fontSize="15px">
+                <Text color="soft" textStyle="caption">
                     {NumberUtils.formatCompact(followers)} followers
                     {!isRecent(time) && `, ${DateUtils.formatShortMonth(time)}`}
                 </Text>

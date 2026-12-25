@@ -1,7 +1,7 @@
 import type { Home } from "@repo/common";
+import { HeroLoading } from "@/components/hero-loading";
+import { HeroMessage } from "@/components/hero-message";
 import { FeaturedArtist } from "./featured-artist";
-import { HeroLoading } from "./hero-loading";
-import { HeroMessage } from "./hero-message";
 
 type HomeHeroProps = {
     featured: Home["featured"];

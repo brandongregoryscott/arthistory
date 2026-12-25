@@ -137,13 +137,12 @@ const SPACING = [
 
 const TYPESCRIPT_FILES = ["**/*.{ts,tsx}"];
 
-// Vitest, Vite, TanStack Router, Pocketbase and Turborepo look these files up by name.
+// Vitest, Vite, TanStack Router and Pocketbase look these files up by name.
 const FRAMEWORK_NAMED_FILES = [
     "**/*.test.{ts,tsx}",
     "**/*.config.ts",
     "**/*.pb.ts",
     "apps/web/routes/**",
-    "packages/ui/turbo/generators/config.ts",
 ];
 
 const CONFIG = defineConfig([
@@ -316,7 +315,7 @@ const CONFIG = defineConfig([
         },
     },
     {
-        files: ["apps/web/**/*.{ts,tsx}", "packages/ui/**/*.{ts,tsx}"],
+        files: ["apps/web/**/*.{ts,tsx}"],
         settings: {
             react: {
                 version: "detect",

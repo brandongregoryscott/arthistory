@@ -3,6 +3,26 @@ import { DARK, SOFT } from "@repo/common";
 
 const config = defineConfig({
     theme: {
+        /** Looks shared by several components. One-off sizes stay with the component. */
+        textStyles: {
+            caption: { value: { fontSize: "15px" } },
+            /** Poster-like names and titles. Sizes vary, so each component sets its own. */
+            display: {
+                value: {
+                    fontFamily: "heading",
+                    fontWeight: "900",
+                    lineHeight: "1",
+                },
+            },
+            lead: { value: { fontSize: "19px" } },
+            stat: {
+                value: {
+                    fontWeight: "600",
+                    letterSpacing: "-.02em",
+                    lineHeight: "1.1",
+                },
+            },
+        },
         tokens: {
             colors: {
                 bar: { value: "#d9cfd2" },

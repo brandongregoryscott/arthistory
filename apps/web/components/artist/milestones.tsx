@@ -2,7 +2,7 @@ import type { HistoryPoint, Milestone } from "@repo/common";
 import { Box, Grid, Text } from "@chakra-ui/react";
 import { DateUtils, NumberUtils } from "@repo/common";
 import { isEmpty } from "lodash-es";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/section-heading";
 
 type MilestonesProps = {
     first: HistoryPoint;

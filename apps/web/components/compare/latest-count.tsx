@@ -21,10 +21,8 @@ const LatestCount: React.FC<LatestCountProps> = (props) => {
         <>
             <Text
                 fontSize={{ base: "28px", lg: isDense ? "28px" : "40px" }}
-                fontWeight="600"
-                letterSpacing="-.02em"
-                lineHeight="1.1"
-                mt={{ base: "3", md: "5" }}>
+                mt={{ base: "3", md: "5" }}
+                textStyle="stat">
                 {isDense
                     ? NumberUtils.formatCompact(followers)
                     : NumberUtils.formatNumber(followers)}
