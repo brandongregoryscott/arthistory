@@ -56,16 +56,24 @@ const runSync = (options: RunOptions) => {
     }
 
     let page: PageResult;
+    let error: string | undefined;
 
     try {
         page = dependencies.readPage(claim.spotifyId, claim.timeoutSeconds);
-    } catch {
+    } catch (caught) {
+        error = String(caught);
         page = { displayName: null, retryAfterMs: null, status: 0 };
     }
 
     const status = finishRun({ ...options, claim, page });
 
-    return { artistId: claim.artistId, httpStatus: page.status, mode, status };
+    return {
+        artistId: claim.artistId,
+        error,
+        httpStatus: page.status,
+        mode,
+        status,
+    };
 };
 
 /** Undefined when syncing is off, another run has the lease, or nobody is due. */
