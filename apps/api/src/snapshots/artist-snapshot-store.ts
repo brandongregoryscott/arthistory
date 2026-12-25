@@ -1,11 +1,16 @@
 import type { ArtistSnapshot, SnapshotResolution } from "@repo/common";
 import { bucketSnapshots, isSpotifyId, ValidationError } from "@repo/common";
-import { isEmpty, uniq } from "lodash";
-import type { PocketBaseClient } from "../storage/pocketbase";
-import { MISSING_METRIC } from "../../../../pocketbase/hooks/constants.js";
-import { PAGE_SIZE } from "../storage/pocketbase";
-import { listArtistIdentities } from "./artist-identity";
+import { isEmpty, uniq } from "lodash-es";
+import type { PocketBaseClient } from "../storage/pocket-base-client";
+import { MISSING_METRIC } from "../../../../pocketbase/hooks/missing-metric.js";
+import { PAGE_SIZE } from "../storage/pocket-base-client";
+import { listArtistIdentities } from "./list-artist-identities";
 import { MAX_SNAPSHOTS, READ_TIMEOUT_MS } from "./read-limits";
+
+type ArtistSnapshotStoreOptions = {
+    client: PocketBaseClient;
+    maxSnapshots?: number;
+};
 
 type SnapshotRecord = {
     artist: string;
@@ -20,11 +25,6 @@ type SnapshotRecord = {
 type ListSnapshotsOptions = {
     ids: string[];
     resolution?: SnapshotResolution;
-};
-
-type ArtistSnapshotStoreOptions = {
-    client: PocketBaseClient;
-    maxSnapshots?: number;
 };
 
 const MAX_ARTISTS_PER_REQUEST = 50;
@@ -93,7 +93,7 @@ class ArtistSnapshotStore {
                         pb.filter("artist = {:id}", { id: artist.id }),
                     ];
 
-                    if (cursor !== "") {
+                    if (!isEmpty(cursor)) {
                         filters.push(
                             pb.filter("weekStart > {:cursor}", { cursor })
                         );
@@ -119,7 +119,7 @@ class ArtistSnapshotStore {
 
                     if (
                         !Number.isFinite(Date.parse(record.weekStart)) ||
-                        (cursor !== "" &&
+                        (!isEmpty(cursor) &&
                             Date.parse(record.weekStart) <=
                                 Date.parse(cursor)) ||
                         snapshots.length >= this.#maxSnapshots

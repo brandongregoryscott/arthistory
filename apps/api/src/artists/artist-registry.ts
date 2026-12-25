@@ -1,6 +1,7 @@
 import type { RecordModel } from "pocketbase";
+import { isEmpty } from "lodash-es";
 import { ClientResponseError } from "pocketbase";
-import type { PocketBaseClient } from "../storage/pocketbase";
+import type { PocketBaseClient } from "../storage/pocket-base-client";
 import type { ArtistPage } from "./artist-page";
 import type { ArtistRecord } from "./artist-search-index";
 import { ArtistPageClient, parseSpotifyArtistId } from "./artist-page";
@@ -77,10 +78,9 @@ class ArtistRegistry {
         // Saving a name here would mark it as set by the owner, so the sync job does that.
         return {
             ...updated,
-            displayName:
-                updated.displayName === ""
-                    ? page.displayName
-                    : updated.displayName,
+            displayName: isEmpty(updated.displayName)
+                ? page.displayName
+                : updated.displayName,
         };
     }
 
@@ -135,7 +135,7 @@ class ArtistRegistry {
 
     /** Only for artists still waiting on their first sync, who have no next attempt yet. */
     async #prioritize(artist: RegisteredArtist): Promise<RegisteredArtist> {
-        return artist.prioritized || artist.nextAttemptAt !== ""
+        return artist.prioritized || !isEmpty(artist.nextAttemptAt)
             ? artist
             : this.#update(artist.id, { prioritized: true });
     }

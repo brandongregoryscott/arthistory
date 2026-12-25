@@ -11,17 +11,17 @@ describe("config", () => {
         it("trusts no forwarding hops by default", async () => {
             vi.stubEnv("TRUST_PROXY_HOPS", undefined);
 
-            const { TRUST_PROXY_HOPS } = await import("./config.js");
+            const { config } = await import("./config.js");
 
-            expect(TRUST_PROXY_HOPS).toBe(0);
+            expect(config.TRUST_PROXY_HOPS).toBe(0);
         });
 
         it("accepts the single HTTP tunnel hop", async () => {
             vi.stubEnv("TRUST_PROXY_HOPS", "1");
 
-            const { TRUST_PROXY_HOPS } = await import("./config.js");
+            const { config } = await import("./config.js");
 
-            expect(TRUST_PROXY_HOPS).toBe(1);
+            expect(config.TRUST_PROXY_HOPS).toBe(1);
         });
 
         it.each(["-1", "1.5", "invalid", "Infinity", "9007199254740992"])(

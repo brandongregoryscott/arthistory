@@ -131,16 +131,20 @@ const setup = () => {
         },
         save: (row) => {
             if (
-                row instanceof TestRecord &&
-                tables[String(row.collection)] != null
+                !(row instanceof TestRecord) ||
+                tables[String(row.collection)] == null
             ) {
-                const rows = table(String(row.collection));
-
-                if (!rows.includes(row)) {
-                    row.id = `record-${++sequence}`;
-                    rows.push(row);
-                }
+                return;
             }
+
+            const rows = table(String(row.collection));
+
+            if (rows.includes(row)) {
+                return;
+            }
+
+            row.id = `record-${++sequence}`;
+            rows.push(row);
         },
     };
 

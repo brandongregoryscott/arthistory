@@ -1,37 +1,7 @@
-import type { SongSnapshot } from "@repo/common";
-import type { PageResult } from "./artist-page-http.js";
-import { MISSING_METRIC } from "./constants.js";
-
-type DataRecord = {
-    getBool(field: string): boolean;
-    getInt(field: string): number;
-    getString(field: string): string;
-    id: string;
-    original(): DataRecord;
-    set(field: string, value: unknown): void;
-};
-
-type SyncApp = {
-    countRecords(collection: string, filter?: unknown): number;
-    delete(record: DataRecord): void;
-    findCollectionByNameOrId(collection: string): unknown;
-    findFirstRecordByData(
-        collection: string,
-        field: string,
-        value: string
-    ): DataRecord;
-    findRecordById(collection: string, id: string): DataRecord;
-    findRecordsByFilter(
-        collection: string,
-        filter: string,
-        sort: string,
-        limit: number,
-        offset: number,
-        params?: Record<string, unknown>
-    ): DataRecord[];
-    runInTransaction(operation: (app: SyncApp) => void): void;
-    save(record: DataRecord): void;
-};
+import type { PageResult } from "./read-artist-name.js";
+import type { DataRecord, SyncApp } from "./sync-app.js";
+import { saveSnapshot } from "./save-snapshot.js";
+import { syncDates } from "./sync-dates.js";
 
 type SyncDependencies = {
     now(): number;
@@ -68,6 +38,84 @@ const tick = (app: SyncApp, dependencies: SyncDependencies) =>
 
 const collect = (app: SyncApp, dependencies: SyncDependencies) =>
     run({ app, dependencies, mode: "snapshots" });
+
+const scheduled = (
+    app: SyncApp,
+    dependencies: SyncDependencies,
+    firstMode?: RunOptions["mode"]
+) => {
+    const preferredMode =
+        firstMode ??
+        (Math.floor(dependencies.now() / 60000) % 2 === 0
+            ? "snapshots"
+            : "names");
+    const first = preferredMode === "names" ? tick : collect;
+    const second = first === collect ? tick : collect;
+    const result = first(app, dependencies);
+
+    return result.status === "idle" ? second(app, dependencies) : result;
+};
+
+const scheduledBatch = (
+    app: SyncApp,
+    dependencies: SyncDependencies,
+    wait: (milliseconds: number) => void
+) => {
+    const settings = app.findFirstRecordByData(
+        "sync_settings",
+        "key",
+        "global"
+    );
+    const maxArtists = Math.max(1, settings.getInt("maxArtistsPerTick"));
+    const intervalMs = settings.getInt("requestIntervalSeconds") * 1000;
+    const results = [];
+    let preferredMode: RunOptions["mode"] | undefined;
+
+    for (let attempt = 0; attempt < maxArtists; attempt += 1) {
+        const result = scheduled(app, dependencies, preferredMode);
+
+        if (result.status === "idle") {
+            break;
+        }
+
+        results.push(result);
+        preferredMode = result.mode === "names" ? "snapshots" : "names";
+
+        if (
+            result.status === "failed" ||
+            result.status === "stale" ||
+            attempt + 1 === maxArtists
+        ) {
+            break;
+        }
+
+        wait(intervalMs);
+    }
+
+    return results;
+};
+
+const stampOwnerName = (record: DataRecord, now: number) => {
+    if (
+        record.getString("displayName") ===
+        record.original().getString("displayName")
+    ) {
+        return;
+    }
+
+    record.set("metadataSource", "owner");
+    record.set("metadataUpdatedAt", syncDates.format(now));
+};
+
+const coverage = (app: SyncApp) => {
+    const artists = app.countRecords("artists");
+    const unresolved = app.countRecords(
+        "artists",
+        $dbx.hashExp({ displayName: "" })
+    );
+
+    return { artists, named: artists - unresolved, unresolved };
+};
 
 const run = (options: RunOptions) => {
     const { app, dependencies, mode } = options;
@@ -110,7 +158,7 @@ const run = (options: RunOptions) => {
                 : "-prioritized,nextAttemptAt,id",
             1,
             0,
-            { now: date(now) }
+            { now: syncDates.format(now) }
         );
         const [artist] = rows;
 
@@ -125,16 +173,16 @@ const run = (options: RunOptions) => {
         state.set("attemptToken", token);
         state.set(
             "leaseUntil",
-            date(now + timeoutSeconds * 1000 + LEASE_GRACE_MS)
+            syncDates.format(now + timeoutSeconds * 1000 + LEASE_GRACE_MS)
         );
-        state.set("nextRequestAt", date(now + intervalMs));
+        state.set("nextRequestAt", syncDates.format(now + intervalMs));
         artist.set(
             mode === "names" ? "metadataNextAttemptAt" : "nextAttemptAt",
-            date(now + DAY_MS)
+            syncDates.format(now + DAY_MS)
         );
 
         if (mode === "snapshots") {
-            artist.set("lastAttemptAt", date(now));
+            artist.set("lastAttemptAt", syncDates.format(now));
             artist.set("attemptToken", token);
             artist.set("leaseUntil", state.getString("leaseUntil"));
         }
@@ -162,7 +210,7 @@ const run = (options: RunOptions) => {
 
     try {
         page = dependencies.readPage(claim.spotifyId, claim.timeoutSeconds);
-    } catch (_) {
+    } catch {
         page = { displayName: null, retryAfterMs: null, status: 0 };
     }
 
@@ -227,7 +275,7 @@ const run = (options: RunOptions) => {
                 if (canRefreshName) {
                     artist.set("displayName", page.displayName);
                     artist.set("metadataSource", "spotify-public-page");
-                    artist.set("metadataUpdatedAt", date(now));
+                    artist.set("metadataUpdatedAt", syncDates.format(now));
                     artist.set("metadataNextAttemptAt", "");
                 }
 
@@ -236,7 +284,7 @@ const run = (options: RunOptions) => {
 
                     artist.set(
                         "lastSuccessAt",
-                        date(
+                        syncDates.format(
                             Math.max(
                                 capture,
                                 timestampOrZero(
@@ -247,7 +295,7 @@ const run = (options: RunOptions) => {
                     );
                     artist.set(
                         "nextAttemptAt",
-                        date(monday(capture) + 7 * DAY_MS)
+                        syncDates.format(syncDates.monday(capture) + 7 * DAY_MS)
                     );
                     // Only the first sync after a request goes ahead of other artists.
                     artist.set("prioritized", false);
@@ -269,7 +317,7 @@ const run = (options: RunOptions) => {
 
         state.set(
             "nextRequestAt",
-            date(
+            syncDates.format(
                 Math.max(
                     now +
                         Math.max(
@@ -288,184 +336,6 @@ const run = (options: RunOptions) => {
     return { artistId: claim.artistId, httpStatus: page.status, mode, status };
 };
 
-const saveSnapshot = (
-    app: SyncApp,
-    artist: DataRecord,
-    page: PageResult,
-    now: number
-) => {
-    const week = date(monday(now));
-    const [existing] = app.findRecordsByFilter(
-        "snapshots",
-        "artist = {:artist} && weekStart = {:week}",
-        "",
-        1,
-        0,
-        { artist: artist.id, week }
-    );
-    const previousCapture =
-        existing == null ? NaN : Date.parse(existing.getString("capturedAt"));
-
-    if (previousCapture > now) {
-        return previousCapture;
-    }
-
-    const row =
-        existing ??
-        new Record(
-            app.findCollectionByNameOrId("snapshots") as core.Collection
-        );
-
-    row.set("artist", artist.id);
-    row.set("weekStart", week);
-    row.set("capturedAt", date(now));
-
-    for (const key of [
-        "followers",
-        "monthlyListeners",
-        "popularity",
-    ] as const) {
-        row.set(key, page.metrics?.[key] ?? MISSING_METRIC);
-    }
-
-    row.set("source", "spotify-public-page");
-    app.save(row);
-    saveSongSnapshots(app, artist.id, page.songs ?? [], week, now);
-
-    return now;
-};
-
-const saveSongSnapshots = (
-    app: SyncApp,
-    artistId: string,
-    songs: SongSnapshot[],
-    week: string,
-    now: number
-) => {
-    // Replace this capture's observations atomically with the artist snapshot.
-    // Keep song identities and all earlier weeks even when tracks leave the page.
-    const previous = app.findRecordsByFilter(
-        "song_snapshots",
-        "artist = {:artist} && weekStart = {:week}",
-        "",
-        0,
-        0,
-        { artist: artistId, week }
-    );
-
-    for (const row of previous) {
-        app.delete(row);
-    }
-
-    for (const observation of songs) {
-        const [existing] = app.findRecordsByFilter(
-            "songs",
-            "spotifyId = {:id}",
-            "",
-            1,
-            0,
-            { id: observation.spotifyId }
-        );
-        const song =
-            existing ??
-            new Record(
-                app.findCollectionByNameOrId("songs") as core.Collection
-            );
-
-        song.set("spotifyId", observation.spotifyId);
-        song.set("name", observation.name);
-        app.save(song);
-
-        const row = new Record(
-            app.findCollectionByNameOrId("song_snapshots") as core.Collection
-        );
-
-        row.set("artist", artistId);
-        row.set("song", song.id);
-        row.set("name", observation.name);
-        row.set("weekStart", week);
-        row.set("capturedAt", date(now));
-        row.set("listenCount", observation.listenCount ?? MISSING_METRIC);
-        row.set("source", "spotify-public-page");
-        app.save(row);
-    }
-};
-
-const monday = (timestamp: number) => {
-    const value = new Date(timestamp);
-
-    value.setUTCHours(0, 0, 0, 0);
-    value.setUTCDate(value.getUTCDate() - ((value.getUTCDay() + 6) % 7));
-
-    return value.getTime();
-};
-
-const scheduled = (
-    app: SyncApp,
-    dependencies: SyncDependencies,
-    firstMode?: RunOptions["mode"]
-) => {
-    const preferredMode =
-        firstMode ??
-        (Math.floor(dependencies.now() / 60000) % 2 === 0
-            ? "snapshots"
-            : "names");
-    const first = preferredMode === "names" ? tick : collect;
-    const second = first === collect ? tick : collect;
-    const result = first(app, dependencies);
-
-    return result.status === "idle" ? second(app, dependencies) : result;
-};
-
-const scheduledBatch = (
-    app: SyncApp,
-    dependencies: SyncDependencies,
-    wait: (milliseconds: number) => void
-) => {
-    const settings = app.findFirstRecordByData(
-        "sync_settings",
-        "key",
-        "global"
-    );
-    const maxArtists = Math.max(1, settings.getInt("maxArtistsPerTick"));
-    const intervalMs = settings.getInt("requestIntervalSeconds") * 1000;
-    const results = [];
-    let preferredMode: RunOptions["mode"] | undefined;
-
-    for (let attempt = 0; attempt < maxArtists; attempt += 1) {
-        const result = scheduled(app, dependencies, preferredMode);
-
-        if (result.status === "idle") {
-            break;
-        }
-
-        results.push(result);
-        preferredMode = result.mode === "names" ? "snapshots" : "names";
-
-        if (
-            result.status === "failed" ||
-            result.status === "stale" ||
-            attempt + 1 === maxArtists
-        ) {
-            break;
-        }
-
-        wait(intervalMs);
-    }
-
-    return results;
-};
-
-const stampOwnerName = (record: DataRecord, now: number) => {
-    if (
-        record.getString("displayName") !==
-        record.original().getString("displayName")
-    ) {
-        record.set("metadataSource", "owner");
-        record.set("metadataUpdatedAt", date(now));
-    }
-};
-
 const applyCooldown = (state: DataRecord, now: number, page: PageResult) => {
     const minimum =
         page.status === 429 || page.status === 403
@@ -477,17 +347,7 @@ const applyCooldown = (state: DataRecord, now: number, page: PageResult) => {
         timestampOrZero(state.getString("cooldownUntil"))
     );
 
-    state.set("cooldownUntil", date(cooldown));
-};
-
-const coverage = (app: SyncApp) => {
-    const artists = app.countRecords("artists");
-    const unresolved = app.countRecords(
-        "artists",
-        $dbx.hashExp({ displayName: "" })
-    );
-
-    return { artists, named: artists - unresolved, unresolved };
+    state.set("cooldownUntil", syncDates.format(cooldown));
 };
 
 const timestampOrZero = (value: string) => {
@@ -496,8 +356,7 @@ const timestampOrZero = (value: string) => {
     return Number.isNaN(timestamp) ? 0 : timestamp;
 };
 
-const date = (timestamp: number) =>
-    new Date(timestamp).toISOString().replace("T", " ");
-
+// PocketBase handlers load this module as a namespace.
+// eslint-disable-next-line collation/export-matches-filename
 export { collect, coverage, scheduled, scheduledBatch, stampOwnerName, tick };
 export type { Claim, DataRecord, PageResult, SyncApp, SyncDependencies };

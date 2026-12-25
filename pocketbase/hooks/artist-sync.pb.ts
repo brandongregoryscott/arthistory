@@ -1,5 +1,5 @@
-import type * as ArtistPageHttp from "./artist-page-http.js";
 import type * as ArtistSync from "./artist-sync.js";
+import type * as ReadArtistName from "./read-artist-name.js";
 
 cronAdd("artist-sync", "* * * * *", () => {
     const job = require(__hooks + "/artist-sync.js") as typeof ArtistSync;
@@ -12,8 +12,8 @@ cronAdd("artist-sync", "* * * * *", () => {
                 readPage: (id, timeoutSeconds) =>
                     (
                         require(
-                            __hooks + "/artist-page-http.js"
-                        ) as typeof ArtistPageHttp
+                            __hooks + "/read-artist-name.js"
+                        ) as typeof ReadArtistName
                     ).readArtistName({
                         execute: (args) =>
                             toString($os.cmd("curl", ...args).output()),
@@ -55,7 +55,7 @@ cronAdd("artist-sync", "* * * * *", () => {
                 job.coverage($app as unknown as ArtistSync.SyncApp)
             );
         }
-    } catch (_) {
+    } catch {
         // eslint-disable-next-line no-console -- We need these logs to hit stdout/stdderr to be picked up by the logging service
         console.error(
             JSON.stringify({
@@ -71,17 +71,17 @@ cronAdd("artist-sync", "* * * * *", () => {
     }
 });
 
-onRecordUpdateRequest((e) => {
+onRecordUpdateRequest((event) => {
     (require(__hooks + "/artist-sync.js") as typeof ArtistSync).stampOwnerName(
-        e.record as core.Record,
+        event.record as core.Record,
         Date.now()
     );
 
-    return e.next();
+    return event.next();
 }, "artists");
 
-onBootstrap((e) => {
-    e.next();
+onBootstrap((event) => {
+    event.next();
 
     if (!$os.args.includes("serve")) {
         return;

@@ -1,3 +1,5 @@
+type SnapshotResolution = (typeof SNAPSHOT_RESOLUTIONS)[number];
+
 const SNAPSHOT_RESOLUTIONS = [
     "daily",
     "monthly",
@@ -5,8 +7,6 @@ const SNAPSHOT_RESOLUTIONS = [
     "weekly",
     "yearly",
 ] as const;
-
-type SnapshotResolution = (typeof SNAPSHOT_RESOLUTIONS)[number];
 
 const isSnapshotResolution = (value: unknown): value is SnapshotResolution =>
     SNAPSHOT_RESOLUTIONS.some((resolution) => resolution === value);

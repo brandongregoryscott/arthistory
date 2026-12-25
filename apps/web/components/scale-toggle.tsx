@@ -1,14 +1,9 @@
-import { Button, Flex } from "@chakra-ui/react";
+import { Flex } from "@chakra-ui/react";
+import { ScaleButton } from "./scale-button";
 
 type ScaleToggleProps = {
     isShared: boolean;
     onChange: (isShared: boolean) => void;
-};
-
-type ScaleButtonProps = {
-    isSelected: boolean;
-    label: string;
-    onClick: () => void;
 };
 
 const ScaleToggle: React.FC<ScaleToggleProps> = (props) => {
@@ -38,25 +33,6 @@ const ScaleToggle: React.FC<ScaleToggleProps> = (props) => {
                 onClick={handleOwnClick}
             />
         </Flex>
-    );
-};
-
-const ScaleButton: React.FC<ScaleButtonProps> = (props) => {
-    const { isSelected, label } = props;
-
-    return (
-        <Button
-            aria-pressed={isSelected}
-            bg={isSelected ? "ink" : "transparent"}
-            borderRadius="full"
-            color={isSelected ? "white" : "ink"}
-            fontSize="15px"
-            fontWeight="600"
-            h="36px"
-            onClick={props.onClick}
-            px="4">
-            {label}
-        </Button>
     );
 };
 

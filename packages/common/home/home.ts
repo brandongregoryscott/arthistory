@@ -1,6 +1,13 @@
+import { isEmpty, orderBy } from "lodash-es";
 import type { Story, StoryKind } from "../artist-history/index.js";
 import type { CurvePoint } from "../curve/index.js";
 import { DAY_MS, isRecent } from "../readings/index.js";
+
+type HomeOf<TArtist> = {
+    /** Null until an artist has recent numbers. */
+    featured: null | TArtist;
+    shelves: Array<ShelfOf<TArtist>>;
+};
 
 /** Everything the home page needs to know about one artist. */
 type ArtistStories = {
@@ -26,12 +33,6 @@ type ArtistCover = {
 type ShelfOf<TArtist> = {
     artists: TArtist[];
     kind: StoryKind;
-};
-
-type HomeOf<TArtist> = {
-    /** Null until an artist has recent numbers. */
-    featured: null | TArtist;
-    shelves: Array<ShelfOf<TArtist>>;
 };
 
 type HomeSelection = HomeOf<SelectedArtist>;
@@ -79,48 +80,39 @@ const SHELF_RULES: ShelfRule[] = [
 
 /** Each artist appears once. Shelves nobody qualifies for are left out. */
 const selectHome = (artists: ArtistStories[]): HomeSelection => {
-    const [featured = null] = artists
-        .filter((artist) => isRecent(artist.time))
-        .flatMap((artist) =>
-            artist.stories.slice(0, 1).map((story) => toSelected(artist, story))
-        )
-        .sort(compareStories);
+    const [featured = null] = rankByStory(
+        artists
+            .filter((artist) => isRecent(artist.time))
+            .flatMap((artist) =>
+                artist.stories
+                    .slice(0, 1)
+                    .map((story) => toSelected(artist, story))
+            )
+    );
     const used = new Set(featured === null ? [] : [featured.id]);
     const shelves = SHELF_RULES.map((rule) => {
         const { isEligible, kind } = rule;
-        const selected = artists
-            .filter((artist) => !used.has(artist.id))
-            .flatMap((artist) =>
-                artist.stories
-                    .filter(
-                        (story) =>
-                            story.kind === kind && isEligible(artist, story)
-                    )
-                    .map((story) => toSelected(artist, story))
-            )
-            .sort(compareStories)
-            .slice(0, ARTISTS_PER_SHELF);
+        const selected = rankByStory(
+            artists
+                .filter((artist) => !used.has(artist.id))
+                .flatMap((artist) =>
+                    artist.stories
+                        .filter(
+                            (story) =>
+                                story.kind === kind && isEligible(artist, story)
+                        )
+                        .map((story) => toSelected(artist, story))
+                )
+        ).slice(0, ARTISTS_PER_SHELF);
 
         for (const artist of selected) {
             used.add(artist.id);
         }
 
         return { artists: selected, kind };
-    }).filter((shelf) => shelf.artists.length > 0);
+    }).filter((shelf) => !isEmpty(shelf.artists));
 
     return { featured, shelves };
-};
-
-const toSelected = (artist: ArtistStories, story: Story): SelectedArtist => {
-    const { followers, id, name, time } = artist;
-
-    return { followers, id, name, story, time };
-};
-
-const compareStories = (a: SelectedArtist, b: SelectedArtist) => {
-    const score = b.story.score - a.story.score;
-
-    return score !== 0 ? score : b.story.size - a.story.size;
 };
 
 /** Every artist on the page, in the order they appear. */
@@ -128,6 +120,15 @@ const getHomeArtists = <TArtist>(home: HomeOf<TArtist>): TArtist[] => [
     ...(home.featured === null ? [] : [home.featured]),
     ...home.shelves.flatMap((shelf) => shelf.artists),
 ];
+
+const toSelected = (artist: ArtistStories, story: Story): SelectedArtist => {
+    const { followers, id, name, time } = artist;
+
+    return { followers, id, name, story, time };
+};
+
+const rankByStory = (artists: SelectedArtist[]): SelectedArtist[] =>
+    orderBy(artists, ["story.score", "story.size"], ["desc", "desc"]);
 
 export { getHomeArtists, MIN_SHELF_FOLLOWERS, selectHome };
 export type { ArtistCover, ArtistStories, Home, HomeSelection, Shelf };

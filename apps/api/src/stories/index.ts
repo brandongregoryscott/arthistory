@@ -1,6 +1,6 @@
 import { loadPocketBaseConfig } from "../config";
 import { artistSnapshotStore } from "../snapshots";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { PocketBaseClient } from "../storage/pocket-base-client";
 import { HomeService } from "./home-service";
 import { StoryJob } from "./story-job";
 import { StoryStore } from "./story-store";

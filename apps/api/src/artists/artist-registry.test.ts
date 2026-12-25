@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TOKEN } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { TestUtils } from "../../test/test-utils";
+import { PocketBaseClient } from "../storage/pocket-base-client";
 import { ArtistRegistry } from "./artist-registry";
 
 const ID = "6lcwlkAjBPSKnFBZjjZFJs";
@@ -31,7 +31,7 @@ describe("ArtistRegistry", () => {
             if (url.includes("auth-with-password")) {
                 return Response.json({
                     record: { id: "owner" },
-                    token: TOKEN,
+                    token: TestUtils.TOKEN,
                 });
             }
 
@@ -110,7 +110,7 @@ describe("ArtistRegistry", () => {
             if (url.includes("auth-with-password")) {
                 return Response.json({
                     record: { id: "owner" },
-                    token: TOKEN,
+                    token: TestUtils.TOKEN,
                 });
             }
 
@@ -149,7 +149,7 @@ describe("ArtistRegistry", () => {
         const fetch = vi.fn(async (url: string) =>
             Response.json(
                 url.includes("auth-with-password")
-                    ? { record: { id: "owner" }, token: TOKEN }
+                    ? { record: { id: "owner" }, token: TestUtils.TOKEN }
                     : { items: [] }
             )
         );
@@ -180,7 +180,7 @@ describe("ArtistRegistry", () => {
                     if (url.includes("auth-with-password")) {
                         return Response.json({
                             record: { id: "owner" },
-                            token: TOKEN,
+                            token: TestUtils.TOKEN,
                         });
                     }
 

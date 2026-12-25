@@ -1,7 +1,7 @@
 import type { HTMLChakraProps } from "@chakra-ui/react";
 import type { CurvePoint } from "@repo/common";
 import { chakra } from "@chakra-ui/react";
-import { isEmpty } from "lodash";
+import { isEmpty } from "lodash-es";
 
 type CoverArtProps = {
     color: string;

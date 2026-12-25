@@ -1,7 +1,7 @@
 import { app, metrics } from "./app";
 import { artistCache } from "./artists/artist-service";
-import { METRICS_HOST, METRICS_PORT, PORT } from "./config";
-import { logger } from "./logging";
+import { config } from "./config";
+import { logger } from "./logger";
 import { storyJob } from "./stories";
 
 const main = async () => {
@@ -33,11 +33,14 @@ const main = async () => {
         },
     });
 
-    const server = app.listen(PORT, () => {
-        logger.info({ event: "listening", port: PORT }, "API listening");
+    const server = app.listen(config.PORT, () => {
+        logger.info({ event: "listening", port: config.PORT }, "API listening");
     });
 
-    const metricsServer = metrics.app.listen(METRICS_PORT, METRICS_HOST);
+    const metricsServer = metrics.app.listen(
+        config.METRICS_PORT,
+        config.METRICS_HOST
+    );
 
     for (const listener of [server, metricsServer]) {
         listener.on("error", (error: Error) => {
@@ -61,10 +64,12 @@ const main = async () => {
                 listener.close(() => {
                     remaining -= 1;
 
-                    if (remaining === 0) {
-                        logger.info({ event: "stopped" }, "API stopped");
-                        process.exit(0);
+                    if (remaining !== 0) {
+                        return;
                     }
+
+                    logger.info({ event: "stopped" }, "API stopped");
+                    process.exit(0);
                 });
             }
 

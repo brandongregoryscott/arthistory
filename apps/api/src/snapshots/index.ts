@@ -1,5 +1,5 @@
 import { loadPocketBaseConfig } from "../config";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { PocketBaseClient } from "../storage/pocket-base-client";
 import { ArtistSnapshotStore } from "./artist-snapshot-store";
 import { SongSnapshotStore } from "./song-snapshot-store";
 

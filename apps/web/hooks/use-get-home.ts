@@ -1,12 +1,12 @@
 import type { GetHomeResult } from "@repo/common";
 import { GET_HOME_ROUTE } from "@repo/common";
 import { useQuery } from "@tanstack/react-query";
-import { get } from "@/utils/fetch";
+import { ApiClient } from "@/utils/api-client";
 
 const useGetHome = () => {
     return useQuery({
         queryFn: async () => {
-            const { data, error } = (await get(
+            const { data, error } = (await ApiClient.get(
                 GET_HOME_ROUTE
             )) as GetHomeResult;
 

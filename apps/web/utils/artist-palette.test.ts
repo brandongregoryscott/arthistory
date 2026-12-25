@@ -1,3 +1,4 @@
+import { sortBy } from "lodash-es";
 import { describe, expect, it } from "vitest";
 import { ARTIST_PALETTES, getArtistPalette } from "./artist-palette";
 
@@ -13,10 +14,11 @@ const luminance = (color: string) => {
     return red * 0.2126 + green * 0.7152 + blue * 0.0722;
 };
 
-const contrast = (a: string, b: string) => {
-    const [darker = 0, lighter = 0] = [luminance(a), luminance(b)].sort(
-        (x, y) => x - y
-    );
+const contrast = (first: string, second: string) => {
+    const [darker = 0, lighter = 0] = sortBy([
+        luminance(first),
+        luminance(second),
+    ]);
 
     return (lighter + 0.05) / (darker + 0.05);
 };

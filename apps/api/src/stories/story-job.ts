@@ -1,5 +1,5 @@
 import { getCurve, getStories, toHistoryPoints } from "@repo/common";
-import { isEmpty } from "lodash";
+import { isEmpty } from "lodash-es";
 import type { ArtistSnapshotStore } from "../snapshots";
 import type { DueArtist, StoryStore } from "./story-store";
 

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
-import { useTitle } from "react-use";
+import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { NotFoundPage } from "@/components/not-found-page";
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -12,26 +12,17 @@ const queryClient = new QueryClient({
     },
 });
 
-const RootComponent = () => (
-    <QueryClientProvider client={queryClient}>
-        <Outlet />
-    </QueryClientProvider>
-);
-
-const NotFoundPage = () => {
-    useTitle("arthistory");
-
-    return (
-        <main>
-            <h1>Page not found</h1>
-            <Link to="/">Return home</Link>
-        </main>
-    );
-};
-
 const Route = createRootRoute({
     component: RootComponent,
     notFoundComponent: NotFoundPage,
 });
+
+function RootComponent() {
+    return (
+        <QueryClientProvider client={queryClient}>
+            <Outlet />
+        </QueryClientProvider>
+    );
+}
 
 export { Route };

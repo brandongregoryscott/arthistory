@@ -1,8 +1,8 @@
 import type { ListArtistsOptions, ListArtistsResult } from "@repo/common";
 import { LIST_ARTISTS_ROUTE } from "@repo/common";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { isEmpty } from "lodash";
-import { get } from "@/utils/fetch";
+import { isEmpty } from "lodash-es";
+import { ApiClient } from "@/utils/api-client";
 
 const LIST_ARTISTS_KEY = "list-artists";
 
@@ -13,7 +13,7 @@ const useListArtists = (options: ListArtistsOptions) => {
         enabled: !isEmpty(ids),
         placeholderData: keepPreviousData,
         queryFn: async () => {
-            const { data, error } = (await get(
+            const { data, error } = (await ApiClient.get(
                 `${LIST_ARTISTS_ROUTE}?ids=${ids.join(",")}`
             )) as ListArtistsResult;
 

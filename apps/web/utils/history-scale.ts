@@ -1,5 +1,35 @@
 import type { HistoryPoint, Milestone } from "@repo/common";
 import { DAY_MS } from "@repo/common";
+import { sumBy } from "lodash-es";
+
+type HistoryScaleOptions = {
+    left: number;
+    right: number;
+    times: number[];
+};
+
+type FollowerTickOptions = {
+    count: number;
+    max: number;
+};
+
+type MilestonePinOptions = {
+    milestones: Milestone[];
+    points: HistoryPoint[];
+};
+
+type NearestPointOptions = {
+    points: HistoryPoint[];
+    scale: HistoryScale;
+    x: number;
+};
+
+type TimeTickOptions = {
+    maxX: number;
+    minDistance: number;
+    scale: HistoryScale;
+    shortYear: boolean;
+};
 
 /** A stretch of regular captures. `from` and `to` are its horizontal pixels. */
 type RecordedSpan = {
@@ -22,44 +52,15 @@ type HistoryScale = {
     toX: (time: number) => number;
 };
 
-type HistoryScaleOptions = {
-    left: number;
-    right: number;
-    times: number[];
-};
-
-type FollowerTickOptions = {
-    count: number;
-    max: number;
-};
-
 /** A milestone and the capture that first showed it. */
 type MilestonePin = {
     milestone: Milestone;
     point: HistoryPoint;
 };
 
-type MilestonePinOptions = {
-    milestones: Milestone[];
-    points: HistoryPoint[];
-};
-
-type NearestPointOptions = {
-    points: HistoryPoint[];
-    scale: HistoryScale;
-    x: number;
-};
-
 type TimeTick = {
     label: string;
     x: number;
-};
-
-type TimeTickOptions = {
-    maxX: number;
-    minDistance: number;
-    scale: HistoryScale;
-    shortYear: boolean;
 };
 
 /** Anything longer than this between captures is treated as "not recorded". */
@@ -120,10 +121,10 @@ const getMilestonePins = (options: MilestonePinOptions): MilestonePin[] => {
 const getNearestPoint = (
     options: NearestPointOptions
 ): HistoryPoint | undefined => {
-    const { points, scale, x } = options;
+    const { points, scale, x: targetX } = options;
 
     const distance = (point: HistoryPoint) =>
-        Math.abs(scale.toX(point.time) - x);
+        Math.abs(scale.toX(point.time) - targetX);
 
     return points.reduce<HistoryPoint | undefined>(
         (nearest, point) =>
@@ -151,33 +152,29 @@ const createHistoryScale = (options: HistoryScaleOptions): HistoryScale => {
         return { days, width: getSeamWidth(days, isWide) };
     });
     const minSpan = isWide ? 36 : 14;
-    const recorded = ranges.reduce(
-        (total, range) => total + range.end - range.start,
-        0
-    );
+    const recorded = sumBy(ranges, (range) => range.end - range.start);
     const free = Math.max(
         0,
-        right -
-            left -
-            gaps.reduce((total, gap) => total + gap.width, 0) -
-            minSpan * ranges.length
+        right - left - sumBy(gaps, "width") - minSpan * ranges.length
     );
     const spans: RecordedSpan[] = [];
     const seams: Seam[] = [];
-    let x = left;
+    let position = left;
 
     ranges.forEach((range, index) => {
         const share = recorded === 0 ? 0 : (range.end - range.start) / recorded;
-        const to = x + minSpan + share * free;
+        const to = position + minSpan + share * free;
         const gap = gaps[index];
 
-        spans.push({ ...range, from: x, to });
-        x = to;
+        spans.push({ ...range, from: position, to });
+        position = to;
 
-        if (gap !== undefined) {
-            x = to + gap.width;
-            seams.push({ days: gap.days, from: to, to: x });
+        if (gap === undefined) {
+            return;
         }
+
+        position = to + gap.width;
+        seams.push({ days: gap.days, from: to, to: position });
     });
 
     const toX = (time: number) => {
@@ -209,8 +206,9 @@ const getTimeTicks = (options: TimeTickOptions): TimeTick[] => {
     const isShort = end - start < 120 * DAY_MS;
     const firstYear = new Date(start).getUTCFullYear();
     const lastYear = new Date(end).getUTCFullYear();
-    const januaries = Array.from({ length: lastYear - firstYear }, (_, index) =>
-        Date.UTC(firstYear + index + 1, 0, 1)
+    const januaries = Array.from(
+        { length: lastYear - firstYear },
+        (_item, index) => Date.UTC(firstYear + index + 1, 0, 1)
     ).filter((time) =>
         spans.some((span) => time > span.start && time < span.end)
     );
@@ -221,11 +219,11 @@ const getTimeTicks = (options: TimeTickOptions): TimeTick[] => {
     const ticks: TimeTick[] = [];
 
     for (const time of times) {
-        const x = toX(time);
+        const tickX = toX(time);
 
         if (
-            x <= maxX &&
-            ticks.every((tick) => Math.abs(tick.x - x) >= minDistance)
+            tickX <= maxX &&
+            ticks.every((tick) => Math.abs(tick.x - tickX) >= minDistance)
         ) {
             ticks.push({
                 label: new Date(time).toLocaleDateString("en-US", {
@@ -235,7 +233,7 @@ const getTimeTicks = (options: TimeTickOptions): TimeTick[] => {
                         ? { day: "numeric" }
                         : { year: shortYear ? "2-digit" : "numeric" }),
                 }),
-                x,
+                x: tickX,
             });
         }
     }
@@ -257,7 +255,7 @@ const getFollowerTicks = (options: FollowerTickOptions): number[] => {
 
     return Array.from(
         { length: Math.floor(max / step) + 1 },
-        (_, index) => index * step
+        (_item, index) => index * step
     );
 };
 

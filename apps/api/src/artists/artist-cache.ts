@@ -1,7 +1,7 @@
 import type { RecordModel } from "pocketbase";
-import type { PocketBaseClient } from "../storage/pocketbase";
+import type { PocketBaseClient } from "../storage/pocket-base-client";
 import type { ArtistRecord, IndexLimits } from "./artist-search-index";
-import { PAGE_SIZE } from "../storage/pocketbase";
+import { PAGE_SIZE } from "../storage/pocket-base-client";
 import {
     ARTIST_RECORD_FIELDS,
     ArtistSearchIndex,
@@ -78,14 +78,16 @@ class ArtistCache {
     async start(onError: (error: unknown) => void) {
         await this.refresh();
 
-        if (this.#timer == null) {
-            this.#timer = setInterval(() => {
-                if (this.#refreshing == null) {
-                    void this.refresh().catch(onError);
-                }
-            }, this.#refreshMs);
-            this.#timer.unref();
+        if (this.#timer != null) {
+            return;
         }
+
+        this.#timer = setInterval(() => {
+            if (this.#refreshing == null) {
+                void this.refresh().catch(onError);
+            }
+        }, this.#refreshMs);
+        this.#timer.unref();
     }
 
     stop() {

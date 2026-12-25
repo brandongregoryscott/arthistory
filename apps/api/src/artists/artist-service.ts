@@ -8,7 +8,7 @@ import type {
 import { NotFoundError } from "@repo/common";
 import { loadPocketBaseConfig } from "../config";
 import { artistSnapshotStore, songSnapshotStore } from "../snapshots";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { PocketBaseClient } from "../storage/pocket-base-client";
 import { ArtistCache } from "./artist-cache";
 import { ArtistPageHttpError } from "./artist-page";
 import { ArtistRegistry } from "./artist-registry";

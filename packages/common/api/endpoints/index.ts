@@ -1,5 +1,5 @@
 import type { Home } from "../../home/index.js";
-import type { ApiErrorResponse, ApiSuccessResponse } from "../responses.js";
+import type { ApiResponse } from "../api-response.js";
 import type { SnapshotResolution } from "../snapshot-resolution.js";
 import type {
     ArtistSnapshot,
@@ -7,47 +7,40 @@ import type {
     SongHistoryObservation,
 } from "../types/index.js";
 
-type GetHomeResult = ApiErrorResponse | ApiSuccessResponse<Home>;
+type GetHomeResult = ApiResponse<Home>;
 
-type GetLatestMetaResult =
-    ApiErrorResponse | ApiSuccessResponse<Pick<ArtistSnapshot, "timestamp">>;
+type GetLatestMetaResult = ApiResponse<Pick<ArtistSnapshot, "timestamp">>;
 
 type GetArtistSnapshotsOptions = {
     id: string;
     resolution?: SnapshotResolution;
 };
 
-type GetArtistSnapshotsResult =
-    ApiErrorResponse | ApiSuccessResponse<ArtistSnapshot[]>;
+type GetArtistSnapshotsResult = ApiResponse<ArtistSnapshot[]>;
 
 type ListArtistsOptions = {
     ids: string[];
 };
 
-type ListArtistsResult =
-    | ApiErrorResponse
-    | ApiSuccessResponse<Record<string, ArtistWithTrackingStatus>>;
+type ListArtistsResult = ApiResponse<Record<string, ArtistWithTrackingStatus>>;
 
 type ListSongSnapshotsOptions = {
     id: string;
 };
 
-type ListSongSnapshotsResult =
-    ApiErrorResponse | ApiSuccessResponse<SongHistoryObservation[]>;
+type ListSongSnapshotsResult = ApiResponse<SongHistoryObservation[]>;
 
 type RequestArtistOptions = {
     id: string;
 };
 
-type RequestArtistResult =
-    ApiErrorResponse | ApiSuccessResponse<ArtistWithTrackingStatus>;
+type RequestArtistResult = ApiResponse<ArtistWithTrackingStatus>;
 
 type SearchArtistsByNameOptions = {
     name: string;
 };
 
-type SearchArtistByNameResult =
-    ApiErrorResponse | ApiSuccessResponse<ArtistWithTrackingStatus[]>;
+type SearchArtistByNameResult = ApiResponse<ArtistWithTrackingStatus[]>;
 
 export type {
     GetArtistSnapshotsOptions,

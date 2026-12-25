@@ -5,11 +5,10 @@ import type {
     Story,
 } from "@repo/common";
 import { Box, Link as ChakraLink, Flex, Heading, Text } from "@chakra-ui/react";
-import { formatNumber, getLatestWeeklyGain } from "@repo/common";
+import { DateUtils, getLatestWeeklyGain, NumberUtils } from "@repo/common";
 import type { ArtistPalette } from "@/utils/artist-palette";
-import { trackEvent } from "@/utils/analytics";
-import { getArtistName } from "@/utils/artist-name";
-import { formatChange, formatDay } from "@/utils/format";
+import { Analytics } from "@/utils/analytics";
+import { getArtistName } from "@/utils/get-artist-name";
 import { HistoryChart } from "./history-chart";
 import { GUTTER } from "./page-layout";
 
@@ -38,7 +37,10 @@ const ArtistHero: React.FC<ArtistHeroProps> = (props) => {
     const spotifyUrl = artist.external_urls.spotify;
 
     const handleSpotifyClick = () =>
-        trackEvent("Spotify Opened", { spotifyId: artist.id, type: "artist" });
+        Analytics.track("Spotify Opened", {
+            spotifyId: artist.id,
+            type: "artist",
+        });
 
     return (
         <Box px={GUTTER}>
@@ -120,8 +122,10 @@ const getFacts = (options: FactsOptions): Fact[] => {
     const { followers, monthlyListeners, time } = latest;
     const facts = [
         {
-            label: isCurrent ? "followers" : `followers on ${formatDay(time)}`,
-            value: formatNumber(followers),
+            label: isCurrent
+                ? "followers"
+                : `followers on ${DateUtils.formatDay(time)}`,
+            value: NumberUtils.formatNumber(followers),
         },
     ];
     const gain = getLatestWeeklyGain(points);
@@ -130,14 +134,14 @@ const getFacts = (options: FactsOptions): Fact[] => {
     if (monthlyListeners !== null) {
         facts.push({
             label: "monthly listeners",
-            value: formatNumber(monthlyListeners),
+            value: NumberUtils.formatNumber(monthlyListeners),
         });
     }
 
     if (isCurrent && gain !== undefined) {
         facts.push({
             label: "followers in the latest week",
-            value: formatChange(gain),
+            value: NumberUtils.formatChange(gain),
         });
     }
 

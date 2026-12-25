@@ -1,8 +1,8 @@
-import { chunk, sampleSize } from "lodash";
+import { chunk, sampleSize } from "lodash-es";
 import { parseArgs } from "node:util";
-import type { ArtistIdentityRecord } from "../snapshots/artist-identity";
+import type { ArtistIdentityRecord } from "../snapshots/list-artist-identities";
 import { loadPocketBaseConfig } from "../config";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { PocketBaseClient } from "../storage/pocket-base-client";
 
 const MAX_COUNT = 10000;
 

@@ -1,7 +1,7 @@
 import type { Home } from "@repo/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDueArtist, TOKEN } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { TestUtils } from "../../test/test-utils";
+import { PocketBaseClient } from "../storage/pocket-base-client";
 import { StoryStore } from "./story-store";
 
 const NOW = Date.UTC(2026, 11, 24);
@@ -26,7 +26,7 @@ describe("StoryStore", () => {
                 if (url.includes("auth-with-password")) {
                     return Response.json({
                         record: { id: "owner" },
-                        token: TOKEN,
+                        token: TestUtils.TOKEN,
                     });
                 }
 
@@ -40,7 +40,7 @@ describe("StoryStore", () => {
     };
 
     it("finds the row to replace in PocketBase's single-record expand", async () => {
-        const { recordId, spotifyId } = createDueArtist(1);
+        const { recordId, spotifyId } = TestUtils.createDueArtist(1);
 
         remote([
             {
@@ -49,8 +49,8 @@ describe("StoryStore", () => {
                 spotifyId,
             },
             {
-                id: createDueArtist(2).recordId,
-                spotifyId: createDueArtist(2).spotifyId,
+                id: TestUtils.createDueArtist(2).recordId,
+                spotifyId: TestUtils.createDueArtist(2).spotifyId,
             },
         ]);
 
@@ -59,8 +59,8 @@ describe("StoryStore", () => {
         });
 
         expect(await store.listDue("")).toStrictEqual([
-            { ...createDueArtist(1), storiesId: "existing" },
-            createDueArtist(2),
+            { ...TestUtils.createDueArtist(1), storiesId: "existing" },
+            TestUtils.createDueArtist(2),
         ]);
     });
 
@@ -76,10 +76,13 @@ describe("StoryStore", () => {
             summary: undefined,
         };
 
-        await store.save({ ...options, artist: createDueArtist(1) });
+        await store.save({ ...options, artist: TestUtils.createDueArtist(1) });
         await store.save({
             ...options,
-            artist: { ...createDueArtist(1), storiesId: "existing-row" },
+            artist: {
+                ...TestUtils.createDueArtist(1),
+                storiesId: "existing-row",
+            },
         });
 
         expect(calls.map((call) => call.method)).toStrictEqual([

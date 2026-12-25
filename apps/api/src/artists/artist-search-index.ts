@@ -1,9 +1,15 @@
-import type { Artist, ArtistWithTrackingStatus } from "@repo/common";
+import type { ArtistWithTrackingStatus } from "@repo/common";
 import type { FuseSortFunctionArg } from "fuse.js";
 import { isSpotifyId, ValidationError } from "@repo/common";
 import Fuse from "fuse.js";
-import { isArray, isBoolean, isString, uniq } from "lodash";
-import { isPocketBaseRecordId } from "../utilities/validation";
+import { isArray, isBoolean, isString, uniq, isEmpty } from "lodash-es";
+import { isPocketBaseRecordId } from "../utilities/is-pocket-base-record-id";
+
+type IndexLimits = {
+    maxArtists?: number;
+    maxNames?: number;
+    maxTextBytes?: number;
+};
 
 type ArtistRecord = {
     aliases: null | string[];
@@ -13,20 +19,14 @@ type ArtistRecord = {
     syncEnabled: boolean;
 };
 
-/** The fields to request from PocketBase for an `ArtistRecord`. */
-const ARTIST_RECORD_FIELDS = "id,spotifyId,displayName,aliases,syncEnabled";
-
-type IndexLimits = {
-    maxArtists?: number;
-    maxNames?: number;
-    maxTextBytes?: number;
-};
-
 type IndexedArtist = {
     artist: ArtistRecord;
     hasHistory: boolean;
     names: string[];
 };
+
+/** The fields to request from PocketBase for an `ArtistRecord`. */
+const ARTIST_RECORD_FIELDS = "id,spotifyId,displayName,aliases,syncEnabled";
 
 const MAX_QUERY_LENGTH = 100;
 
@@ -75,7 +75,7 @@ class ArtistSearchIndex {
         let named = 0;
 
         for (const entry of this.#artists.values()) {
-            if (entry.artist.displayName.trim() !== "") {
+            if (!isEmpty(entry.artist.displayName.trim())) {
                 named++;
             }
         }
@@ -108,7 +108,7 @@ class ArtistSearchIndex {
         const names = uniq(
             [record.displayName, ...aliases]
                 .map(normalizeArtistName)
-                .filter((name) => name !== "")
+                .filter((name) => !isEmpty(name))
         );
         const nameCount = this.#nameCount + names.length;
         const textBytes =
@@ -141,32 +141,34 @@ class ArtistSearchIndex {
     }
 
     finish() {
-        const entries = [...this.#artists.values()].sort((a, b) => {
-            const name = a.artist.displayName.localeCompare(
-                b.artist.displayName
+        // sortBy compares code points, which would misplace accented and lowercase names.
+        // eslint-disable-next-line collation/prefer-lodash
+        const entries = [...this.#artists.values()].sort((left, right) => {
+            const name = left.artist.displayName.localeCompare(
+                right.artist.displayName
             );
 
             return name !== 0
                 ? name
-                : a.artist.spotifyId.localeCompare(b.artist.spotifyId);
+                : left.artist.spotifyId.localeCompare(right.artist.spotifyId);
         });
 
         this.#fuse = new Fuse(entries, {
             ignoreLocation: true,
             keys: ["names"],
-            sortFn: (a, b) => {
-                const rankA = matchRank(a, this.#query);
-                const rankB = matchRank(b, this.#query);
+            sortFn: (left, right) => {
+                const leftRank = matchRank(left, this.#query);
+                const rightRank = matchRank(right, this.#query);
 
-                if (rankA !== rankB) {
-                    return rankA - rankB;
+                if (leftRank !== rightRank) {
+                    return leftRank - rightRank;
                 }
 
-                if (rankA === 3 && a.score !== b.score) {
-                    return a.score - b.score;
+                if (leftRank === 3 && left.score !== right.score) {
+                    return left.score - right.score;
                 }
 
-                return a.idx - b.idx;
+                return left.idx - right.idx;
             },
             threshold: 0.34,
         });
@@ -211,16 +213,18 @@ class ArtistSearchIndex {
         const added = this.#artists.get(record.spotifyId);
 
         // Before finish() there's no search index to extend yet.
-        if (fuse != null && added != null) {
-            fuse.add(added);
-            this.#fuse = fuse;
+        if (fuse == null || added == null) {
+            return;
         }
+
+        fuse.add(added);
+        this.#fuse = fuse;
     }
 
     search(input: string): ArtistWithTrackingStatus[] {
         const query = normalizeSearchQuery(input);
 
-        if (query === "") {
+        if (isEmpty(query)) {
             return [];
         }
 
@@ -251,7 +255,7 @@ const normalizeArtistName = (name: string) => {
         .trim();
 
     // Symbol-only display names still need to be searchable.
-    return letters === "" ? folded : letters;
+    return isEmpty(letters) ? folded : letters;
 };
 
 const normalizeSearchQuery = (input: unknown) => {
@@ -277,10 +281,9 @@ const toArtist = (
     id: artist.spotifyId,
     images: [],
     isTracked: hasHistory,
-    name:
-        artist.displayName.trim() === ""
-            ? artist.spotifyId
-            : artist.displayName,
+    name: isEmpty(artist.displayName.trim())
+        ? artist.spotifyId
+        : artist.displayName,
     popularity: null,
     syncEnabled: artist.syncEnabled,
     uri: `spotify:artist:${artist.spotifyId}`,

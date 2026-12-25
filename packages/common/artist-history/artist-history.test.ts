@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { ArtistSnapshot } from "../api/types/index.js";
-import type { HistoryPoint } from "./history.js";
+import type { HistoryPoint } from "./history-point.js";
 import { DAY_MS, WEEK_MS } from "../readings/index.js";
+import { getMilestones } from "./get-milestones.js";
+import { getStories } from "./get-stories.js";
 import {
     getLatestWeeklyGain,
     getWeeklyGains,
     toHistoryPoints,
-} from "./history.js";
-import { getMilestones } from "./milestones.js";
-import { getStories } from "./stories.js";
+} from "./history-point.js";
 
 const START = Date.UTC(2025, 0, 6);
 
@@ -25,7 +25,7 @@ const weekly = (followers: number[], start = START) =>
 
 /** `count` weeks of steady growth. */
 const steady = (count: number, from: number, gain: number) =>
-    Array.from({ length: count }, (_, index) => from + index * gain);
+    Array.from({ length: count }, (_item, index) => from + index * gain);
 
 const kinds = (points: HistoryPoint[]) =>
     getStories(points).map((story) => story.kind);
@@ -55,7 +55,9 @@ describe("artist history", () => {
                 ),
             ]);
 
-            expect(points.map((p) => [p.time, p.followers])).toStrictEqual([
+            expect(
+                points.map((point) => [point.time, point.followers])
+            ).toStrictEqual([
                 [Date.UTC(2026, 11, 1, 6), 0],
                 [Date.UTC(2026, 11, 14), 5],
             ]);

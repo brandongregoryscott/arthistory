@@ -1,5 +1,6 @@
 import type { HistoryPoint, Milestone } from "@repo/common";
 import { DAY_MS, WEEK_MS } from "@repo/common";
+import { sortBy } from "lodash-es";
 import { describe, expect, it } from "vitest";
 import {
     createHistoryScale,
@@ -21,7 +22,7 @@ const END = Date.UTC(2026, 0, 12);
 const weekly = (start: number, end: number) =>
     Array.from(
         { length: Math.floor((end - start) / WEEK_MS) + 1 },
-        (_, index) => start + index * WEEK_MS
+        (_item, index) => start + index * WEEK_MS
     );
 
 const point = (time: number, followers = 100): HistoryPoint => ({
@@ -64,9 +65,7 @@ describe("history scale", () => {
             const { toX } = createHistoryScale({ left: 0, right: 1000, times });
             const positions = times.map(toX);
 
-            expect(positions).toStrictEqual(
-                [...positions].sort((a, b) => a - b)
-            );
+            expect(positions).toStrictEqual(sortBy(positions));
         });
 
         it("handles no captures and a single capture", () => {

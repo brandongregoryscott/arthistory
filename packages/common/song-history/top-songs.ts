@@ -1,3 +1,4 @@
+import { isEmpty, maxBy, orderBy, sortBy } from "lodash-es";
 import type { Song, SongHistoryObservation } from "../api/types/index.js";
 import type { Reading } from "../readings/index.js";
 import { getLatestWeeklyChange } from "../readings/index.js";
@@ -19,9 +20,7 @@ type TopSongs = {
 const getTopSongs = (
     observations: SongHistoryObservation[]
 ): TopSongs | undefined => {
-    const [newest] = [...observations].sort((a, b) =>
-        b.timestamp.localeCompare(a.timestamp)
-    );
+    const newest = maxBy(observations, "timestamp");
 
     if (newest === undefined) {
         return undefined;
@@ -42,7 +41,7 @@ const getTopSongs = (
             const totalPlays = getPublishedPlays(current);
 
             return {
-                isNew: earlier.length > 0 && history.length === 0,
+                isNew: !isEmpty(earlier) && isEmpty(history),
                 name,
                 spotifyId,
                 totalPlays,
@@ -54,28 +53,29 @@ const getTopSongs = (
                         ? undefined
                         : Math.round(change),
             };
-        })
-        .sort((a, b) => {
-            const weeklyPlays = (b.weeklyPlays ?? -1) - (a.weeklyPlays ?? -1);
-
-            return weeklyPlays !== 0
-                ? weeklyPlays
-                : (b.totalPlays ?? -1) - (a.totalPlays ?? -1);
         });
 
-    return { songs, time: Date.parse(newest.capturedAt) };
+    return {
+        songs: orderBy(
+            songs,
+            [(song) => song.weeklyPlays ?? -1, (song) => song.totalPlays ?? -1],
+            ["desc", "desc"]
+        ),
+        time: Date.parse(newest.capturedAt),
+    };
 };
 
 const toPlayReadings = (observations: SongHistoryObservation[]): Reading[] =>
-    observations
-        .flatMap((observation) => {
+    sortBy(
+        observations.flatMap((observation) => {
             const value = getPublishedPlays(observation);
 
             return value === undefined
                 ? []
                 : [{ time: Date.parse(observation.capturedAt), value }];
-        })
-        .sort((a, b) => a.time - b.time);
+        }),
+        "time"
+    );
 
 /** Artist pages report 0 for songs too small to have a public count. */
 const getPublishedPlays = (

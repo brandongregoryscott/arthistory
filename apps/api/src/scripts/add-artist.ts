@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { ArtistRegistry } from "../artists/artist-registry";
 import { loadPocketBaseConfig } from "../config";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { PocketBaseClient } from "../storage/pocket-base-client";
 
 const main = async () => {
     const { values } = parseArgs({ options: { artist: { type: "string" } } });

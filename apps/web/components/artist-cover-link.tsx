@@ -1,10 +1,9 @@
 import type { ArtistCover } from "@repo/common";
 import { Link as ChakraLink, Flex, Text } from "@chakra-ui/react";
-import { formatShortMonth, isRecent } from "@repo/common";
+import { DateUtils, isRecent, NumberUtils } from "@repo/common";
 import { Link } from "@tanstack/react-router";
-import { trackEvent } from "@/utils/analytics";
+import { Analytics } from "@/utils/analytics";
 import { getArtistPalette } from "@/utils/artist-palette";
-import { formatCompact } from "@/utils/format";
 import { CoverArt } from "./cover-art";
 
 type ArtistCoverLinkProps = {
@@ -17,7 +16,7 @@ const ArtistCoverLink: React.FC<ArtistCoverLinkProps> = (props) => {
     const { background, foreground, tone } = getArtistPalette(id);
 
     const handleClick = () =>
-        trackEvent("Artist Selected", {
+        Analytics.track("Artist Selected", {
             artistId: id,
             source: "shelf",
             storyKind: story.kind,
@@ -59,8 +58,8 @@ const ArtistCoverLink: React.FC<ArtistCoverLinkProps> = (props) => {
                     {story.headline}
                 </Text>
                 <Text color="soft" fontSize="15px">
-                    {formatCompact(followers)} followers
-                    {!isRecent(time) && `, ${formatShortMonth(time)}`}
+                    {NumberUtils.formatCompact(followers)} followers
+                    {!isRecent(time) && `, ${DateUtils.formatShortMonth(time)}`}
                 </Text>
             </Link>
         </ChakraLink>

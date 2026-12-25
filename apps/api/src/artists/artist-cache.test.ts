@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TOKEN } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocketbase";
+import { TestUtils } from "../../test/test-utils";
+import { PocketBaseClient } from "../storage/pocket-base-client";
 import { ArtistCache } from "./artist-cache";
 
 type RecordData = {
@@ -32,12 +32,17 @@ const source = (count: number) => {
         fetch: vi.fn(),
         filters: [] as string[],
         history: new Set([record(1).id]),
-        records: Array.from({ length: count }, (_, index) => record(index + 1)),
+        records: Array.from({ length: count }, (_item, index) =>
+            record(index + 1)
+        ),
     };
 
     state.fetch = vi.fn(async (url: string) => {
         if (url.includes("auth-with-password")) {
-            return Response.json({ record: { id: "owner" }, token: TOKEN });
+            return Response.json({
+                record: { id: "owner" },
+                token: TestUtils.TOKEN,
+            });
         }
 
         if (state.fail) {

@@ -1,13 +1,15 @@
+import { fixupConfigRules } from "@eslint/compat";
 import { defineConfig } from "eslint/config";
 import tsEslint from "typescript-eslint";
 import collationPlugin from "eslint-plugin-collation";
-import importPlugin from "eslint-plugin-import";
+import importPlugin from "eslint-plugin-import-x";
 import stylistic from "@stylistic/eslint-plugin";
 import vitest from "@vitest/eslint-plugin";
 import reactPlugin from "eslint-plugin-react";
 import reactHooksPlugin from "eslint-plugin-react-hooks";
 import perfectionistPlugin from "eslint-plugin-perfectionist";
 import packageJsonPlugin from "eslint-plugin-package-json";
+import unicornPlugin from "eslint-plugin-unicorn";
 import * as parserJsonc from "jsonc-eslint-parser";
 
 const DECLARATION_TYPES = [
@@ -135,6 +137,15 @@ const SPACING = [
 
 const TYPESCRIPT_FILES = ["**/*.{ts,tsx}"];
 
+// Vitest, Vite, TanStack Router, PocketBase and Turborepo look these files up by name.
+const FRAMEWORK_NAMED_FILES = [
+    "**/*.test.{ts,tsx}",
+    "**/*.config.ts",
+    "**/*.pb.ts",
+    "apps/web/routes/**",
+    "packages/ui/turbo/generators/config.ts",
+];
+
 const CONFIG = defineConfig([
     {
         files: TYPESCRIPT_FILES,
@@ -147,7 +158,21 @@ const CONFIG = defineConfig([
                     null: "ignore",
                 },
             ],
+            "id-length": [
+                "error",
+                {
+                    exceptions: [],
+                    min: 2,
+                    properties: "never",
+                },
+            ],
             "no-console": "error",
+            "no-else-return": [
+                "error",
+                {
+                    allowElseIf: false,
+                },
+            ],
             "no-restricted-syntax": [
                 "error",
                 {
@@ -159,6 +184,7 @@ const CONFIG = defineConfig([
             ],
 
             "no-nested-ternary": "error",
+            "no-new-wrappers": "error",
             "no-useless-rename": "error",
             "no-var": "error",
             "prefer-destructuring": [
@@ -168,6 +194,13 @@ const CONFIG = defineConfig([
                     object: true,
                 },
             ],
+        },
+    },
+    {
+        files: TYPESCRIPT_FILES,
+        ignores: ["**/*.{test,spec}.{ts,tsx}"],
+        rules: {
+            "max-lines": ["error", 500],
         },
     },
     {
@@ -226,34 +259,80 @@ const CONFIG = defineConfig([
             collation: collationPlugin,
         },
         rules: {
+            "collation/consistent-filename-casing": [
+                "error",
+                { casing: "kebab-case" },
+            ],
+            "collation/exhaustive-index": "error",
+            "collation/export-matches-filename": [
+                "error",
+                { casing: "kebab-case", ignore: ["index.ts"] },
+            ],
             "collation/group-exports": "error",
             "collation/no-default-export": "error",
+            "collation/no-dependency-reexports": "error",
             "collation/no-destructured-parameter": "error",
             "collation/no-inline-export": "error",
             "collation/no-inline-object-type": "error",
+            "collation/prefer-lodash": [
+                "error",
+                {
+                    methods: [
+                        "isEmpty",
+                        "sortBy",
+                        "uniq",
+                        "clamp",
+                        "compact",
+                        "sum",
+                        "sumBy",
+                        "chunk",
+                        "groupBy",
+                        "isNumber",
+                        "isString",
+                        "isFunction",
+                        "isBoolean",
+                    ],
+                    module: "lodash-es",
+                },
+            ],
             "collation/prefer-native-private-syntax": "error",
             "collation/sort-dependency-list": "error",
             "collation/sort-exports": "error",
+            "collation/sort-module": "error",
+        },
+    },
+    {
+        files: FRAMEWORK_NAMED_FILES,
+        rules: {
+            "collation/consistent-filename-casing": "off",
+            "collation/export-matches-filename": "off",
+        },
+    },
+    {
+        // PocketBase runs these files unbundled, so they can't import packages.
+        files: ["pocketbase/hooks/**/*.ts"],
+        rules: {
+            "collation/prefer-lodash": "off",
         },
     },
     {
         files: ["apps/web/**/*.{ts,tsx}", "packages/ui/**/*.{ts,tsx}"],
-        plugins: {
-            react: reactPlugin,
-            "react-hooks": reactHooksPlugin,
-        },
         settings: {
             react: {
                 version: "detect",
             },
         },
         extends: [
-            reactPlugin.configs.flat.recommended,
+            // eslint-plugin-react 7.37.5 still calls legacy rule context methods.
+            ...fixupConfigRules(reactPlugin.configs.flat.recommended),
             reactHooksPlugin.configs.flat.recommended,
         ],
         rules: {
+            "collation/no-jsx-returning-helpers": "error",
+            "collation/single-component-per-module": "error",
             "react-hooks/exhaustive-deps": "error",
             "react-hooks/rules-of-hooks": "error",
+            "react/destructuring-assignment": ["error", "always"],
             "react/display-name": "error",
             "react/hook-use-state": "error",
             "react/jsx-boolean-value": ["error", "always"],
@@ -279,7 +358,7 @@ const CONFIG = defineConfig([
                     selector:
                         "JSXAttribute[name.name=/^on[A-Z]/] > JSXExpressionContainer > Identifier:not([name=/^handle[A-Z]/])",
                     message:
-                        "Name local event handlers handleX; forward parent handlers through props.onX.",
+                        "Name event handlers handleX, renaming parent handlers as you destructure them: { onX: handleX }.",
                 },
             ],
             "react/jsx-no-constructed-context-values": "error",
@@ -331,6 +410,7 @@ const CONFIG = defineConfig([
                     fallbackSort: { type: "unsorted" },
                     groups: [
                         "readonly-property",
+                        "static-property",
                         "property",
                         "private-property",
                         "constructor",
@@ -364,14 +444,23 @@ const CONFIG = defineConfig([
     {
         files: TYPESCRIPT_FILES,
         plugins: {
-            import: importPlugin,
+            "import-x": importPlugin,
         },
         rules: {
-            "import/consistent-type-specifier-style": [
+            "import-x/consistent-type-specifier-style": [
                 "error",
                 "prefer-top-level",
             ],
-            "import/no-duplicates": "error",
+            "import-x/no-duplicates": "error",
+        },
+    },
+    {
+        files: TYPESCRIPT_FILES,
+        plugins: {
+            unicorn: unicornPlugin,
+        },
+        rules: {
+            "unicorn/prefer-early-return": "error",
         },
     },
     {

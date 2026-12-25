@@ -1,12 +1,39 @@
 import dotenv from "dotenv";
-
-dotenv.config();
+import { isEmpty } from "lodash-es";
 
 type PocketBaseConfig = {
     email: string;
     password: string;
     url: string;
 };
+
+dotenv.config();
+
+const config = {
+    METRICS_HOST: process.env.METRICS_HOST ?? "127.0.0.1",
+    METRICS_PORT: Number(process.env.METRICS_PORT ?? 9464),
+    PORT: process.env.PORT ?? 6768,
+    TRUST_PROXY_HOPS: Number(process.env.TRUST_PROXY_HOPS ?? 0),
+};
+
+if (
+    !Number.isSafeInteger(config.TRUST_PROXY_HOPS) ||
+    config.TRUST_PROXY_HOPS < 0
+) {
+    throw new Error("Invalid TRUST_PROXY_HOPS.");
+}
+
+if (isEmpty(config.METRICS_HOST.trim())) {
+    throw new Error("Invalid METRICS_HOST.");
+}
+
+if (
+    !Number.isInteger(config.METRICS_PORT) ||
+    config.METRICS_PORT < 1 ||
+    config.METRICS_PORT > 65535
+) {
+    throw new Error("Invalid METRICS_PORT.");
+}
 
 // CLI tools and the server load their PocketBase connection on use.
 const loadPocketBaseConfig = (): PocketBaseConfig => {
@@ -17,13 +44,13 @@ const loadPocketBaseConfig = (): PocketBaseConfig => {
 
     if (
         !["http:", "https:"].includes(parsed.protocol) ||
-        parsed.username !== "" ||
-        parsed.password !== "" ||
+        !isEmpty(parsed.username) ||
+        !isEmpty(parsed.password) ||
         parsed.pathname !== "/" ||
-        parsed.search !== "" ||
-        parsed.hash !== "" ||
-        email.trim() === "" ||
-        password === ""
+        !isEmpty(parsed.search) ||
+        !isEmpty(parsed.hash) ||
+        isEmpty(email.trim()) ||
+        isEmpty(password)
     ) {
         throw new Error("Invalid server-side PocketBase configuration.");
     }
@@ -31,35 +58,5 @@ const loadPocketBaseConfig = (): PocketBaseConfig => {
     return { email, password, url: parsed.origin };
 };
 
-const PORT = process.env.PORT ?? 6768;
-
-const TRUST_PROXY_HOPS = Number(process.env.TRUST_PROXY_HOPS ?? 0);
-
-if (!Number.isSafeInteger(TRUST_PROXY_HOPS) || TRUST_PROXY_HOPS < 0) {
-    throw new Error("Invalid TRUST_PROXY_HOPS.");
-}
-
-const METRICS_HOST = process.env.METRICS_HOST ?? "127.0.0.1";
-
-const METRICS_PORT = Number(process.env.METRICS_PORT ?? 9464);
-
-if (METRICS_HOST.trim() === "") {
-    throw new Error("Invalid METRICS_HOST.");
-}
-
-if (
-    !Number.isInteger(METRICS_PORT) ||
-    METRICS_PORT < 1 ||
-    METRICS_PORT > 65535
-) {
-    throw new Error("Invalid METRICS_PORT.");
-}
-
-export {
-    loadPocketBaseConfig,
-    METRICS_HOST,
-    METRICS_PORT,
-    PORT,
-    TRUST_PROXY_HOPS,
-};
+export { config, loadPocketBaseConfig };
 export type { PocketBaseConfig };

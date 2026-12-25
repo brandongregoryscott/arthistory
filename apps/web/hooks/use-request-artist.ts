@@ -6,8 +6,8 @@ import {
 } from "@repo/common";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { RequestSource } from "@/utils/analytics";
-import { trackEvent } from "@/utils/analytics";
-import { post } from "@/utils/fetch";
+import { Analytics } from "@/utils/analytics";
+import { ApiClient } from "@/utils/api-client";
 import { LIST_ARTISTS_KEY } from "./use-list-artists";
 import { SEARCH_ARTISTS_KEY } from "./use-search-artists-by-name";
 
@@ -24,7 +24,7 @@ const useRequestArtist = (options: UseRequestArtistOptions) => {
     return useMutation({
         mutationFn: async (options: RequestArtistOptions) => {
             const { id } = options;
-            const { data, error } = (await post(
+            const { data, error } = (await ApiClient.post(
                 REQUEST_ARTIST_ROUTE.replace(":id", id),
                 {}
             )) as RequestArtistResult;
@@ -36,13 +36,13 @@ const useRequestArtist = (options: UseRequestArtistOptions) => {
             return data;
         },
         onError: (error, variables) =>
-            trackEvent("Artist Requested", {
+            Analytics.track("Artist Requested", {
                 artistId: variables.id,
                 result: getFailure(error),
                 source,
             }),
         onSuccess: async (artist) => {
-            trackEvent("Artist Requested", {
+            Analytics.track("Artist Requested", {
                 artistId: artist.id,
                 result: artist.isTracked ? "resumed" : "added",
                 source,
