@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useGetHome } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
 import { ArtistCoverUtils } from "@/utils/artist-cover-utils";
+import { getArtistLink } from "@/utils/get-artist-link";
 import { CoverArt } from "./cover-art";
 import { GUTTER } from "./page-layout";
 
@@ -38,10 +39,7 @@ const NextArtist: React.FC<NextArtistProps> = (props) => {
             bg={background}
             color={foreground}
             display="block">
-            <Link
-                onClick={handleClick}
-                params={{ id: next.id }}
-                to="/artists/$id">
+            <Link {...getArtistLink(next)} onClick={handleClick}>
                 <Flex
                     align="flex-end"
                     gap="8"

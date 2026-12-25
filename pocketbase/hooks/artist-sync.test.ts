@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SyncApp, DataRecord, PageResult } from "./artist-sync.js";
+import type { SyncApp, PageResult } from "./artist-sync.js";
+import { TestRecord } from "../test/test-record.js";
 import { collect, tick } from "./artist-sync.js";
 
 const ID = "6lcwlkAjBPSKnFBZjjZFJs";
@@ -9,34 +10,6 @@ const SONG = {
     name: "Sarah",
     spotifyId: "4HuiEuJ7ZW8jewUuZBg6sk",
 };
-
-class TestRecord implements DataRecord {
-    id = "";
-
-    values: Record<string, unknown> = {};
-
-    constructor(readonly collection: unknown) {}
-
-    getBool(field: string) {
-        return this.values[field] === true;
-    }
-
-    getInt(field: string) {
-        return Number(this.values[field] ?? 0);
-    }
-
-    getString(field: string) {
-        return String(this.values[field] ?? "");
-    }
-
-    original() {
-        return this;
-    }
-
-    set(field: string, value: unknown) {
-        this.values[field] = value;
-    }
-}
 
 const setup = () => {
     const artist = new TestRecord("artists");

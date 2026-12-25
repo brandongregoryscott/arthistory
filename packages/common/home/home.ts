@@ -17,6 +17,8 @@ type ArtistStories = {
     followers: number;
     id: string;
     name: string;
+    /** Missing for artists without one. */
+    slug?: string;
     stories: Story[];
     /** The newest reading, in epoch milliseconds. */
     time: number;
@@ -24,7 +26,7 @@ type ArtistStories = {
 
 type SelectedArtist = {
     story: Story;
-} & Pick<ArtistStories, "followers" | "id" | "name" | "time">;
+} & Pick<ArtistStories, "followers" | "id" | "name" | "slug" | "time">;
 
 type ArtistCover = {
     curve: CurvePoint[];
@@ -122,9 +124,9 @@ const getHomeArtists = <TArtist>(home: HomeOf<TArtist>): TArtist[] => [
 ];
 
 const toSelected = (artist: ArtistStories, story: Story): SelectedArtist => {
-    const { followers, id, name, time } = artist;
+    const { followers, id, name, slug, time } = artist;
 
-    return { followers, id, name, story, time };
+    return { followers, id, name, slug, story, time };
 };
 
 const rankByStory = (artists: SelectedArtist[]): SelectedArtist[] =>

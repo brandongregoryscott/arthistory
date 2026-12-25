@@ -9,6 +9,7 @@ type ComparedArtist = {
     id: string;
     name: string;
     points: HistoryPoint[];
+    slug?: string;
 };
 
 /** One artist's change over the dates every compared artist shares. */

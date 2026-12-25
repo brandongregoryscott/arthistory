@@ -43,6 +43,9 @@ describe("ShareService", () => {
         artists: Record<string, ArtistWithTrackingStatus>
     ) => {
         const options = {
+            findArtistBySlug: vi.fn((slug: string) =>
+                Object.values(artists).find((artist) => artist.slug === slug)
+            ),
             listArtists: vi.fn(() => artists),
             listSnapshots: vi.fn(async () => createSnapshots()),
             readShell: vi.fn(async () => SHELL),
@@ -64,6 +67,19 @@ describe("ShareService", () => {
         expect(page).toContain(
             `<meta property="og:image" content="https://example.com/artists/${ID}/preview.png?v=${NOW}" />`
         );
+    });
+
+    it("describes an artist by their slug, and links to it", async () => {
+        const { service } = createService({
+            [ID]: { ...createArtist(), slug: "mon-leiden" },
+        });
+        const page = await service.getPage("mon-leiden", vi.fn());
+
+        expect(page).toContain("<title>Mon Leiden · arthistory</title>");
+        expect(page).toContain(
+            '<meta property="og:url" content="https://example.com/artists/mon-leiden" />'
+        );
+        await expect(service.getPage(ID, vi.fn())).resolves.toBe(page);
     });
 
     it("serves the plain page for artists it can't describe", async () => {

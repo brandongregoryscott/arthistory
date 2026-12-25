@@ -28,6 +28,18 @@ const artistCache = new ArtistCache({ client });
 const artistRegistry = new ArtistRegistry({ client });
 
 class ArtistService {
+    static async getArtistBySlug(
+        slug: string
+    ): Promise<ArtistWithTrackingStatus> {
+        const artist = artistCache.findBySlug(slug);
+
+        if (artist === undefined) {
+            throw new NotFoundError("No artist has this link.");
+        }
+
+        return artist;
+    }
+
     static async listArtists(
         options: ListArtistsOptions
     ): Promise<Record<string, ArtistWithTrackingStatus>> {

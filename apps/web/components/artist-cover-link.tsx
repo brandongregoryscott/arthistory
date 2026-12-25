@@ -8,6 +8,7 @@ import {
 } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { Analytics } from "@/utils/analytics";
+import { getArtistLink } from "@/utils/get-artist-link";
 import { CoverArt } from "./cover-art";
 
 type ArtistCoverLinkProps = {
@@ -36,7 +37,7 @@ const ArtistCoverLink: React.FC<ArtistCoverLinkProps> = (props) => {
             color="ink"
             display="block"
             transition="transform .18s">
-            <Link onClick={handleClick} params={{ id }} to="/artists/$id">
+            <Link {...getArtistLink(cover)} onClick={handleClick}>
                 <Flex
                     aspectRatio="1"
                     bg={background}

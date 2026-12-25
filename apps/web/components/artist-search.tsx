@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import { useDebounce } from "react-use";
 import { useFindArtists } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
+import { getArtistLink } from "@/utils/get-artist-link";
 import { UntrackedArtist } from "./untracked-artist";
 
 type ArtistSearchProps = {
@@ -103,7 +104,9 @@ const ArtistSearch: React.FC<ArtistSearchProps> = (props) => {
             artistId: itemValue,
             source: "search",
         });
-        void navigate({ params: { id: itemValue }, to: "/artists/$id" });
+        void navigate(
+            getArtistLink(collection.find(itemValue) ?? { id: itemValue })
+        );
     };
 
     return (

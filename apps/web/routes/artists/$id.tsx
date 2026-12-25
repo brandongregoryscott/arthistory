@@ -1,13 +1,28 @@
+import { isSpotifyId } from "@repo/common";
 import { createFileRoute } from "@tanstack/react-router";
+import { ArtistBySlug } from "@/components/artist-by-slug";
 import { ArtistPage } from "@/components/artist-page";
 
-const Route = createFileRoute("/artists/$id")({ component: ArtistRoute });
+const Route = createFileRoute("/artists/$id")({
+    // Read here so it stays with this page. The router's location changes before the page does.
+    beforeLoad: (options) => ({
+        linkedId: options.location.state.artistId,
+    }),
+    component: ArtistRoute,
+});
 
+/** The address has the artist's slug or their Spotify ID. */
 function ArtistRoute() {
-    const { id } = Route.useParams();
+    const { id: idOrSlug } = Route.useParams();
+    const { linkedId } = Route.useRouteContext();
+    const id = isSpotifyId(idOrSlug) ? idOrSlug : linkedId;
 
     // A new key per artist, so nothing from the last one shows while the next one loads.
-    return <ArtistPage id={id} key={id} />;
+    return id === undefined ? (
+        <ArtistBySlug key={idOrSlug} slug={idOrSlug} />
+    ) : (
+        <ArtistPage id={id} key={id} />
+    );
 }
 
 export { Route };

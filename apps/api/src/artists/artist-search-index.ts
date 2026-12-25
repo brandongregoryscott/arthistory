@@ -15,6 +15,8 @@ type ArtistRecord = {
     aliases: null | string[];
     displayName: string;
     id: string;
+    /** Empty until the artist has a name. */
+    slug: string;
     spotifyId: string;
     syncEnabled: boolean;
 };
@@ -26,7 +28,8 @@ type IndexedArtist = {
 };
 
 /** The fields to request from Pocketbase for an `ArtistRecord`. */
-const ARTIST_RECORD_FIELDS = "id,spotifyId,displayName,aliases,syncEnabled";
+const ARTIST_RECORD_FIELDS =
+    "id,spotifyId,slug,displayName,aliases,syncEnabled";
 
 const MAX_QUERY_LENGTH = 100;
 
@@ -44,6 +47,8 @@ class ArtistSearchIndex {
     readonly #limits: Required<IndexLimits>;
 
     readonly #recordIds = new Map<string, IndexedArtist>();
+
+    readonly #slugs = new Map<string, IndexedArtist>();
 
     #fuse: Fuse<IndexedArtist> | undefined;
 
@@ -137,7 +142,20 @@ class ArtistSearchIndex {
 
         this.#artists.set(record.spotifyId, entry);
         this.#recordIds.set(record.id, entry);
+
+        if (!isEmpty(record.slug)) {
+            this.#slugs.set(record.slug, entry);
+        }
+
         this.#fuse = undefined;
+    }
+
+    findBySlug(slug: string): ArtistWithTrackingStatus | undefined {
+        const entry = this.#slugs.get(slug);
+
+        return entry === undefined
+            ? undefined
+            : toArtist(entry.artist, entry.hasHistory);
     }
 
     finish() {
@@ -285,6 +303,7 @@ const toArtist = (
         ? artist.spotifyId
         : artist.displayName,
     popularity: null,
+    slug: isEmpty(artist.slug) ? undefined : artist.slug,
     syncEnabled: artist.syncEnabled,
     uri: `spotify:artist:${artist.spotifyId}`,
 });

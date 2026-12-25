@@ -7,6 +7,7 @@ type RecordData = {
     aliases: null | string[];
     displayName: string;
     id: string;
+    slug: string;
     spotifyId: string;
     syncEnabled: boolean;
 };
@@ -21,6 +22,7 @@ const record = (number: number): RecordData => ({
     aliases: [],
     displayName: number === 1 ? "Duster" : `Artist ${number}`,
     id: String(number).padStart(15, "0"),
+    slug: "",
     spotifyId: String(number).padStart(22, "0"),
     syncEnabled: false,
 });
