@@ -1,14 +1,18 @@
-import { Box, Spinner } from "@chakra-ui/react";
-import { GUTTER } from "./page-layout";
+import { Flex, Spinner } from "@chakra-ui/react";
 
 type HeroLoadingProps = {
     label: string;
 };
 
 const HeroLoading: React.FC<HeroLoadingProps> = (props) => (
-    <Box aria-label={props.label} minH="70vh" px={GUTTER} py="20" role="status">
+    <Flex
+        align="center"
+        aria-label={props.label}
+        justify="center"
+        minH="70vh"
+        role="status">
         <Spinner size="xl" />
-    </Box>
+    </Flex>
 );
 
 export { HeroLoading };
