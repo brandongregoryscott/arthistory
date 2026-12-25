@@ -3,6 +3,7 @@ import {
     SEARCH_ARTISTS_BY_NAME_ROUTE,
     REQUEST_ARTIST_ROUTE,
     LIST_ARTIST_SNAPSHOTS_ROUTE,
+    GET_ARTIST_BY_SLUG_ROUTE,
     GET_ARTIST_SNAPSHOTS_ROUTE,
     LIST_ARTISTS_ROUTE,
     LIST_SONG_SNAPSHOTS_ROUTE,
@@ -56,6 +57,9 @@ app.post(
 );
 
 app.get(SEARCH_ARTISTS_BY_NAME_ROUTE, ArtistController.searchArtistsByName);
+
+// Before the routes with an :id, which would match an artist called "snapshots".
+app.get(GET_ARTIST_BY_SLUG_ROUTE, ArtistController.getArtistBySlug);
 
 app.get(GET_ARTIST_SNAPSHOTS_ROUTE, ArtistController.getArtistSnapshots);
 

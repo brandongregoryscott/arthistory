@@ -11,6 +11,12 @@ type GetHomeResult = ApiResponse<Home>;
 
 type GetLatestMetaResult = ApiResponse<Pick<ArtistSnapshot, "timestamp">>;
 
+type GetArtistBySlugOptions = {
+    slug: string;
+};
+
+type GetArtistBySlugResult = ApiResponse<ArtistWithTrackingStatus>;
+
 type GetArtistSnapshotsOptions = {
     id: string;
     resolution?: SnapshotResolution;
@@ -43,6 +49,8 @@ type SearchArtistsByNameOptions = {
 type SearchArtistByNameResult = ApiResponse<ArtistWithTrackingStatus[]>;
 
 export type {
+    GetArtistBySlugOptions,
+    GetArtistBySlugResult,
     GetArtistSnapshotsOptions,
     GetArtistSnapshotsResult,
     GetHomeResult,

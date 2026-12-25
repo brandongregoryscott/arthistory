@@ -35,6 +35,7 @@ const useComparedArtists = (ids: string[]): ArtistPick[] => {
                           id,
                           name: getArtistName(artist),
                           points: toHistoryPoints(history.data),
+                          slug: artist.slug,
                       },
             id,
             isError:

@@ -49,6 +49,10 @@ class ArtistCache {
         return this.#readyIndex().coverage;
     }
 
+    findBySlug(slug: string) {
+        return this.#readyIndex().findBySlug(slug);
+    }
+
     list(ids: string[]) {
         return this.#readyIndex().list(ids);
     }

@@ -33,6 +33,8 @@ type ArtistSnapshot = {
 type ArtistWithTrackingStatus = {
     hasHistory?: boolean;
     isTracked: boolean;
+    /** Used in links. Missing until the artist has a name with letters or numbers in it. */
+    slug?: string;
     syncEnabled?: boolean;
 } & Artist;
 

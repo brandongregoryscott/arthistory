@@ -43,6 +43,8 @@ describe("compiled Pocketbase hooks", () => {
 
     it("emits CommonJS helpers and excludes tests from deployment", () => {
         expect(sortBy(readdirSync(HOOKS))).toEqual([
+            "artist-slug.js",
+            "artist-slug.pb.js",
             "artist-sync.js",
             "artist-sync.pb.js",
             "missing-metric.js",

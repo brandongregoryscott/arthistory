@@ -4,6 +4,7 @@ import { getCurve, getCurveScale, getArtistPalette } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import type { ArtistPick } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
+import { getArtistLink } from "@/utils/get-artist-link";
 import { ArtistColumn } from "./artist-column";
 import { CoverArt } from "./cover-art";
 import { LatestCount } from "./latest-count";
@@ -92,10 +93,7 @@ const ComparedArtistColumn: React.FC<ComparedArtistColumnProps> = (props) => {
                 // Clears the remove button.
                 mr="8"
                 overflowWrap="anywhere">
-                <Link
-                    onClick={handleNameClick}
-                    params={{ id }}
-                    to="/artists/$id">
+                <Link {...getArtistLink(artist)} onClick={handleNameClick}>
                     {name}
                 </Link>
             </ChakraLink>

@@ -10,11 +10,29 @@ const artist = (
     aliases,
     displayName: name,
     id: String(number).padStart(15, "0"),
+    slug: "",
     spotifyId: String(number).padStart(22, "0"),
     syncEnabled: false,
 });
 
 describe("ArtistSearchIndex", () => {
+    it("finds artists by slug, including ones saved later", () => {
+        const index = new ArtistSearchIndex();
+
+        index.add({ ...artist(1, "Luna"), slug: "luna" });
+        index.add(artist(2, "!!!"));
+        index.finish();
+        index.save({ ...artist(3, "Luna"), slug: "luna-2" });
+
+        expect(index.findBySlug("luna")).toMatchObject({
+            id: artist(1, "").spotifyId,
+            slug: "luna",
+        });
+        expect(index.findBySlug("luna-2")?.id).toBe(artist(3, "").spotifyId);
+        expect(index.findBySlug("")).toBeUndefined();
+        expect(index.search("!!!")[0]?.slug).toBeUndefined();
+    });
+
     it("finds Duster from Dustr with exact/prefix/substring results before fuzzy matches", () => {
         const index = new ArtistSearchIndex();
 

@@ -12,6 +12,15 @@ import { normalizeSearchQuery } from "./artist-search-index";
 import { ArtistService } from "./artist-service";
 
 class ArtistController {
+    static async getArtistBySlug(
+        request: Request<{ slug: string }>,
+        response: Response
+    ): Promise<Response> {
+        const artist = await ArtistService.getArtistBySlug(request.params.slug);
+
+        return Responses.ok(response, artist);
+    }
+
     static async getArtistSnapshots(
         request: Request,
         response: Response

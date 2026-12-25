@@ -49,6 +49,7 @@ describe("local artist metadata controllers", () => {
             aliases: ["Dust"],
             displayName: "Duster",
             id: "111111111111111",
+            slug: "test-artist",
             spotifyId: SPOTIFY_ID,
             syncEnabled: false,
         });

@@ -7,12 +7,14 @@ import {
     isSpotifyId,
     toHistoryPoints,
 } from "@repo/common";
+import { isString } from "lodash-es";
 import type { ShareMeta } from "./build-share-page";
 import type { ShareCard } from "./share-card";
 import { buildSharePage } from "./build-share-page";
 import { renderShareCard } from "./share-card";
 
 type ShareServiceOptions = {
+    findArtistBySlug: (slug: string) => ArtistWithTrackingStatus | undefined;
     listArtists: (ids: string[]) => Record<string, ArtistWithTrackingStatus>;
     listSnapshots: (id: string) => Promise<ArtistSnapshot[]>;
     readShell: (onError: (error: unknown) => void) => Promise<string>;
@@ -63,24 +65,35 @@ class ShareService {
 
     /** The web app's page, described for the artist when they're tracked. Their history failing to load never hides the page. */
     async getPage(
-        id: unknown,
+        idOrSlug: unknown,
         onError: (error: unknown) => void
     ): Promise<string> {
+        const id = this.#findId(idOrSlug);
         const [shell, artist] = await Promise.all([
             this.#options.readShell(onError),
             // Anything else is the web app's to explain, with its own not found page.
-            isSpotifyId(id)
-                ? this.#getArtist(id).catch((error: unknown) => {
+            id === undefined
+                ? undefined
+                : this.#getArtist(id).catch((error: unknown) => {
                       onError(error);
 
                       return undefined;
-                  })
-                : undefined,
+                  }),
         ]);
 
         return artist === undefined
             ? shell
             : buildSharePage(shell, artist.meta);
+    }
+
+    #findId(idOrSlug: unknown): string | undefined {
+        if (isSpotifyId(idOrSlug)) {
+            return idOrSlug;
+        }
+
+        return isString(idOrSlug)
+            ? this.#options.findArtistBySlug(idOrSlug)?.id
+            : undefined;
     }
 
     async #getArtist(id: string): Promise<SharedArtist | undefined> {
@@ -132,7 +145,7 @@ class ShareService {
         const latest = points.at(-1);
         const [story] = getStories(points);
         const headline = story?.headline ?? "Follower history";
-        const url = new URL(`/artists/${id}`, webUrl);
+        const url = new URL(`/artists/${artist.slug ?? id}`, webUrl);
         const imageUrl = new URL(`/artists/${id}/preview.png`, webUrl);
 
         // Previews are cached by image URL, so a new reading needs a new one.

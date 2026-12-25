@@ -10,6 +10,7 @@ import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useGetArtistSnapshots } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
+import { getArtistLink } from "@/utils/get-artist-link";
 import { HeroHeading } from "./hero-heading";
 import { CHART_HEIGHT_PX, HistoryChart } from "./history-chart";
 import { GUTTER } from "./page-layout";
@@ -70,10 +71,7 @@ const FeaturedArtist: React.FC<FeaturedArtistProps> = (props) => {
                         h="48px"
                         mt="5"
                         px="6">
-                        <Link
-                            onClick={handleClick}
-                            params={{ id }}
-                            to="/artists/$id">
+                        <Link {...getArtistLink(artist)} onClick={handleClick}>
                             See the full history
                         </Link>
                     </Button>

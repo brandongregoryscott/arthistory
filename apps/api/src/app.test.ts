@@ -86,6 +86,9 @@ describe("app", () => {
         vi.spyOn(ArtistController, "searchArtistsByName").mockImplementation(
             respond("searchArtistsByName")
         );
+        vi.spyOn(ArtistController, "getArtistBySlug").mockImplementation(
+            respond("getArtistBySlug")
+        );
         vi.spyOn(ArtistController, "getArtistSnapshots").mockImplementation(
             respond("getArtistSnapshots")
         );
@@ -163,6 +166,8 @@ describe("app", () => {
             ["GET", "/home", "home"],
             ["GET", "/meta/latest", "latest"],
             ["GET", "/artists/search?name=test", "searchArtistsByName"],
+            ["GET", "/artists/slugs/katseye", "getArtistBySlug"],
+            ["GET", "/artists/slugs/snapshots", "getArtistBySlug"],
             ["GET", "/artists/test/snapshots", "getArtistSnapshots"],
             ["GET", "/artists/test/songs/snapshots", "listSongSnapshots"],
             ["GET", "/artists?ids=test", "listArtists"],

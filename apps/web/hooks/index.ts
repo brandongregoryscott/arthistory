@@ -1,5 +1,6 @@
 export * from "./use-compared-artists";
 export * from "./use-find-artists";
+export * from "./use-get-artist-by-slug";
 export * from "./use-get-artist-snapshots";
 export * from "./use-get-home";
 export * from "./use-list-artists";

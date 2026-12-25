@@ -43,7 +43,9 @@ type StoriesRecord = {
     artist: string;
     capturedAt: string;
     curve: CurvePoint[];
-    expand: { artist: { displayName: string; spotifyId: string } };
+    expand: {
+        artist: { displayName: string; slug?: string; spotifyId: string };
+    };
     firstCapturedAt: string;
     followers: number;
     id: string;
@@ -116,7 +118,7 @@ class StoryStore {
                     .collection("artist_stories")
                     .getList<StoriesRecord>(1, PAGE_SIZE, {
                         expand: "artist",
-                        fields: "id,stories,followers,firstCapturedAt,capturedAt,expand.artist.spotifyId,expand.artist.displayName",
+                        fields: "id,stories,followers,firstCapturedAt,capturedAt,expand.artist.spotifyId,expand.artist.slug,expand.artist.displayName",
                         filter: pb.filter(
                             "id > {:cursor} && (followers >= {:followers} || capturedAt >= {:since})",
                             {
@@ -131,7 +133,7 @@ class StoryStore {
             );
 
             for (const record of items) {
-                const { displayName, spotifyId } = record.expand.artist;
+                const { displayName, slug, spotifyId } = record.expand.artist;
 
                 cursor = record.id;
                 candidates.push({
@@ -139,6 +141,7 @@ class StoryStore {
                     followers: record.followers,
                     id: spotifyId,
                     name: displayName,
+                    slug: isEmpty(slug) ? undefined : slug,
                     stories: record.stories,
                     time: Date.parse(record.capturedAt),
                 });

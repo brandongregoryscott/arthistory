@@ -7,6 +7,7 @@ import { WebShell } from "./web-shell";
 const webShell = new WebShell({ webUrl: config.WEB_URL });
 
 const shareService = new ShareService({
+    findArtistBySlug: (slug) => artistCache.findBySlug(slug),
     listArtists: (ids) => artistCache.list(ids),
     listSnapshots: (id) =>
         artistSnapshotStore.list({ ids: [id], resolution: "weekly" }),

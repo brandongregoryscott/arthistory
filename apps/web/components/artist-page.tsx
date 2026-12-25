@@ -4,10 +4,7 @@ import {
     getStories,
     getTopSongs,
     isRecent,
-    isSpotifyId,
-    isValidationError,
     toHistoryPoints,
-    DEFAULT_PALETTE,
     getArtistPalette,
     getArtistName,
 } from "@repo/common";
@@ -21,6 +18,7 @@ import {
 } from "@/hooks";
 import { ArtistDetails } from "./artist-details";
 import { ArtistHero } from "./artist-hero";
+import { ArtistLoadError } from "./artist-load-error";
 import { HeroLoading } from "./hero-loading";
 import { HeroMessage } from "./hero-message";
 import { NextArtist } from "./next-artist";
@@ -87,21 +85,11 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
         );
     }
 
-    if (error !== null && !isValidationError(error)) {
-        return (
-            <PageLayout
-                hero={
-                    <HeroMessage
-                        description="Something went wrong on our side. Reload the page to try again."
-                        title="This page didn't load"
-                    />
-                }
-                palette={DEFAULT_PALETTE}
-            />
-        );
+    if (error !== null) {
+        return <ArtistLoadError />;
     }
 
-    if (artist === undefined && isSpotifyId(id)) {
+    if (artist === undefined || name === undefined) {
         return (
             <PageLayout
                 hero={
@@ -112,20 +100,6 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
                     </HeroMessage>
                 }
                 palette={palette}
-            />
-        );
-    }
-
-    if (artist === undefined || name === undefined) {
-        return (
-            <PageLayout
-                hero={
-                    <HeroMessage
-                        description="Search for them above, or paste their Spotify link there to add them."
-                        title="Artist not found"
-                    />
-                }
-                palette={DEFAULT_PALETTE}
             />
         );
     }
