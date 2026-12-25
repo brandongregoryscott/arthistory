@@ -33,6 +33,7 @@ cronAdd("artist-sync", "* * * * *", () => {
                 JSON.stringify({
                     batchAttempt: index + 1,
                     coverage: job.coverage($app as unknown as SyncApp),
+                    error: result.error,
                     httpStatus: result.httpStatus,
                     message: "Artist sync",
                     mode: result.mode,
@@ -50,6 +51,8 @@ cronAdd("artist-sync", "* * * * *", () => {
                 result.artistId,
                 "httpStatus",
                 result.httpStatus,
+                "error",
+                result.error,
                 "coverage",
                 job.coverage($app as unknown as SyncApp)
             );

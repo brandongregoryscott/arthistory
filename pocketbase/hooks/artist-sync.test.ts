@@ -347,6 +347,20 @@ describe("weekly song collection", () => {
         expect(songSnapshots).toEqual([]);
     });
 
+    it("reports why a page could not be read", () => {
+        const { app, dependencies } = setup();
+
+        vi.spyOn(dependencies, "readPage").mockImplementation(() => {
+            throw new Error("exit status 28");
+        });
+
+        expect(collect(app, dependencies)).toMatchObject({
+            error: "Error: exit status 28",
+            httpStatus: 0,
+            status: "failed",
+        });
+    });
+
     it("asks for the artists visitors requested first", () => {
         const { app, dependencies } = setup();
         const find = vi.spyOn(app, "findRecordsByFilter");
