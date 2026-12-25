@@ -7,11 +7,11 @@ import type {
 } from "@repo/common";
 import { getHomeArtists, MIN_SHELF_FOLLOWERS } from "@repo/common";
 import { isEmpty } from "lodash-es";
-import type { PocketBaseClient } from "../storage/pocket-base-client";
-import { PAGE_SIZE } from "../storage/pocket-base-client";
+import type { PocketbaseClient } from "../storage/pocketbase-client";
+import { PAGE_SIZE } from "../storage/pocketbase-client";
 
 type StoryStoreOptions = {
-    client: PocketBaseClient;
+    client: PocketbaseClient;
 };
 
 /** An artist whose saved stories are missing or out of date. */
@@ -54,7 +54,7 @@ type StoriesRecord = {
 const RULES_VERSION = 1;
 
 class StoryStore {
-    readonly #client: PocketBaseClient;
+    readonly #client: PocketbaseClient;
 
     constructor(options: StoryStoreOptions) {
         this.#client = options.client;

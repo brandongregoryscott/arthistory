@@ -9,7 +9,7 @@ services:
         labels:
             observability.service: arthistory-pocketbase
         ports:
-            # Use an app-specific host port; other PocketBase apps share this host.
+            # Use an app-specific host port; other Pocketbase apps share this host.
             - "127.0.0.1:${DB_PORT:-6769}:8090"
         volumes:
             - pocketbase-data:/pb_data

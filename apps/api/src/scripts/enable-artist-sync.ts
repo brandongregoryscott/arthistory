@@ -1,12 +1,12 @@
 import { chunk, sampleSize } from "lodash-es";
 import { parseArgs } from "node:util";
 import type { ArtistIdentityRecord } from "../snapshots/list-artist-identities";
-import { loadPocketBaseConfig } from "../config";
-import { PocketBaseClient } from "../storage/pocket-base-client";
+import { loadPocketbaseConfig } from "../config";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 
 const MAX_COUNT = 10000;
 
-// PocketBase's largest page.
+// Pocketbase's largest page.
 const PAGE_SIZE = 1000;
 
 // Matches the batch.maxRequests setting from the collections migration.
@@ -19,7 +19,7 @@ const ELIGIBLE_FILTER =
 
 const FIELDS = "id,spotifyId";
 
-const sample = async (client: PocketBaseClient, count: number) => {
+const sample = async (client: PocketbaseClient, count: number) => {
     const { totalItems } = await client.run((pb) =>
         pb
             .collection("artists")
@@ -71,7 +71,7 @@ const printSpotifyIds = (artists: ArtistIdentityRecord[]) => {
 };
 
 const enable = async (
-    client: PocketBaseClient,
+    client: PocketbaseClient,
     artists: ArtistIdentityRecord[]
 ) => {
     let enabled = 0;
@@ -109,7 +109,7 @@ const main = async () => {
         throw new Error(`Provide --count between 1 and ${MAX_COUNT}.`);
     }
 
-    const client = new PocketBaseClient(loadPocketBaseConfig());
+    const client = new PocketbaseClient(loadPocketbaseConfig());
     const { artists, totalItems } = await sample(client, count);
 
     process.stderr.write(

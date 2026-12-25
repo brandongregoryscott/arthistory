@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestUtils } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocket-base-client";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 import { ArtistRegistry } from "./artist-registry";
 
 const ID = "6lcwlkAjBPSKnFBZjjZFJs";
@@ -59,7 +59,7 @@ describe("ArtistRegistry", () => {
             read: vi.fn(async () => PAGE),
         };
         const registry = new ArtistRegistry({
-            client: new PocketBaseClient(CONFIG),
+            client: new PocketbaseClient(CONFIG),
             pages,
         });
 
@@ -137,7 +137,7 @@ describe("ArtistRegistry", () => {
         };
 
         const result = await new ArtistRegistry({
-            client: new PocketBaseClient(CONFIG),
+            client: new PocketbaseClient(CONFIG),
             pages,
         }).add(ID);
 
@@ -157,7 +157,7 @@ describe("ArtistRegistry", () => {
         vi.stubGlobal("fetch", fetch);
 
         const registry = new ArtistRegistry({
-            client: new PocketBaseClient(CONFIG),
+            client: new PocketbaseClient(CONFIG),
             pages: {
                 read: async () => {
                     throw new Error("Identity mismatch");
@@ -206,7 +206,7 @@ describe("ArtistRegistry", () => {
 
             const pages = { read: vi.fn(async () => PAGE) };
             const registry = new ArtistRegistry({
-                client: new PocketBaseClient(CONFIG),
+                client: new PocketbaseClient(CONFIG),
                 pages,
             });
 

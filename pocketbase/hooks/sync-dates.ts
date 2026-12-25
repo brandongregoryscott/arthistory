@@ -1,5 +1,5 @@
 const syncDates = {
-    /** PocketBase's own date format. */
+    /** Pocketbase's own date format. */
     format: (timestamp: number) =>
         new Date(timestamp).toISOString().replace("T", " "),
     /** Midnight UTC on the Monday of the timestamp's week. */

@@ -1,14 +1,14 @@
 import type { ArtistSnapshot, SnapshotResolution } from "@repo/common";
 import { bucketSnapshots, isSpotifyId, ValidationError } from "@repo/common";
 import { isEmpty, uniq } from "lodash-es";
-import type { PocketBaseClient } from "../storage/pocket-base-client";
+import type { PocketbaseClient } from "../storage/pocketbase-client";
 import { MISSING_METRIC } from "../../../../pocketbase/hooks/missing-metric.js";
-import { PAGE_SIZE } from "../storage/pocket-base-client";
+import { PAGE_SIZE } from "../storage/pocketbase-client";
 import { listArtistIdentities } from "./list-artist-identities";
 import { MAX_SNAPSHOTS, READ_TIMEOUT_MS } from "./read-limits";
 
 type ArtistSnapshotStoreOptions = {
-    client: PocketBaseClient;
+    client: PocketbaseClient;
     maxSnapshots?: number;
 };
 
@@ -30,7 +30,7 @@ type ListSnapshotsOptions = {
 const MAX_ARTISTS_PER_REQUEST = 50;
 
 class ArtistSnapshotStore {
-    readonly #client: PocketBaseClient;
+    readonly #client: PocketbaseClient;
 
     readonly #maxSnapshots: number;
 

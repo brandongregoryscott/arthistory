@@ -24,7 +24,7 @@ The Spotify API _used_ to provide follower count and a popularity score for an a
 
 ## How it works
 
-The Express API serves stored artist metadata and weekly snapshots from a PocketBase sidecar.
+The Express API serves stored artist metadata and weekly snapshots from a Pocketbase sidecar.
 
 Not every artist on Spotify is tracked, but anyone can add one by pasting their Spotify link into the search box, or turn weekly updates back on from an artist's page. Both go through the same endpoint, limited to 30 requests an hour per IP address.
 
@@ -32,7 +32,7 @@ Not every artist on Spotify is tracked, but anyone can add one by pasting their 
 
 ### Setup
 
-Ensure you have `nvm` installed to easily manage Node versions, and Docker Desktop to run `docker compose` for the PocketBase sidecar. The web app and API just run dev servers locally.
+Ensure you have `nvm` installed to easily manage Node versions, and Docker Desktop to run `docker compose` for the Pocketbase sidecar. The web app and API just run dev servers locally.
 
 ```sh
 nvm use
@@ -53,7 +53,7 @@ npm run build
 npm run dev
 ```
 
-Open [localhost:6767](http://localhost:6767) for the app or [localhost:6769/_/](http://localhost:6769/_/) for the PocketBase dashboard. Sign in to the dashboard with the superuser credentials from `.env`. Migrations run automatically on container startup, and data persists in a Docker volume.
+Open [localhost:6767](http://localhost:6767) for the app or [localhost:6769/_/](http://localhost:6769/_/) for the Pocketbase dashboard. Sign in to the dashboard with the superuser credentials from `.env`. Migrations run automatically on container startup, and data persists in a Docker volume.
 
 ## Issues
 

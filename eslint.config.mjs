@@ -137,7 +137,7 @@ const SPACING = [
 
 const TYPESCRIPT_FILES = ["**/*.{ts,tsx}"];
 
-// Vitest, Vite, TanStack Router, PocketBase and Turborepo look these files up by name.
+// Vitest, Vite, TanStack Router, Pocketbase and Turborepo look these files up by name.
 const FRAMEWORK_NAMED_FILES = [
     "**/*.test.{ts,tsx}",
     "**/*.config.ts",
@@ -309,7 +309,7 @@ const CONFIG = defineConfig([
         },
     },
     {
-        // PocketBase runs these files unbundled, so they can't import packages.
+        // Pocketbase runs these files unbundled, so they can't import packages.
         files: ["pocketbase/hooks/**/*.ts"],
         rules: {
             "collation/prefer-lodash": "off",

@@ -15,7 +15,7 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const HOOKS = resolve(ROOT, "pocketbase/dist/hooks");
 
 // Load the actual build output as CommonJS without Node's module resolver or
-// globals. Recreate each registered callback in a fresh context, as PocketBase
+// globals. Recreate each registered callback in a fresh context, as Pocketbase
 // does, so a compiler-generated reference to outer scope fails here.
 const loadCommonJS = (filename: string): Record<string, unknown> => {
     const module: CommonJSModule = { exports: {} };
@@ -30,7 +30,7 @@ const loadCommonJS = (filename: string): Record<string, unknown> => {
     return module.exports;
 };
 
-describe("compiled PocketBase hooks", () => {
+describe("compiled Pocketbase hooks", () => {
     beforeAll(() => {
         execFileSync(
             process.execPath,

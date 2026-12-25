@@ -12,7 +12,7 @@ const SOURCES = (await readdir(HOOKS)).filter(
 
 await rm(OUTDIR, { force: true, recursive: true });
 // Transform each file independently. Bundling can hoist callback dependencies
-// into a scope that PocketBase's isolated handler contexts cannot access.
+// into a scope that Pocketbase's isolated handler contexts cannot access.
 await build({
     entryPoints: SOURCES.map((name) => `${HOOKS}/${name}`),
     format: "cjs",

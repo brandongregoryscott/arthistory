@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 import { isEmpty } from "lodash-es";
 
-type PocketBaseConfig = {
+type PocketbaseConfig = {
     email: string;
     password: string;
     url: string;
@@ -35,8 +35,8 @@ if (
     throw new Error("Invalid METRICS_PORT.");
 }
 
-// CLI tools and the server load their PocketBase connection on use.
-const loadPocketBaseConfig = (): PocketBaseConfig => {
+// CLI tools and the server load their Pocketbase connection on use.
+const loadPocketbaseConfig = (): PocketbaseConfig => {
     const url = process.env.POCKETBASE_URL ?? "";
     const email = process.env.POCKETBASE_SUPERUSER_EMAIL ?? "";
     const password = process.env.POCKETBASE_SUPERUSER_PASSWORD ?? "";
@@ -52,11 +52,11 @@ const loadPocketBaseConfig = (): PocketBaseConfig => {
         isEmpty(email.trim()) ||
         isEmpty(password)
     ) {
-        throw new Error("Invalid server-side PocketBase configuration.");
+        throw new Error("Invalid server-side Pocketbase configuration.");
     }
 
     return { email, password, url: parsed.origin };
 };
 
-export { config, loadPocketBaseConfig };
-export type { PocketBaseConfig };
+export { config, loadPocketbaseConfig };
+export type { PocketbaseConfig };

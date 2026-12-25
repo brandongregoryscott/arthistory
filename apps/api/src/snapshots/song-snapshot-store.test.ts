@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestUtils } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocket-base-client";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 import { SongSnapshotStore } from "./song-snapshot-store";
 
 type TestRow = { expand: { song?: { spotifyId: string } } } & Omit<
@@ -34,7 +34,7 @@ const config = {
 };
 
 const createStore = () =>
-    new SongSnapshotStore({ client: new PocketBaseClient(config) });
+    new SongSnapshotStore({ client: new PocketbaseClient(config) });
 
 const remote = (
     records: TestRow[],

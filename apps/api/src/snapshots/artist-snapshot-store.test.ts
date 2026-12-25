@@ -1,7 +1,7 @@
 import { isEmpty, orderBy } from "lodash-es";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestUtils } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocket-base-client";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 import { ArtistSnapshotStore } from "./artist-snapshot-store";
 
 const config = {
@@ -98,7 +98,7 @@ describe("ArtistSnapshotStore", () => {
     it("resolves artist identities before querying history through the artist/week index", async () => {
         const source = remote([record(1)]);
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         await store.list({ ids: [artistId(1)] });
@@ -139,7 +139,7 @@ describe("ArtistSnapshotStore", () => {
 
         const source = remote(rows);
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         const result = await store.list({
@@ -181,7 +181,7 @@ describe("ArtistSnapshotStore", () => {
         ]);
 
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         expect(await store.list({ ids: [artistId(1)] })).toEqual([
@@ -207,7 +207,7 @@ describe("ArtistSnapshotStore", () => {
         remote([first, latest]);
 
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         const result = await store.list({ ids: [artistId(1)] });
@@ -228,7 +228,7 @@ describe("ArtistSnapshotStore", () => {
         const rows = [record(1)];
         const source = remote(rows);
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         const latest = await store.latest();
@@ -245,7 +245,7 @@ describe("ArtistSnapshotStore", () => {
     it("rejects oversized requests and read results instead of returning truncated history", async () => {
         const source = remote([record(1), record(2)]);
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
             maxSnapshots: 1,
         });
 
@@ -269,7 +269,7 @@ describe("ArtistSnapshotStore", () => {
         const row = record(1);
         const source = remote([row]);
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         expect(await store.list({ ids: [] })).toEqual([]);
@@ -297,7 +297,7 @@ describe("ArtistSnapshotStore", () => {
     it("ignores unknown artists and deduplicates requested identities", async () => {
         const source = remote([record(1)]);
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         const result = await store.list({
@@ -334,7 +334,7 @@ describe("ArtistSnapshotStore", () => {
         });
 
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         await expect(store.list({ ids: [artistId(1)] })).rejects.toThrow();
@@ -346,7 +346,7 @@ describe("ArtistSnapshotStore", () => {
         remote([record(2), record(1)]);
 
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         await expect(store.list({ ids: [artistId(1)] })).rejects.toThrow(
@@ -361,7 +361,7 @@ describe("ArtistSnapshotStore", () => {
         ]);
 
         const store = new ArtistSnapshotStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         const result = await store.list({

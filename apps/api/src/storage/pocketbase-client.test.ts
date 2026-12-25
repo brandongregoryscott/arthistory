@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestUtils } from "../../test/test-utils";
-import { PocketBaseClient } from "./pocket-base-client";
+import { PocketbaseClient } from "./pocketbase-client";
 
 const config = {
     email: "owner@example.com",
@@ -23,7 +23,7 @@ const pageResponse = async () =>
         totalPages: 0,
     });
 
-describe("PocketBaseClient", () => {
+describe("PocketbaseClient", () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         vi.unstubAllEnvs();
@@ -37,7 +37,7 @@ describe("PocketBaseClient", () => {
 
         vi.stubGlobal("fetch", fetchMock);
 
-        const storage = new PocketBaseClient(config);
+        const storage = new PocketbaseClient(config);
 
         await Promise.all(
             [1, 2].map(() =>
@@ -63,7 +63,7 @@ describe("PocketBaseClient", () => {
 
         vi.stubGlobal("fetch", fetchMock);
 
-        const storage = new PocketBaseClient(config);
+        const storage = new PocketbaseClient(config);
 
         await storage.run((pb) => pb.collection("artists").getList(1, 1));
 
@@ -83,7 +83,7 @@ describe("PocketBaseClient", () => {
 
         vi.stubGlobal("fetch", fetchMock);
 
-        const storage = new PocketBaseClient(config);
+        const storage = new PocketbaseClient(config);
 
         await expect(
             storage.run((pb) => pb.collection("artists").getList(1, 1))
@@ -102,7 +102,7 @@ describe("PocketBaseClient", () => {
 
         vi.stubGlobal("fetch", fetchMock);
 
-        await new PocketBaseClient(config).ready();
+        await new PocketbaseClient(config).ready();
 
         expect(fetchMock).toHaveBeenCalledTimes(5);
         expect(fetchMock.mock.calls[4]?.[0]).toContain("/sync_state/records?");

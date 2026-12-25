@@ -1,10 +1,10 @@
 import { isSpotifyId } from "@repo/common";
 import { uniq } from "lodash-es";
-import type { PocketBaseClient } from "../storage/pocket-base-client";
-import { isPocketBaseRecordId } from "../utilities/is-pocket-base-record-id";
+import type { PocketbaseClient } from "../storage/pocketbase-client";
+import { isPocketbaseRecordId } from "../utilities/is-pocketbase-record-id";
 
 type ListArtistIdentitiesOptions = {
-    client: PocketBaseClient;
+    client: PocketbaseClient;
     signal: AbortSignal;
     spotifyIds: string[];
 };
@@ -36,7 +36,7 @@ const listArtistIdentities = async (
         uniq(items.map((artist) => artist.spotifyId)).length === items.length &&
         items.every(
             (artist) =>
-                isPocketBaseRecordId(artist.id) &&
+                isPocketbaseRecordId(artist.id) &&
                 isSpotifyId(artist.spotifyId) &&
                 spotifyIds.includes(artist.spotifyId)
         );

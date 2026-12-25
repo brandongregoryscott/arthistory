@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestUtils } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocket-base-client";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 import { ArtistCache } from "./artist-cache";
 
 type RecordData = {
@@ -91,7 +91,7 @@ describe("ArtistCache", () => {
     it("builds with bounded keyset pages and queries the in-memory index without requests", async () => {
         const remote = source(501);
         const cache = new ArtistCache({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         await cache.refresh();
@@ -124,7 +124,7 @@ describe("ArtistCache", () => {
         remote.history = new Set(remote.records.map((row) => row.id));
 
         const cache = new ArtistCache({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         await cache.refresh();
@@ -143,7 +143,7 @@ describe("ArtistCache", () => {
     it("reconciles dashboard renames/deletions, missed notifications and restored records on a full refresh", async () => {
         const remote = source(1);
         const cache = new ArtistCache({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         await cache.refresh();
@@ -179,7 +179,7 @@ describe("ArtistCache", () => {
     it("shares refresh work and keeps the last complete index on failure or budget overflow", async () => {
         const remote = source(1);
         const cache = new ArtistCache({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
             limits: { maxArtists: 1 },
         });
         const first = cache.refresh();
@@ -202,7 +202,7 @@ describe("ArtistCache", () => {
     it("rejects non-advancing pages without replacing the complete index", async () => {
         const remote = source(1);
         const cache = new ArtistCache({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         await cache.refresh();
@@ -219,7 +219,7 @@ describe("ArtistCache", () => {
         const remote = source(1);
         const onError = vi.fn();
         const cache = new ArtistCache({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
             refreshMs: 100,
         });
 
@@ -245,7 +245,7 @@ describe("ArtistCache", () => {
         const remote = source(1);
         const onError = vi.fn();
         const cache = new ArtistCache({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
             refreshMs: 100,
         });
 
@@ -269,7 +269,7 @@ describe("ArtistCache", () => {
     it("shows saved artists right away and keeps them when a refresh had already started", async () => {
         const remote = source(1);
         const cache = new ArtistCache({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         await cache.refresh();

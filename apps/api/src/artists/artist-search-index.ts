@@ -3,7 +3,7 @@ import type { FuseSortFunctionArg } from "fuse.js";
 import { isSpotifyId, ValidationError } from "@repo/common";
 import Fuse from "fuse.js";
 import { isArray, isBoolean, isString, uniq, isEmpty } from "lodash-es";
-import { isPocketBaseRecordId } from "../utilities/is-pocket-base-record-id";
+import { isPocketbaseRecordId } from "../utilities/is-pocketbase-record-id";
 
 type IndexLimits = {
     maxArtists?: number;
@@ -25,7 +25,7 @@ type IndexedArtist = {
     names: string[];
 };
 
-/** The fields to request from PocketBase for an `ArtistRecord`. */
+/** The fields to request from Pocketbase for an `ArtistRecord`. */
 const ARTIST_RECORD_FIELDS = "id,spotifyId,displayName,aliases,syncEnabled";
 
 const MAX_QUERY_LENGTH = 100;
@@ -91,7 +91,7 @@ class ArtistSearchIndex {
         const aliases = record.aliases ?? [];
 
         if (
-            !isPocketBaseRecordId(record.id) ||
+            !isPocketbaseRecordId(record.id) ||
             !isSpotifyId(record.spotifyId) ||
             !isString(record.displayName) ||
             record.displayName.length > 500 ||

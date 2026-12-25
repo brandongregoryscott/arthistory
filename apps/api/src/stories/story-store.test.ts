@@ -1,7 +1,7 @@
 import type { Home } from "@repo/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestUtils } from "../../test/test-utils";
-import { PocketBaseClient } from "../storage/pocket-base-client";
+import { PocketbaseClient } from "../storage/pocketbase-client";
 import { StoryStore } from "./story-store";
 
 const NOW = Date.UTC(2026, 11, 24);
@@ -39,7 +39,7 @@ describe("StoryStore", () => {
         return calls;
     };
 
-    it("finds the row to replace in PocketBase's single-record expand", async () => {
+    it("finds the row to replace in Pocketbase's single-record expand", async () => {
         const { recordId, spotifyId } = TestUtils.createDueArtist(1);
 
         remote([
@@ -55,7 +55,7 @@ describe("StoryStore", () => {
         ]);
 
         const store = new StoryStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         expect(await store.listDue("")).toStrictEqual([
@@ -67,7 +67,7 @@ describe("StoryStore", () => {
     it("creates a row for a new artist and replaces an existing one", async () => {
         const calls = remote();
         const store = new StoryStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
         const options = {
             computedAt: NOW,
@@ -95,7 +95,7 @@ describe("StoryStore", () => {
     it("skips the curve lookup when nobody qualifies", async () => {
         const calls = remote();
         const store = new StoryStore({
-            client: new PocketBaseClient(config),
+            client: new PocketbaseClient(config),
         });
 
         expect(await store.addCurves(EMPTY_HOME)).toStrictEqual(EMPTY_HOME);

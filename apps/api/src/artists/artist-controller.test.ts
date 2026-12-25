@@ -14,7 +14,7 @@ const cache = vi.hoisted(() => ({
 const track = vi.hoisted(() => vi.fn());
 
 vi.mock("../config", () => ({
-    loadPocketBaseConfig: () => ({
+    loadPocketbaseConfig: () => ({
         email: "owner@example.com",
         password: "test-password",
         url: "http://pocketbase.invalid",

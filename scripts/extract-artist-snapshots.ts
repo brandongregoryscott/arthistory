@@ -277,7 +277,7 @@ async function importSnapshots(
 
         if (!response.ok) {
             throw new Error(
-                `PocketBase ${method} ${path}: HTTP ${response.status}`
+                `Pocketbase ${method} ${path}: HTTP ${response.status}`
             );
         }
 

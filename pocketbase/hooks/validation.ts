@@ -71,6 +71,6 @@ const validateCaptureDates = (record: ValidationRecord) => {
     }
 };
 
-// PocketBase handlers load this module as a namespace.
+// Pocketbase handlers load this module as a namespace.
 // eslint-disable-next-line collation/export-matches-filename
 export { validateArtist, validateSnapshot, validateSongSnapshot };

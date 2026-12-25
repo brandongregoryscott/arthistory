@@ -1,19 +1,19 @@
-import PocketBase, { ClientResponseError } from "pocketbase";
-import type { PocketBaseConfig } from "../config";
+import Pocketbase, { ClientResponseError } from "pocketbase";
+import type { PocketbaseConfig } from "../config";
 
 /** Rows to ask for at a time when reading a whole collection. */
 const PAGE_SIZE = 500;
 
-class PocketBaseClient {
-    readonly #client: PocketBase;
+class PocketbaseClient {
+    readonly #client: Pocketbase;
 
-    readonly #config: PocketBaseConfig;
+    readonly #config: PocketbaseConfig;
 
     #authentication: Promise<unknown> | undefined;
 
-    constructor(config: PocketBaseConfig) {
+    constructor(config: PocketbaseConfig) {
         this.#config = config;
-        this.#client = new PocketBase(config.url);
+        this.#client = new Pocketbase(config.url);
         // Shared server client: independent requests must not cancel each other.
         this.#client.autoCancellation(false);
 
@@ -50,7 +50,7 @@ class PocketBaseClient {
         }
     }
 
-    async run<T>(operation: (pb: PocketBase) => Promise<T>): Promise<T> {
+    async run<T>(operation: (pb: Pocketbase) => Promise<T>): Promise<T> {
         await this.#authenticate();
 
         try {
@@ -86,4 +86,4 @@ class PocketBaseClient {
     }
 }
 
-export { PAGE_SIZE, PocketBaseClient };
+export { PAGE_SIZE, PocketbaseClient };

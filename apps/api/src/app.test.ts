@@ -75,7 +75,7 @@ describe("app", () => {
         const { HomeController } = await import("./stories/home-controller.js");
 
         // Stub dependencies before Express captures the controllers, then exercise
-        // the actual HTTP router without contacting PocketBase.
+        // the actual HTTP router without contacting Pocketbase.
         vi.spyOn(HomeController, "get").mockImplementation(respond("home"));
         vi.spyOn(MetaController, "latest").mockImplementation(
             respond("latest")

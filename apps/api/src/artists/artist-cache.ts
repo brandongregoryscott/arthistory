@@ -1,7 +1,7 @@
 import type { RecordModel } from "pocketbase";
-import type { PocketBaseClient } from "../storage/pocket-base-client";
+import type { PocketbaseClient } from "../storage/pocketbase-client";
 import type { ArtistRecord, IndexLimits } from "./artist-search-index";
-import { PAGE_SIZE } from "../storage/pocket-base-client";
+import { PAGE_SIZE } from "../storage/pocketbase-client";
 import {
     ARTIST_RECORD_FIELDS,
     ArtistSearchIndex,
@@ -9,7 +9,7 @@ import {
 } from "./artist-search-index";
 
 type CacheOptions = {
-    client: PocketBaseClient;
+    client: PocketbaseClient;
     limits?: IndexLimits;
     refreshMs?: number;
 };
@@ -17,7 +17,7 @@ type CacheOptions = {
 const DEFAULT_REFRESH_MS = 60000;
 
 class ArtistCache {
-    readonly #client: PocketBaseClient;
+    readonly #client: PocketbaseClient;
 
     readonly #limits: IndexLimits;
 
@@ -110,7 +110,7 @@ class ArtistCache {
 
                 if (historyOnly) {
                     // Any matching back-relation is enough. Filtering its artist
-                    // field lets PocketBase use the covering artist/week index.
+                    // field lets Pocketbase use the covering artist/week index.
                     filters.push("snapshots_via_artist.artist ?!= ''");
                 }
 

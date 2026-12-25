@@ -1,14 +1,14 @@
 import type { RecordModel } from "pocketbase";
 import { isEmpty } from "lodash-es";
 import { ClientResponseError } from "pocketbase";
-import type { PocketBaseClient } from "../storage/pocket-base-client";
+import type { PocketbaseClient } from "../storage/pocketbase-client";
 import type { ArtistPage } from "./artist-page";
 import type { ArtistRecord } from "./artist-search-index";
 import { ArtistPageClient, parseSpotifyArtistId } from "./artist-page";
 import { ARTIST_RECORD_FIELDS } from "./artist-search-index";
 
 type RegistryOptions = {
-    client: PocketBaseClient;
+    client: PocketbaseClient;
     pages?: Pick<ArtistPageClient, "read">;
 };
 
@@ -27,7 +27,7 @@ type CreateArtistOptions = {
 const FIELDS = `${ARTIST_RECORD_FIELDS},nextAttemptAt,prioritized`;
 
 class ArtistRegistry {
-    readonly #client: PocketBaseClient;
+    readonly #client: PocketbaseClient;
 
     readonly #pages: Pick<ArtistPageClient, "read">;
 

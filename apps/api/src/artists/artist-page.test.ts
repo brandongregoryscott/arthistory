@@ -107,7 +107,7 @@ describe("artist-page", () => {
             }
         );
 
-        it("reads embedded songs with both Node and PocketBase base64 decoders", () => {
+        it("reads embedded songs with both Node and Pocketbase base64 decoders", () => {
             const page = parseArtistPage(FIXTURE, ID);
 
             expect(page.songs).toEqual([

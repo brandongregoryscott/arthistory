@@ -1,5 +1,5 @@
-// PocketBase owns this schema change and runs each migration in a transaction.
-// Use SQL inside PocketBase to convert all rows without loading history into RAM.
+// Pocketbase owns this schema change and runs each migration in a transaction.
+// Use SQL inside Pocketbase to convert all rows without loading history into RAM.
 migrate(
     (app) => {
         // Freeze the historical sentinel independently of application code.
