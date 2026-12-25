@@ -1,89 +1,89 @@
-import type { SnapshotResolution } from "@repo/common";
-import type { Request, Response } from "express";
+import type {
+    ArtistSnapshot,
+    ArtistWithTrackingStatus,
+    SnapshotResolution,
+    SongHistoryObservation,
+} from "@repo/common";
 import {
+    Controller,
+    Get,
+    HttpCode,
+    Inject,
+    Param,
+    Post,
+    Query,
+    UseInterceptors,
+} from "@nestjs/common";
+import {
+    GET_ARTIST_BY_SLUG_ROUTE,
+    GET_ARTIST_SNAPSHOTS_ROUTE,
     isSnapshotResolution,
     isSpotifyId,
+    LIST_ARTISTS_ROUTE,
+    LIST_SONG_SNAPSHOTS_ROUTE,
+    REQUEST_ARTIST_ROUTE,
+    SEARCH_ARTISTS_BY_NAME_ROUTE,
     ValidationError,
 } from "@repo/common";
 import { isEmpty, isString, uniq } from "lodash-es";
+import { ApiResponseInterceptor } from "../utilities/api-response-interceptor";
 import { parseArtistId } from "../utilities/parse-artist-id";
-import { Responses } from "../utilities/responses";
-import { normalizeSearchQuery } from "./artist-search-index";
+import { parseSearchName } from "./artist-search-index";
 import { ArtistService } from "./artist-service";
 
+@Controller()
+@UseInterceptors(ApiResponseInterceptor)
 class ArtistController {
-    static async getArtistBySlug(
-        request: Request<{ slug: string }>,
-        response: Response
-    ): Promise<Response> {
-        const artist = await ArtistService.getArtistBySlug(request.params.slug);
+    readonly #artistService: ArtistService;
 
-        return Responses.ok(response, artist);
+    constructor(@Inject(ArtistService) artistService: ArtistService) {
+        this.#artistService = artistService;
     }
 
-    static async getArtistSnapshots(
-        request: Request,
-        response: Response
-    ): Promise<Response> {
-        const id = parseArtistId(request.params.id);
+    // Has to stay above the routes with an :id, which would match an artist called "snapshots".
+    @Get(GET_ARTIST_BY_SLUG_ROUTE)
+    getArtistBySlug(@Param("slug") slug: string): ArtistWithTrackingStatus {
+        return this.#artistService.getArtistBySlug(slug);
+    }
 
-        const resolution = parseResolution(request.query.resolution);
-
-        const snapshots = await ArtistService.listArtistSnapshots({
-            ids: [id],
-            resolution,
+    @Get(GET_ARTIST_SNAPSHOTS_ROUTE)
+    async getArtistSnapshots(
+        @Param("id") id: string,
+        @Query("resolution") resolution: unknown
+    ): Promise<ArtistSnapshot[]> {
+        return this.#artistService.getArtistSnapshots({
+            id: parseArtistId(id),
+            resolution: parseResolution(resolution),
         });
-
-        return Responses.ok(response, snapshots);
     }
 
-    static async listArtists(request: Request, response: Response) {
-        const ids = parseArtistIds(request.query.ids);
-
-        if (isEmpty(ids)) {
-            return Responses.ok(response, {});
-        }
-
-        const artists = await ArtistService.listArtists({
-            ids,
-        });
-
-        return Responses.ok(response, artists);
+    @Get(LIST_ARTISTS_ROUTE)
+    listArtists(
+        @Query("ids") ids: unknown
+    ): Record<string, ArtistWithTrackingStatus> {
+        return this.#artistService.listArtists({ ids: parseArtistIds(ids) });
     }
 
-    static async listSongSnapshots(
-        request: Request,
-        response: Response
-    ): Promise<Response> {
-        const id = parseArtistId(request.params.id);
-
-        const snapshots = await ArtistService.listSongSnapshots({ id });
-
-        return Responses.ok(response, snapshots);
+    @Get(LIST_SONG_SNAPSHOTS_ROUTE)
+    async listSongSnapshots(
+        @Param("id") id: string
+    ): Promise<SongHistoryObservation[]> {
+        return this.#artistService.listSongSnapshots({ id: parseArtistId(id) });
     }
 
-    static async requestArtist(
-        request: Request,
-        response: Response
-    ): Promise<Response> {
-        const id = parseArtistId(request.params.id);
-
-        const artist = await ArtistService.trackArtist(id);
-
-        return Responses.ok(response, artist);
+    @HttpCode(200)
+    @Post(REQUEST_ARTIST_ROUTE)
+    async requestArtist(
+        @Param("id") id: string
+    ): Promise<ArtistWithTrackingStatus> {
+        return this.#artistService.trackArtist(parseArtistId(id));
     }
 
-    static async searchArtistsByName(
-        request: Request,
-        response: Response
-    ): Promise<Response> {
-        normalizeSearchQuery(request.query.name);
-
-        const artists = await ArtistService.searchArtists(
-            request.query.name as string
-        );
-
-        return Responses.ok(response, artists);
+    @Get(SEARCH_ARTISTS_BY_NAME_ROUTE)
+    searchArtistsByName(
+        @Query("name") name: unknown
+    ): ArtistWithTrackingStatus[] {
+        return this.#artistService.searchArtists(parseSearchName(name));
     }
 }
 

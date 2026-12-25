@@ -1,8 +1,4 @@
-import type {
-    ApiError,
-    ApiErrorResponse,
-    ApiSuccessResponse,
-} from "@repo/common";
+import type { ApiError, ApiErrorResponse } from "@repo/common";
 import type { Response } from "express";
 import { UnhandledError } from "@repo/common";
 
@@ -23,10 +19,6 @@ class Responses {
         error: ApiError
     ): Response<ApiErrorResponse> {
         return sendError(response, 404, error);
-    }
-
-    static ok<T>(response: Response, data: T): Response<ApiSuccessResponse<T>> {
-        return response.status(200).json({ data, error: null });
     }
 
     static tooManyRequests(

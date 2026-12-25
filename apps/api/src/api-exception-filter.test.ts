@@ -1,7 +1,11 @@
+import "reflect-metadata";
 import type { ApiError } from "@repo/common";
 import type { Express } from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { Module } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { ExpressAdapter } from "@nestjs/platform-express";
 import {
     ErrorName,
     NotFoundError,
@@ -10,7 +14,7 @@ import {
 } from "@repo/common";
 import express from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { errorHandler } from "./error-handler";
+import { ApiExceptionFilter } from "./api-exception-filter";
 import { createLogger, requestLogging } from "./logger";
 import { Responses } from "./utilities/responses";
 
@@ -25,6 +29,9 @@ const publicInternalError = {
         name: ErrorName.ERROR_UNHANDLED,
     },
 };
+
+@Module({})
+class EmptyModule {}
 
 const createApp = () => {
     const lines: string[] = [];
@@ -50,6 +57,23 @@ const serve = async (app: Express) => {
     });
 
     return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+};
+
+/** Nest hands errors from anywhere in the Express app to its global filters. */
+const serveWithFilter = async (app: Express) => {
+    const nest = await NestFactory.create(
+        EmptyModule,
+        new ExpressAdapter(app),
+        {
+            bodyParser: false,
+            logger: false,
+        }
+    );
+
+    nest.useGlobalFilters(new ApiExceptionFilter());
+    await nest.init();
+
+    return serve(app);
 };
 
 describe("HTTP error responses", () => {
@@ -83,9 +107,7 @@ describe("HTTP error responses", () => {
             throw error;
         });
 
-        app.use(errorHandler);
-
-        const origin = await serve(app);
+        const origin = await serveWithFilter(app);
 
         const response = await fetch(`${origin}/provider`);
         const body: unknown = await response.json();
@@ -137,9 +159,7 @@ describe("HTTP error responses", () => {
             });
         }
 
-        app.use(errorHandler);
-
-        const origin = await serve(app);
+        const origin = await serveWithFilter(app);
 
         for (const environment of ["development", "production"]) {
             vi.stubEnv("NODE_ENV", environment);
@@ -178,9 +198,7 @@ describe("HTTP error responses", () => {
             });
         }
 
-        app.use(errorHandler);
-
-        const origin = await serve(app);
+        const origin = await serveWithFilter(app);
 
         for (const [index, testCase] of testCases.entries()) {
             const response = await fetch(`${origin}/expected/${index}`);

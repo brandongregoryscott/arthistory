@@ -240,7 +240,7 @@ class ArtistSearchIndex {
     }
 
     search(input: string): ArtistWithTrackingStatus[] {
-        const query = normalizeSearchQuery(input);
+        const query = normalizeArtistName(parseSearchName(input));
 
         if (isEmpty(query)) {
             return [];
@@ -276,14 +276,14 @@ const normalizeArtistName = (name: string) => {
     return isEmpty(letters) ? folded : letters;
 };
 
-const normalizeSearchQuery = (input: unknown) => {
+const parseSearchName = (input: unknown): string => {
     if (!isString(input) || input.length > MAX_QUERY_LENGTH) {
         throw new ValidationError(
             `Search name must be a string of at most ${MAX_QUERY_LENGTH} characters.`
         );
     }
 
-    return normalizeArtistName(input);
+    return input;
 };
 
 const toArtist = (
@@ -331,7 +331,7 @@ export {
     ARTIST_RECORD_FIELDS,
     ArtistSearchIndex,
     MAX_INDEX_ARTISTS,
-    normalizeSearchQuery,
+    parseSearchName,
     toArtist,
 };
 export type { ArtistRecord, IndexLimits };

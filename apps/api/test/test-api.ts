@@ -13,24 +13,21 @@ type TestApi = {
 
 /** Starts the real app on free ports. Set its environment first, since it's read on import. */
 const startTestApi = async (): Promise<TestApi> => {
-    const { app, metrics } = await import("../src/app.js");
-    const { artistCache } = await import("../src/artists/artist-service.js");
+    const { createApp } = await import("../src/app.js");
+    const { app, metrics, nest } = await createApp();
 
-    await artistCache.start((error) => {
-        throw error;
-    });
+    await nest.listen(0, "127.0.0.1");
 
-    const server = await listen(app);
     const metricsServer = await listen(metrics.app);
 
     return {
         app,
         metricsOrigin: getOrigin(metricsServer),
-        origin: getOrigin(server),
+        origin: getOrigin(nest.getHttpServer()),
         registry: metrics.registry,
         stop: async () => {
-            artistCache.stop();
-            await Promise.all([close(server), close(metricsServer)]);
+            nest.getHttpServer().closeAllConnections();
+            await Promise.all([nest.close(), close(metricsServer)]);
         },
     };
 };

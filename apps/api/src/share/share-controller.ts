@@ -1,29 +1,38 @@
-import type { Request, Response } from "express";
-import { NotFoundError } from "@repo/common";
-import { shareService } from ".";
+import type { Response } from "express";
+import { Controller, Get, Inject, Param, Res } from "@nestjs/common";
+import {
+    GET_SHARED_ARTIST_IMAGE_ROUTE,
+    GET_SHARED_ARTIST_PAGE_ROUTE,
+    NotFoundError,
+} from "@repo/common";
 import { logRequestError } from "../logger";
 import { parseArtistId } from "../utilities/parse-artist-id";
-import { Responses } from "../utilities/responses";
+import { ShareService } from "./share-service";
 
 /** Link previews may be refreshed while they're shown, so the card can be kept a while. */
 const IMAGE_MAX_AGE_SECONDS = 24 * 60 * 60;
 
+/** Sends its own responses, because Nest's `@Header` would let errors be cached too. */
+@Controller()
 class ShareController {
-    static async getArtistImage(
-        request: Request,
-        response: Response
-    ): Promise<Response> {
-        const id = parseArtistId(request.params.id);
-        const image = await shareService.getImage(id);
+    readonly #shareService: ShareService;
+
+    constructor(@Inject(ShareService) shareService: ShareService) {
+        this.#shareService = shareService;
+    }
+
+    @Get(GET_SHARED_ARTIST_IMAGE_ROUTE)
+    async getArtistImage(
+        @Param("id") id: string,
+        @Res() response: Response
+    ): Promise<void> {
+        const image = await this.#shareService.getImage(parseArtistId(id));
 
         if (image === undefined) {
-            return Responses.notFound(
-                response,
-                new NotFoundError("This artist isn't tracked.")
-            );
+            throw new NotFoundError("This artist isn't tracked.");
         }
 
-        return response
+        response
             .status(200)
             .type("png")
             .setHeader(
@@ -33,16 +42,17 @@ class ShareController {
             .send(Buffer.from(image));
     }
 
-    static async getArtistPage(
-        request: Request,
-        response: Response
-    ): Promise<Response> {
-        const page = await shareService.getPage(request.params.id, (error) =>
+    @Get(GET_SHARED_ARTIST_PAGE_ROUTE)
+    async getArtistPage(
+        @Param("id") idOrSlug: string,
+        @Res() response: Response
+    ): Promise<void> {
+        const page = await this.#shareService.getPage(idOrSlug, (error) =>
             logRequestError(response, error)
         );
 
         // The web app's own page is never cached, since each deploy renames its assets.
-        return response
+        response
             .status(200)
             .type("html")
             .setHeader("Cache-Control", "no-cache")
