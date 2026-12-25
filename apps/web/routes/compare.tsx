@@ -5,6 +5,7 @@ import {
     getCurveScale,
     getWeeklyPoints,
     isRecent,
+    DEFAULT_PALETTE,
 } from "@repo/common";
 import { createFileRoute } from "@tanstack/react-router";
 import { isString, without } from "lodash-es";
@@ -16,7 +17,6 @@ import { GUTTER, PageLayout } from "@/components/page-layout";
 import { ScaleToggle } from "@/components/scale-toggle";
 import { useComparedArtists } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
-import { DEFAULT_PALETTE } from "@/utils/artist-palette";
 import { parseComparedIds } from "@/utils/parse-compared-ids";
 
 type CompareSearch = {

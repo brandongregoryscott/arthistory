@@ -1,7 +1,7 @@
 import type { ArtistCover, Home } from "@repo/common";
+import { getArtistPalette } from "@repo/common";
 import { describe, expect, it } from "vitest";
 import { ArtistCoverUtils } from "./artist-cover-utils";
-import { getArtistPalette } from "./artist-palette";
 
 const cover = (id: string): ArtistCover => ({
     curve: [],

@@ -1,6 +1,6 @@
 import { sortBy } from "lodash-es";
 import { describe, expect, it } from "vitest";
-import { ARTIST_PALETTES, getArtistPalette } from "./artist-palette";
+import { ARTIST_PALETTES, getArtistPalette } from "./artist-palette.js";
 
 const luminance = (color: string) => {
     const [red = 0, green = 0, blue = 0] = [1, 3, 5]

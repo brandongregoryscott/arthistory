@@ -1,7 +1,6 @@
-import type { HistoryPoint } from "@repo/common";
+import type { HistoryPoint, ArtistPalette } from "@repo/common";
 import { Box } from "@chakra-ui/react";
 import { DateUtils, NumberUtils } from "@repo/common";
-import type { ArtistPalette } from "@/utils/artist-palette";
 
 type ChartTooltipProps = {
     palette: ArtistPalette;

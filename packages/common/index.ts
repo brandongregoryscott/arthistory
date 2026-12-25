@@ -5,6 +5,7 @@ export * from "./constants/index.js";
 export * from "./curve/index.js";
 export * from "./formatting/index.js";
 export * from "./home/index.js";
+export * from "./palette/index.js";
 export * from "./readings/index.js";
 export * from "./song-history/index.js";
 export * from "./validation/index.js";

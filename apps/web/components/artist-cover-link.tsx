@@ -1,9 +1,13 @@
 import type { ArtistCover } from "@repo/common";
 import { Link as ChakraLink, Flex, Text } from "@chakra-ui/react";
-import { DateUtils, isRecent, NumberUtils } from "@repo/common";
+import {
+    DateUtils,
+    isRecent,
+    NumberUtils,
+    getArtistPalette,
+} from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { Analytics } from "@/utils/analytics";
-import { getArtistPalette } from "@/utils/artist-palette";
 import { CoverArt } from "./cover-art";
 
 type ArtistCoverLinkProps = {

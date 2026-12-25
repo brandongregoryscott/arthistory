@@ -1,4 +1,4 @@
-import { hash } from "./hash";
+import { hash } from "./hash.js";
 
 /** `background` fills the page, `foreground` is text and the chart line on top of it. `tone` shades covers. */
 type ArtistPalette = {

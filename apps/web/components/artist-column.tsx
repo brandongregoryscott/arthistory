@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from "react";
 import { Flex, IconButton } from "@chakra-ui/react";
+import { getArtistPalette } from "@repo/common";
 import { X } from "lucide-react";
-import { getArtistPalette } from "@/utils/artist-palette";
 
 type ArtistColumnProps = {
     id: string;

@@ -2,8 +2,11 @@
     "description": "API for the arthistory application",
     "type": "commonjs",
     "dependencies": {
+        "@fontsource/big-shoulders-display": "5.3.1",
+        "@fontsource/instrument-sans": "5.3.1",
         "@prometheus-io/client": "0.16.1",
         "@repo/common": "*",
+        "@resvg/resvg-wasm": "2.6.2",
         "cors": "2.8.5",
         "dotenv": "16.3.1",
         "esbuild": "0.28.2",
@@ -12,7 +15,8 @@
         "fuse.js": "7.5.0",
         "lodash-es": "4.17.23",
         "pino": "10.4.0",
-        "pocketbase": "0.28.1"
+        "pocketbase": "0.28.1",
+        "satori": "0.67.1"
     },
     "devDependencies": {
         "@repo/typescript-config": "*",
@@ -28,7 +32,7 @@
     "name": "api",
     "private": true,
     "scripts": {
-        "build": "esbuild src/server.ts --bundle --platform=node --target=node26 --outfile=dist/server.js && npm run build:scripts",
+        "build": "esbuild src/server.ts --bundle --platform=node --target=node26 --loader:.wasm=binary --loader:.woff=binary --outfile=dist/server.js && npm run build:scripts",
         "build:scripts": "esbuild \"src/scripts/*.ts\" --bundle --platform=node --target=node26 --outbase=src/scripts --outdir=dist/scripts",
         "clean": "rm -rf dist",
         "dev": "concurrently --names esbuild,nodemon \"npm run build -- --watch\" \"nodemon -q dist/server.js\"",

@@ -8,6 +8,8 @@ import {
     LIST_SONG_SNAPSHOTS_ROUTE,
     GET_HOME_ROUTE,
     GET_LATEST_META_ROUTE,
+    GET_SHARED_ARTIST_IMAGE_ROUTE,
+    GET_SHARED_ARTIST_PAGE_ROUTE,
 } from "@repo/common";
 import cors from "cors";
 import express from "express";
@@ -17,6 +19,7 @@ import { createMetrics } from "./create-metrics";
 import { errorHandler } from "./error-handler";
 import { requestLogging } from "./logger";
 import { MetaController } from "./meta/meta-controller";
+import { ShareController } from "./share/share-controller";
 import { HomeController } from "./stories/home-controller";
 import { rateLimiters } from "./utilities/rate-limiters";
 
@@ -34,6 +37,11 @@ app.use(cors());
 app.get("/health", (_request: Request, response: Response): Response =>
     response.json({ ok: true })
 );
+
+// Before the limiter: the web host proxies every visit to an artist page here, from a few addresses.
+app.get(GET_SHARED_ARTIST_PAGE_ROUTE, ShareController.getArtistPage);
+
+app.get(GET_SHARED_ARTIST_IMAGE_ROUTE, ShareController.getArtistImage);
 
 app.use(rateLimiters.read);
 

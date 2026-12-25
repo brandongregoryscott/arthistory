@@ -4,12 +4,12 @@ import {
     getLatestWeeklyGain,
     NumberUtils,
     toHistoryPoints,
+    getArtistPalette,
 } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useGetArtistSnapshots } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
-import { getArtistPalette } from "@/utils/artist-palette";
 import { HeroHeading } from "./hero-heading";
 import { CHART_HEIGHT_PX, HistoryChart } from "./history-chart";
 import { GUTTER } from "./page-layout";

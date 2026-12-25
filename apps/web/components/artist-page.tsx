@@ -7,6 +7,9 @@ import {
     isSpotifyId,
     isValidationError,
     toHistoryPoints,
+    DEFAULT_PALETTE,
+    getArtistPalette,
+    getArtistName,
 } from "@repo/common";
 import { useMemo } from "react";
 import { useTitle } from "react-use";
@@ -16,8 +19,6 @@ import {
     useListSongSnapshots,
     useTrackArtistView,
 } from "@/hooks";
-import { DEFAULT_PALETTE, getArtistPalette } from "@/utils/artist-palette";
-import { getArtistName } from "@/utils/get-artist-name";
 import { ArtistDetails } from "./artist-details";
 import { ArtistHero } from "./artist-hero";
 import { HeroLoading } from "./hero-loading";

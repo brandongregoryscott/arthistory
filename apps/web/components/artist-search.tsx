@@ -1,13 +1,12 @@
 import type { ArtistWithTrackingStatus } from "@repo/common";
 import { Combobox, createListCollection, Text } from "@chakra-ui/react";
-import { parseSpotifyArtistLink } from "@repo/common";
+import { parseSpotifyArtistLink, getArtistName } from "@repo/common";
 import { useNavigate } from "@tanstack/react-router";
 import { isEmpty } from "lodash-es";
 import { useRef, useState } from "react";
 import { useDebounce } from "react-use";
 import { useFindArtists } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
-import { getArtistName } from "@/utils/get-artist-name";
 import { UntrackedArtist } from "./untracked-artist";
 
 type ArtistSearchProps = {

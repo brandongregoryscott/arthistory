@@ -1,4 +1,4 @@
-import type { ArtistWithTrackingStatus } from "@repo/common";
+import type { ArtistWithTrackingStatus } from "./types/index.js";
 
 /** The API falls back to the ID for artists whose name hasn't been collected. */
 const getArtistName = (artist: ArtistWithTrackingStatus): string =>

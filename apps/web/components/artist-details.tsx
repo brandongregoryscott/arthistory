@@ -1,6 +1,10 @@
-import type { HistoryPoint, Milestone, TopSongs } from "@repo/common";
+import type {
+    HistoryPoint,
+    Milestone,
+    TopSongs,
+    ArtistPalette,
+} from "@repo/common";
 import { Flex, Grid } from "@chakra-ui/react";
-import type { ArtistPalette } from "@/utils/artist-palette";
 import { Milestones } from "./milestones";
 import { GUTTER } from "./page-layout";
 import { PausedHistory } from "./paused-history";

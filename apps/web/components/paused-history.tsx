@@ -1,7 +1,6 @@
-import type { HistoryPoint } from "@repo/common";
+import type { HistoryPoint, ArtistPalette } from "@repo/common";
 import { Box, Text } from "@chakra-ui/react";
 import { DateUtils } from "@repo/common";
-import type { ArtistPalette } from "@/utils/artist-palette";
 import { SectionHeading } from "./section-heading";
 import { WeeklyUpdatesButton } from "./weekly-updates-button";
 

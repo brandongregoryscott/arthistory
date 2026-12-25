@@ -1,10 +1,9 @@
 import type { CurveScale } from "@repo/common";
 import { Box, Link as ChakraLink, Spinner, Text } from "@chakra-ui/react";
-import { getCurve, getCurveScale } from "@repo/common";
+import { getCurve, getCurveScale, getArtistPalette } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import type { ArtistPick } from "@/hooks";
 import { Analytics } from "@/utils/analytics";
-import { getArtistPalette } from "@/utils/artist-palette";
 import { ArtistColumn } from "./artist-column";
 import { CoverArt } from "./cover-art";
 import { LatestCount } from "./latest-count";
