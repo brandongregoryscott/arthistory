@@ -14,20 +14,6 @@ class Responses {
         return sendError(response, 400, error);
     }
 
-    static conflict(
-        response: Response,
-        error: ApiError
-    ): Response<ApiErrorResponse> {
-        return sendError(response, 409, error);
-    }
-
-    static created<T>(
-        response: Response,
-        data: T
-    ): Response<ApiSuccessResponse<T>> {
-        return response.status(201).json({ data, error: null });
-    }
-
     static internalError(response: Response): Response<ApiErrorResponse> {
         return sendError(response, 500, new UnhandledError());
     }

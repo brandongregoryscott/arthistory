@@ -51,25 +51,6 @@ class ArtistController {
         return Responses.ok(response, artists);
     }
 
-    static async listArtistSnapshots(
-        request: Request,
-        response: Response
-    ): Promise<Response> {
-        const ids = parseArtistIds(request.query.ids);
-        const resolution = parseResolution(request.query.resolution);
-
-        if (isEmpty(ids)) {
-            return Responses.ok(response, []);
-        }
-
-        const snapshots = await ArtistService.listArtistSnapshots({
-            ids,
-            resolution,
-        });
-
-        return Responses.ok(response, snapshots);
-    }
-
     static async listSongSnapshots(
         request: Request,
         response: Response

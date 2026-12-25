@@ -1,4 +1,4 @@
-import { isEmpty, orderBy } from "lodash-es";
+import { isEmpty } from "lodash-es";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestUtils } from "../../test/test-utils";
 import { PocketbaseClient } from "../storage/pocketbase-client";
@@ -65,18 +65,14 @@ const remote = (records: ReturnType<typeof record>[]) => {
 
         const cursor = /weekStart > "([^"]*)"/.exec(filter)?.[1] ?? "";
         const artist = /artist = "([^"]*)"/.exec(filter)?.[1];
-        const items =
-            url.searchParams.get("sort") === "-capturedAt"
-                ? orderBy(records, "capturedAt", "desc").slice(0, 1)
-                : records
-                      .filter(
-                          (row) =>
-                              row.artist === artist &&
-                              (isEmpty(cursor) ||
-                                  Date.parse(row.weekStart) >
-                                      Date.parse(cursor))
-                      )
-                      .slice(0, 500);
+        const items = records
+            .filter(
+                (row) =>
+                    row.artist === artist &&
+                    (isEmpty(cursor) ||
+                        Date.parse(row.weekStart) > Date.parse(cursor))
+            )
+            .slice(0, 500);
 
         return Response.json({
             items,
@@ -222,24 +218,6 @@ describe("ArtistSnapshotStore", () => {
                 timestamp: "2026-01-01T00:00:00.000Z",
             },
         ]);
-    });
-
-    it("reports actual capture freshness instead of the bucket start and handles an empty database", async () => {
-        const rows = [record(1)];
-        const source = remote(rows);
-        const store = new ArtistSnapshotStore({
-            client: new PocketbaseClient(config),
-        });
-
-        const latest = await store.latest();
-
-        rows.length = 0;
-
-        const empty = await store.latest();
-
-        expect(latest).toEqual({ timestamp: "2026-01-07T12:34:56.000Z" });
-        expect(empty).toBeUndefined();
-        expect(source.calls[0]?.searchParams.get("sort")).toBe("-capturedAt");
     });
 
     it("rejects oversized requests and read results instead of returning truncated history", async () => {

@@ -54,16 +54,12 @@ const isNotFoundError = (error: unknown): error is NotFoundError =>
 const isRateLimitError = (error: unknown): error is ApiError =>
     isApiError(error) && error.name === ErrorName.ERROR_RATE_LIMIT;
 
-const isUnhandledError = (error: unknown): error is UnhandledError =>
-    isApiError(error) && error.name === ErrorName.ERROR_UNHANDLED;
-
 export type { ApiError };
 export {
     ErrorName,
     isApiError,
     isNotFoundError,
     isRateLimitError,
-    isUnhandledError,
     isValidationError,
     NotFoundError,
     UnhandledError,

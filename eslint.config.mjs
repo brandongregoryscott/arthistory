@@ -495,6 +495,8 @@ const CONFIG = defineConfig([
             "apps/web/out/**",
             "**/node_modules/**",
             "apps/web/routeTree.gen.ts",
+            "prototypes/**",
+            "@auto_pb_backup_*/**",
         ],
     },
 ]);

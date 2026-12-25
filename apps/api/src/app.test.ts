@@ -70,16 +70,11 @@ describe("app", () => {
 
         const { ArtistController } =
             await import("./artists/artist-controller.js");
-        const { MetaController } = await import("./meta/meta-controller.js");
-
         const { HomeController } = await import("./stories/home-controller.js");
 
         // Stub dependencies before Express captures the controllers, then exercise
         // the actual HTTP router without contacting Pocketbase.
         vi.spyOn(HomeController, "get").mockImplementation(respond("home"));
-        vi.spyOn(MetaController, "latest").mockImplementation(
-            respond("latest")
-        );
         vi.spyOn(ArtistController, "requestArtist").mockImplementation(
             respond("requestArtist")
         );
@@ -97,9 +92,6 @@ describe("app", () => {
         );
         vi.spyOn(ArtistController, "listArtists").mockImplementation(
             respond("listArtists")
-        );
-        vi.spyOn(ArtistController, "listArtistSnapshots").mockImplementation(
-            respond("listArtistSnapshots")
         );
 
         const application = await import("./app.js");
@@ -164,14 +156,12 @@ describe("app", () => {
     test("unversioned routes reach their existing controllers", async () => {
         const routes = [
             ["GET", "/home", "home"],
-            ["GET", "/meta/latest", "latest"],
             ["GET", "/artists/search?name=test", "searchArtistsByName"],
             ["GET", "/artists/slugs/katseye", "getArtistBySlug"],
             ["GET", "/artists/slugs/snapshots", "getArtistBySlug"],
             ["GET", "/artists/test/snapshots", "getArtistSnapshots"],
             ["GET", "/artists/test/songs/snapshots", "listSongSnapshots"],
             ["GET", "/artists?ids=test", "listArtists"],
-            ["GET", "/artists/snapshots?ids=test", "listArtistSnapshots"],
             ["POST", "/artists/test/request", "requestArtist"],
         ] as const;
 
@@ -183,8 +173,13 @@ describe("app", () => {
         }
     });
 
-    test("removed health and versioned routes return 404", async () => {
-        for (const path of ["/healthcheck", "/v1/meta/latest", "/v1/artists"]) {
+    test("removed routes return 404", async () => {
+        for (const path of [
+            "/healthcheck",
+            "/meta/latest",
+            "/artists/snapshots",
+            "/v1/artists",
+        ]) {
             expect((await fetch(`${origin}${path}`)).status).toBe(404);
         }
     });
@@ -304,13 +299,13 @@ describe("app", () => {
             app.set("trust proxy", 0);
 
             try {
-                const first = await fetch(`${origin}/meta/latest`, {
+                const first = await fetch(`${origin}/home`, {
                     headers: headers(CLIENT),
                 });
-                const second = await fetch(`${origin}/meta/latest`, {
+                const second = await fetch(`${origin}/home`, {
                     headers: headers(OTHER_CLIENT),
                 });
-                const blocked = await fetch(`${origin}/meta/latest`, {
+                const blocked = await fetch(`${origin}/home`, {
                     headers: headers("198.51.100.12"),
                 });
 
@@ -323,13 +318,13 @@ describe("app", () => {
         });
 
         test("limits successful reads and preserves the 429 response contract", async () => {
-            const first = await fetch(`${origin}/meta/latest`, {
+            const first = await fetch(`${origin}/home`, {
                 headers: headers(),
             });
-            const second = await fetch(`${origin}/meta/latest`, {
+            const second = await fetch(`${origin}/home`, {
                 headers: headers(),
             });
-            const blocked = await fetch(`${origin}/meta/latest`, {
+            const blocked = await fetch(`${origin}/home`, {
                 headers: headers(),
             });
             const payload = await blocked.json();
@@ -346,16 +341,16 @@ describe("app", () => {
         });
 
         test("uses only the nearest forwarded client and keeps clients independent", async () => {
-            const first = await fetch(`${origin}/meta/latest`, {
+            const first = await fetch(`${origin}/home`, {
                 headers: headers(CLIENT, "203.0.113.1"),
             });
-            const second = await fetch(`${origin}/meta/latest`, {
+            const second = await fetch(`${origin}/home`, {
                 headers: headers(CLIENT, "203.0.113.2"),
             });
-            const blocked = await fetch(`${origin}/meta/latest`, {
+            const blocked = await fetch(`${origin}/home`, {
                 headers: headers(CLIENT, "203.0.113.3"),
             });
-            const independent = await fetch(`${origin}/meta/latest`, {
+            const independent = await fetch(`${origin}/home`, {
                 headers: headers(OTHER_CLIENT),
             });
 
@@ -380,7 +375,7 @@ describe("app", () => {
             }
 
             const blocked = await send();
-            const read = await fetch(`${origin}/meta/latest`, {
+            const read = await fetch(`${origin}/home`, {
                 headers: headers(),
             });
 
@@ -402,19 +397,19 @@ describe("app", () => {
                 expect(health.headers.get("RateLimit-Limit")).toBeNull();
             }
 
-            const first = await fetch(`${origin}/meta/latest`, {
+            const first = await fetch(`${origin}/home`, {
                 headers: headers(),
             });
-            const second = await fetch(`${origin}/meta/latest`, {
+            const second = await fetch(`${origin}/home`, {
                 headers: headers(),
             });
-            const blocked = await fetch(`${origin}/meta/latest`, {
+            const blocked = await fetch(`${origin}/home`, {
                 headers: headers(),
             });
             const healthy = await fetch(`${origin}/health`, {
                 headers: headers(),
             });
-            const preflight = await fetch(`${origin}/meta/latest`, {
+            const preflight = await fetch(`${origin}/home`, {
                 headers: {
                     ...headers(),
                     "Access-Control-Request-Method": "GET",
@@ -439,7 +434,7 @@ describe("app", () => {
                 headers: headers(),
                 method: "POST",
             });
-            const blocked = await fetch(`${origin}/meta/latest`, {
+            const blocked = await fetch(`${origin}/home`, {
                 headers: headers(),
             });
 

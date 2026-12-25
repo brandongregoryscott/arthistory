@@ -37,19 +37,6 @@ class PocketbaseClient {
         return new URL(this.#config.url).origin;
     }
 
-    async ready() {
-        for (const name of [
-            "artists",
-            "snapshots",
-            "sync_settings",
-            "sync_state",
-        ]) {
-            await this.run((pb) =>
-                pb.collection(name).getList(1, 1, { fields: "id" })
-            );
-        }
-    }
-
     async run<T>(operation: (pb: Pocketbase) => Promise<T>): Promise<T> {
         await this.#authenticate();
 

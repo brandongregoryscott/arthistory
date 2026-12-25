@@ -12,12 +12,7 @@ import express from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { errorHandler } from "./error-handler";
 import { createLogger, requestLogging } from "./logger";
-import { MetaController } from "./meta/meta-controller";
 import { Responses } from "./utilities/responses";
-
-vi.mock("./snapshots", () => ({
-    artistSnapshotStore: { latest: vi.fn(async () => undefined) },
-}));
 
 const SERVERS: Server[] = [];
 
@@ -71,27 +66,6 @@ describe("HTTP error responses", () => {
                     })
             )
         );
-    });
-
-    it("returns a public not-found error when latest metadata is missing", async () => {
-        const { app } = createApp();
-
-        app.get("/meta/latest", MetaController.latest);
-        app.use(errorHandler);
-
-        const origin = await serve(app);
-
-        const response = await fetch(`${origin}/meta/latest`);
-        const body: unknown = await response.json();
-
-        expect(response.status).toBe(404);
-        expect(body).toEqual({
-            data: null,
-            error: {
-                message: "Latest data could not be read",
-                name: ErrorName.ERROR_NOT_FOUND,
-            },
-        });
     });
 
     it("hides provider diagnostics while retaining correlated sanitized logs", async () => {
@@ -227,7 +201,6 @@ describe("HTTP error responses", () => {
         const testCases = [
             { send: Responses.badRequest, status: 400 },
             { send: Responses.notFound, status: 404 },
-            { send: Responses.conflict, status: 409 },
             { send: Responses.tooManyRequests, status: 429 },
         ];
         const toJSON = vi.fn(() => ({ token: PRIVATE_VALUE }));

@@ -93,18 +93,4 @@ describe("PocketbaseClient", () => {
 
         expect(fetchMock).toHaveBeenCalledTimes(3);
     });
-
-    it("checks each required collection using bounded record reads", async () => {
-        const fetchMock = vi
-            .fn()
-            .mockImplementationOnce(authResponse)
-            .mockImplementation(pageResponse);
-
-        vi.stubGlobal("fetch", fetchMock);
-
-        await new PocketbaseClient(config).ready();
-
-        expect(fetchMock).toHaveBeenCalledTimes(5);
-        expect(fetchMock.mock.calls[4]?.[0]).toContain("/sync_state/records?");
-    });
 });
