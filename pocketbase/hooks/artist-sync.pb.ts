@@ -6,9 +6,9 @@ cronAdd("artist-sync", "* * * * *", () => {
     const job = require(__hooks + "/artist-sync.js") as typeof ArtistSync;
 
     try {
-        const results = job.scheduledBatch(
-            $app as unknown as SyncApp,
-            {
+        job.scheduledBatch({
+            app: $app as unknown as SyncApp,
+            dependencies: {
                 now: () => Date.now(),
                 readPage: (id, timeoutSeconds) =>
                     (
@@ -24,39 +24,41 @@ cronAdd("artist-sync", "* * * * *", () => {
                     }),
                 token: () => $security.randomString(32),
             },
-            (milliseconds) => sleep(milliseconds)
-        );
+            onResult: (result, attempt) => {
+                const coverage = job.coverage($app as unknown as SyncApp);
 
-        for (const [index, result] of results.entries()) {
-            // eslint-disable-next-line no-console -- We need these logs to hit stdout/stdderr to be picked up by the logging service
-            console.log(
-                JSON.stringify({
-                    batchAttempt: index + 1,
-                    coverage: job.coverage($app as unknown as SyncApp),
-                    error: result.error,
-                    httpStatus: result.httpStatus,
-                    message: "Artist sync",
-                    mode: result.mode,
-                    status: result.status,
-                })
-            );
+                // eslint-disable-next-line no-console -- We need these logs to hit stdout/stdderr to be picked up by the logging service
+                console.log(
+                    JSON.stringify({
+                        artistId: result.artistId,
+                        batchAttempt: attempt,
+                        coverage,
+                        error: result.error,
+                        httpStatus: result.httpStatus,
+                        message: "Artist sync",
+                        mode: result.mode,
+                        status: result.status,
+                    })
+                );
 
-            $app.logger().info(
-                "Artist sync",
-                "status",
-                result.status,
-                "mode",
-                result.mode,
-                "artistId",
-                result.artistId,
-                "httpStatus",
-                result.httpStatus,
-                "error",
-                result.error,
-                "coverage",
-                job.coverage($app as unknown as SyncApp)
-            );
-        }
+                $app.logger().info(
+                    "Artist sync",
+                    "status",
+                    result.status,
+                    "mode",
+                    result.mode,
+                    "artistId",
+                    result.artistId,
+                    "httpStatus",
+                    result.httpStatus,
+                    "error",
+                    result.error,
+                    "coverage",
+                    coverage
+                );
+            },
+            wait: (milliseconds) => sleep(milliseconds),
+        });
     } catch {
         // eslint-disable-next-line no-console -- We need these logs to hit stdout/stdderr to be picked up by the logging service
         console.error(
