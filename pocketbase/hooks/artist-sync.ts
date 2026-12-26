@@ -3,6 +3,14 @@ import type { DataRecord, SyncApp } from "./sync-app.js";
 import { runSync } from "./run-sync.js";
 import { syncDates } from "./sync-dates.js";
 
+type BatchOptions = {
+    app: SyncApp;
+    dependencies: SyncDependencies;
+    /** Called as each artist finishes, since a large batch can run for a long time. */
+    onResult(result: ReturnType<typeof runSync>, attempt: number): void;
+    wait(milliseconds: number): void;
+};
+
 const tick = (app: SyncApp, dependencies: SyncDependencies) =>
     runSync({ app, dependencies, mode: "names" });
 
@@ -26,11 +34,8 @@ const scheduled = (
     return result.status === "idle" ? second(app, dependencies) : result;
 };
 
-const scheduledBatch = (
-    app: SyncApp,
-    dependencies: SyncDependencies,
-    wait: (milliseconds: number) => void
-) => {
+const scheduledBatch = (options: BatchOptions) => {
+    const { app, dependencies, onResult, wait } = options;
     const settings = app.findFirstRecordByData(
         "sync_settings",
         "key",
@@ -38,7 +43,6 @@ const scheduledBatch = (
     );
     const maxArtists = Math.max(1, settings.getInt("maxArtistsPerTick"));
     const intervalMs = settings.getInt("requestIntervalSeconds") * 1000;
-    const results = [];
     let preferredMode: RunOptions["mode"] | undefined;
 
     for (let attempt = 0; attempt < maxArtists; attempt += 1) {
@@ -48,7 +52,7 @@ const scheduledBatch = (
             break;
         }
 
-        results.push(result);
+        onResult(result, attempt + 1);
         preferredMode = result.mode === "names" ? "snapshots" : "names";
 
         if (
@@ -61,8 +65,6 @@ const scheduledBatch = (
 
         wait(intervalMs);
     }
-
-    return results;
 };
 
 const stampOwnerName = (record: DataRecord, now: number) => {

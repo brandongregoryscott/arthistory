@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PageResult } from "./read-artist-name.js";
 import type { SyncApp } from "./sync-app.js";
 import { TestRecord } from "../test/test-record.js";
-import { collect, tick } from "./artist-sync.js";
+import { collect, scheduledBatch, tick } from "./artist-sync.js";
 
 const ID = "6lcwlkAjBPSKnFBZjjZFJs";
 
@@ -148,6 +148,7 @@ const setup = () => {
         app,
         artist,
         dependencies,
+        settings,
         snapshots,
         songs,
         songSnapshots,
@@ -396,5 +397,29 @@ describe("weekly song collection", () => {
 
         expect(collect(app, dependencies).status).toBe("collected");
         expect(artist.getBool("prioritized")).toBe(false);
+    });
+
+    it("reports each artist before waiting for the next one", () => {
+        const { advance, app, dependencies, settings } = setup();
+        const events: string[] = [];
+
+        settings.set("maxArtistsPerTick", 3);
+        scheduledBatch({
+            app,
+            dependencies,
+            onResult: (_result, attempt) => events.push(`result ${attempt}`),
+            wait: (milliseconds) => {
+                events.push(`wait ${milliseconds}`);
+                advance("2026-11-18T12:01:00Z");
+            },
+        });
+
+        expect(events).toEqual([
+            "result 1",
+            "wait 15000",
+            "result 2",
+            "wait 15000",
+            "result 3",
+        ]);
     });
 });
