@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ArtistPageClient } from "../artists/artist-page-client";
 import type { SyncArtist, SyncMode, SyncPolicy } from "./artist-sync-store";
 import { ArtistPageHttpError } from "../artists/artist-page-client";
 import { ArtistSyncJob } from "./artist-sync-job";
@@ -10,7 +11,9 @@ const MINUTE_MS = 60 * 1000;
 const ARTIST: SyncArtist = {
     displayName: "Alex G",
     id: "artist-record",
+    metadataNextAttemptAt: "",
     metadataSource: "spotify-public-page",
+    nextAttemptAt: "2026-12-21 00:00:00.000Z",
     spotifyId: "6lcwlkAjBPSKnFBZjjZFJs",
     syncEnabled: true,
 };
@@ -48,10 +51,11 @@ const createJob = (policy: Partial<SyncPolicy> = {}) => {
         ),
         getPolicy: vi.fn(async () => ({ ...POLICY, ...policy })),
         pauseUntil: vi.fn(async () => undefined),
+        release: vi.fn(async () => undefined),
         reserve: vi.fn(async () => undefined),
         savePage: vi.fn(async () => undefined),
     };
-    const read = vi.fn(async () => PAGE);
+    const read = vi.fn<ArtistPageClient["read"]>(async () => PAGE);
     const listeners = { onError: vi.fn(), onResult: vi.fn() };
     const job = new ArtistSyncJob({ pages: { read }, store });
 
@@ -73,12 +77,15 @@ describe("ArtistSyncJob", () => {
         job.start(listeners);
         await vi.advanceTimersByTimeAsync(0);
 
-        expect(store.reserve).toHaveBeenCalledExactlyOnceWith(
-            ARTIST,
-            "snapshots",
-            NOW
-        );
-        expect(read).toHaveBeenCalledExactlyOnceWith(ARTIST.spotifyId, 20000);
+        expect(store.reserve).toHaveBeenCalledExactlyOnceWith({
+            artist: ARTIST,
+            mode: "snapshots",
+            now: NOW,
+        });
+        expect(read).toHaveBeenCalledExactlyOnceWith(ARTIST.spotifyId, {
+            signal: expect.any(AbortSignal),
+            timeoutMs: 20000,
+        });
         expect(store.savePage).toHaveBeenCalledExactlyOnceWith({
             artist: ARTIST,
             capturedAt: NOW,
@@ -155,30 +162,38 @@ describe("ArtistSyncJob", () => {
     });
 
     it.each([
-        [new Error("fetch failed"), 5 * MINUTE_MS],
-        [
-            new ArtistPageHttpError({ retryAfterMs: null, status: 500 }),
-            5 * MINUTE_MS,
-        ],
-        [
-            new ArtistPageHttpError({ retryAfterMs: 1000, status: 429 }),
-            60 * MINUTE_MS,
-        ],
-        [
-            new ArtistPageHttpError({
+        {
+            error: new Error("fetch failed"),
+            label: "a failed request",
+            retryTime: NOW + 5 * MINUTE_MS,
+        },
+        {
+            error: new ArtistPageHttpError({ retryAfterMs: null, status: 500 }),
+            label: "a server error",
+            retryTime: NOW + 5 * MINUTE_MS,
+        },
+        {
+            error: new ArtistPageHttpError({ retryAfterMs: 1000, status: 429 }),
+            label: "throttling with a short Retry-After",
+            retryTime: NOW + 60 * MINUTE_MS,
+        },
+        {
+            error: new ArtistPageHttpError({
                 retryAfterMs: 120 * MINUTE_MS,
                 status: 429,
             }),
-            120 * MINUTE_MS,
-        ],
-    ])("pauses after %s", async (error, pause) => {
+            label: "throttling with a long Retry-After",
+            retryTime: NOW + 120 * MINUTE_MS,
+        },
+    ])("pauses after $label", async (testCase) => {
+        const { error, retryTime } = testCase;
         const { job, listeners, read, store } = createJob();
 
         read.mockRejectedValue(error);
         job.start(listeners);
         await vi.advanceTimersByTimeAsync(0);
 
-        expect(store.pauseUntil).toHaveBeenCalledExactlyOnceWith(NOW + pause);
+        expect(store.pauseUntil).toHaveBeenCalledExactlyOnceWith(retryTime);
         expect(store.savePage).not.toHaveBeenCalled();
         expect(listeners.onResult).toHaveBeenCalledExactlyOnceWith({
             artistId: ARTIST.id,
@@ -212,20 +227,66 @@ describe("ArtistSyncJob", () => {
         expect(listeners.onResult).toHaveBeenCalledOnce();
     });
 
-    it("finishes the current artist when stopped, and starts no others", async () => {
+    it("releases the artist being read when stopped, and starts no others", async () => {
         const { job, listeners, read, store } = createJob();
 
-        read.mockImplementation(readSlowly);
+        read.mockImplementation(
+            (_id, options) =>
+                new Promise((_resolve, reject) => {
+                    options?.signal?.addEventListener("abort", () =>
+                        reject(new Error("aborted"))
+                    );
+                })
+        );
+
+        job.start(listeners);
+        await vi.advanceTimersByTimeAsync(500);
+        await job.stop();
+        await vi.advanceTimersByTimeAsync(10 * MINUTE_MS);
+
+        expect(store.release).toHaveBeenCalledExactlyOnceWith(
+            ARTIST,
+            "snapshots"
+        );
+        expect(store.pauseUntil).not.toHaveBeenCalled();
+        expect(store.savePage).not.toHaveBeenCalled();
+        expect(read).toHaveBeenCalledOnce();
+    });
+
+    it("still pauses when Spotify throttles a request during shutdown", async () => {
+        const { job, listeners, read, store } = createJob();
+
+        read.mockImplementation(async () => {
+            void job.stop();
+            throw new ArtistPageHttpError({ retryAfterMs: null, status: 429 });
+        });
+
+        job.start(listeners);
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(store.pauseUntil).toHaveBeenCalledOnce();
+        expect(store.release).not.toHaveBeenCalled();
+    });
+
+    it("finishes saving when stopped", async () => {
+        const { job, listeners, store } = createJob();
+        let isSaved = false;
+
+        store.savePage.mockImplementation(async () => {
+            await new Promise((resolve) => {
+                setTimeout(resolve, 1000);
+            });
+            isSaved = true;
+        });
 
         job.start(listeners);
         await vi.advanceTimersByTimeAsync(500);
 
         const stopped = job.stop();
 
-        await vi.advanceTimersByTimeAsync(10 * MINUTE_MS);
+        await vi.advanceTimersByTimeAsync(500);
         await stopped;
 
-        expect(store.savePage).toHaveBeenCalledOnce();
-        expect(read).toHaveBeenCalledOnce();
+        expect(isSaved).toBe(true);
     });
 });

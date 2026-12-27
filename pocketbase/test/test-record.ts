@@ -6,10 +6,7 @@ class TestRecord implements DataRecord {
 
     values: Record<string, unknown>;
 
-    constructor(
-        readonly collection: string,
-        stored: Record<string, unknown> = {}
-    ) {
+    constructor(stored: Record<string, unknown> = {}) {
         this.stored = stored;
         this.values = { ...stored };
     }
@@ -19,7 +16,7 @@ class TestRecord implements DataRecord {
     }
 
     original() {
-        return new TestRecord(this.collection, this.stored);
+        return new TestRecord(this.stored);
     }
 
     set(field: string, value: unknown) {

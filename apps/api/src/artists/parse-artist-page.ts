@@ -1,4 +1,5 @@
 import type { SongSnapshot } from "@repo/common";
+import { SpotifyUtils } from "@repo/common";
 import { isNumber, isString, isEmpty } from "lodash-es";
 
 type ArtistPage = {
@@ -12,12 +13,15 @@ type ArtistPage = {
     spotifyId: string;
 };
 
+/** Stored with names and readings that came from an artist's page. */
+const ARTIST_PAGE_SOURCE = "spotify-public-page";
+
 const MAX_ARTIST_PAGE_BYTES = 2 * 1024 * 1024;
 
 const MAX_DISPLAY_NAME_LENGTH = 500;
 
 const parseArtistPage = (html: string, id: string): ArtistPage => {
-    if (!/^[A-Za-z0-9]{22}$/.test(id)) {
+    if (!SpotifyUtils.isId(id)) {
         throw new Error("Expected a Spotify artist ID.");
     }
 
@@ -131,5 +135,5 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 const nullableCount = (value: unknown): null | number =>
     isNumber(value) && Number.isSafeInteger(value) && value >= 0 ? value : null;
 
-export { MAX_ARTIST_PAGE_BYTES, parseArtistPage };
+export { ARTIST_PAGE_SOURCE, MAX_ARTIST_PAGE_BYTES, parseArtistPage };
 export type { ArtistPage };

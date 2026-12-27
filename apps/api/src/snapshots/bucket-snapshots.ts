@@ -1,4 +1,5 @@
 import type { ArtistSnapshot, SnapshotResolution } from "@repo/common";
+import { DateUtils } from "@repo/common";
 import { sortBy } from "lodash-es";
 
 const bucketSnapshots = (
@@ -25,13 +26,17 @@ const bucketSnapshots = (
 };
 
 const snapshotBucket = (timestamp: string, resolution: SnapshotResolution) => {
+    if (resolution === "weekly") {
+        return new Date(
+            DateUtils.getWeekStart(Date.parse(timestamp))
+        ).toISOString();
+    }
+
     const date = new Date(timestamp);
 
     date.setUTCHours(0, 0, 0, 0);
 
-    if (resolution === "weekly") {
-        date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
-    } else if (resolution !== "daily") {
+    if (resolution !== "daily") {
         date.setUTCDate(1);
 
         if (resolution === "quarterly") {

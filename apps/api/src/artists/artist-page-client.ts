@@ -4,18 +4,25 @@ import { MAX_ARTIST_PAGE_BYTES, parseArtistPage } from "./parse-artist-page";
 
 type PageHttpErrorOptions = { retryAfterMs: null | number; status: number };
 
+type ReadPageOptions = { signal?: AbortSignal; timeoutMs?: number };
+
 const REQUEST_TIMEOUT_MS = 15000;
 
 class ArtistPageClient {
     async read(
         input: string,
-        timeoutMs = REQUEST_TIMEOUT_MS
+        options: ReadPageOptions = {}
     ): Promise<ArtistPage> {
+        const { signal, timeoutMs = REQUEST_TIMEOUT_MS } = options;
+        const timeoutSignal = AbortSignal.timeout(timeoutMs);
         const id = parseSpotifyArtistId(input);
         const response = await fetch(SpotifyUtils.getArtistUrl(id), {
             headers: { "Accept-Language": "en-US,en;q=0.9" },
             redirect: "manual",
-            signal: AbortSignal.timeout(timeoutMs),
+            signal:
+                signal === undefined
+                    ? timeoutSignal
+                    : AbortSignal.any([signal, timeoutSignal]),
         });
 
         if (!response.ok) {
@@ -46,6 +53,12 @@ class ArtistPageHttpError extends Error {
     readonly retryAfterMs: null | number;
 
     readonly status: number;
+
+    static {
+        // V8 writes the stack's header before the constructor body runs, and the logger drops
+        // stacks whose header doesn't match the name.
+        this.prototype.name = "ArtistPageHttpError";
+    }
 
     constructor(options: PageHttpErrorOptions) {
         const { retryAfterMs, status } = options;

@@ -17,6 +17,7 @@ type ArtistSyncJobOptions = {
         | "getArtist"
         | "getPolicy"
         | "pauseUntil"
+        | "release"
         | "reserve"
         | "savePage"
     >;
@@ -36,7 +37,7 @@ type ArtistSyncListeners = {
     onResult: (result: ArtistSyncResult) => void;
 };
 
-type DueArtist = { artist: SyncArtist; mode: SyncMode };
+type DueSync = { artist: SyncArtist; mode: SyncMode };
 
 /** How long to wait when nobody is due, syncing is off or something failed. */
 const IDLE_MS = 60 * 1000;
@@ -53,6 +54,8 @@ class ArtistSyncJob {
     readonly #pages: ArtistSyncJobOptions["pages"];
 
     readonly #store: ArtistSyncJobOptions["store"];
+
+    #controller = new AbortController();
 
     #isStopped = true;
 
@@ -73,18 +76,20 @@ class ArtistSyncJob {
             return;
         }
 
+        this.#controller = new AbortController();
         this.#isStopped = false;
         this.#schedule(listeners, 0);
     }
 
-    /** Waits for the current artist, who would otherwise not be tried again until tomorrow. */
+    /** Gives up on a page that is still being read, but waits for one that is being saved. */
     async stop() {
         this.#isStopped = true;
         clearTimeout(this.#timer);
+        this.#controller.abort();
         await this.#running;
     }
 
-    async #findDue(policy: SyncPolicy): Promise<DueArtist | undefined> {
+    async #findDue(policy: SyncPolicy): Promise<DueSync | undefined> {
         const now = Date.now();
 
         if (policy.cooldownUntil > now) {
@@ -149,17 +154,28 @@ class ArtistSyncJob {
         this.#timer.unref();
     }
 
-    async #sync(due: DueArtist, policy: SyncPolicy): Promise<ArtistSyncResult> {
+    async #sync(due: DueSync, policy: SyncPolicy): Promise<ArtistSyncResult> {
         const { artist, mode } = due;
         const result = { artistId: artist.id, mode };
+        const { signal } = this.#controller;
 
-        await this.#store.reserve(artist, mode, Date.now());
+        await this.#store.reserve({ artist, mode, now: Date.now() });
 
         let page: ArtistPage;
 
         try {
-            page = await this.#pages.read(artist.spotifyId, policy.timeoutMs);
+            page = await this.#pages.read(artist.spotifyId, {
+                signal,
+                timeoutMs: policy.timeoutMs,
+            });
         } catch (error) {
+            // A response from Spotify still counts, even if it arrived during shutdown.
+            if (signal.aborted && !(error instanceof ArtistPageHttpError)) {
+                await this.#store.release(artist, mode);
+
+                return { ...result, status: "skipped" };
+            }
+
             await this.#store.pauseUntil(Date.now() + getCooldown(error));
 
             return { ...result, error, status: "failed" };
@@ -195,7 +211,7 @@ const getCooldown = (error: unknown): number => {
     return Math.max(minimum, error.retryAfterMs ?? 0);
 };
 
-const isStillDue = (current: SyncArtist, due: DueArtist) =>
+const isStillDue = (current: SyncArtist, due: DueSync) =>
     current.spotifyId === due.artist.spotifyId &&
     (due.mode === "names" ? isEmpty(current.displayName) : current.syncEnabled);
 

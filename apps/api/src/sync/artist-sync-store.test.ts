@@ -14,7 +14,9 @@ const NOW = Date.UTC(2026, 10, 18, 12);
 const ARTIST: SyncArtist = {
     displayName: "Alex G",
     id: "artist000000001",
+    metadataNextAttemptAt: "2026-11-15 00:00:00.000Z",
     metadataSource: "spotify-public-page",
+    nextAttemptAt: "2026-11-16 00:00:00.000Z",
     spotifyId: "6lcwlkAjBPSKnFBZjjZFJs",
     syncEnabled: true,
 };
@@ -198,6 +200,25 @@ describe("ArtistSyncStore", () => {
             },
         ]);
     });
+
+    it.each([
+        { field: "nextAttemptAt", mode: "snapshots" },
+        { field: "metadataNextAttemptAt", mode: "names" },
+    ] as const)(
+        "puts back the $field it reserved for $mode",
+        async (testCase) => {
+            const { field, mode } = testCase;
+            const { store, writes } = setup();
+
+            await store.reserve({ artist: ARTIST, mode, now: NOW });
+            await store.release(ARTIST, mode);
+
+            expect(writes.map((write) => write.body?.[field])).toEqual([
+                "2026-11-19T12:00:00.000Z",
+                ARTIST[field],
+            ]);
+        }
+    );
 
     it("asks for the artists visitors requested first", async () => {
         const { reads, store } = setup({ artists: [ARTIST] });

@@ -45,7 +45,7 @@ describe("artist slugs", () => {
 
     describe("assignSlug", () => {
         const createArtist = (values: Record<string, string>) => {
-            const artist = new TestRecord("artists");
+            const artist = new TestRecord();
 
             artist.values = values;
 

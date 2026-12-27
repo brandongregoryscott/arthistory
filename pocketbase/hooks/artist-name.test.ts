@@ -11,7 +11,7 @@ const STORED = {
 };
 
 const update = (changes: Record<string, unknown>) => {
-    const record = new TestRecord("artists", STORED);
+    const record = new TestRecord(STORED);
 
     Object.assign(record.values, changes);
     stampOwnerName(record, NOW);

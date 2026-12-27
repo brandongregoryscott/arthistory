@@ -1,9 +1,10 @@
 import type { BatchService } from "pocketbase";
-import { DateUtils } from "@repo/common";
+import { DateUtils, DAY_MS, WEEK_MS } from "@repo/common";
 import { isEmpty } from "lodash-es";
 import type { ArtistPage } from "../artists/parse-artist-page";
 import type { PocketbaseClient } from "../storage/pocketbase-client";
 import { MISSING_METRIC } from "../../../../pocketbase/hooks/missing-metric.js";
+import { ARTIST_PAGE_SOURCE } from "../artists/parse-artist-page";
 import { createPocketbaseRecordId } from "../utilities/create-pocketbase-record-id";
 
 /** Artists without a name only need one looked up. The others get a weekly snapshot. */
@@ -12,7 +13,9 @@ type SyncMode = "names" | "snapshots";
 type SyncArtist = {
     displayName: string;
     id: string;
+    metadataNextAttemptAt: string;
     metadataSource: string;
+    nextAttemptAt: string;
     spotifyId: string;
     syncEnabled: boolean;
 };
@@ -32,6 +35,12 @@ type SavePageOptions = {
     page: ArtistPage;
 };
 
+type ReserveOptions = {
+    artist: SyncArtist;
+    mode: SyncMode;
+    now: number;
+};
+
 type SettingsRecord = {
     enabled: boolean;
     namesBackfillEnabled: boolean;
@@ -49,14 +58,19 @@ type StoredWeek = {
     songSnapshotIds: string[];
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+type ReadWeekOptions = {
+    weekStart: number;
+} & Pick<SavePageOptions, "artist" | "page">;
 
-const ARTIST_FIELDS = "id,spotifyId,displayName,metadataSource,syncEnabled";
+type WriteOptions = {
+    batch: BatchService;
+    stored: StoredWeek;
+} & SavePageOptions;
+
+const ARTIST_FIELDS =
+    "id,spotifyId,displayName,metadataSource,syncEnabled,nextAttemptAt,metadataNextAttemptAt";
 
 const GLOBAL_FILTER = "key = 'global'";
-
-/** Names the owner set are never replaced. */
-const PAGE_SOURCE = "spotify-public-page";
 
 class ArtistSyncStore {
     readonly #client: PocketbaseClient;
@@ -138,12 +152,23 @@ class ArtistSyncStore {
         );
     }
 
+    /** Undoes `reserve`, for an artist whose page was never read. */
+    async release(artist: SyncArtist, mode: SyncMode): Promise<void> {
+        await this.#client.run((pb) =>
+            pb.collection("artists").update(
+                artist.id,
+                mode === "names"
+                    ? {
+                          metadataNextAttemptAt: artist.metadataNextAttemptAt,
+                      }
+                    : { nextAttemptAt: artist.nextAttemptAt }
+            )
+        );
+    }
+
     /** Moves the artist's next attempt to tomorrow, so one who keeps failing can't hold up the rest. */
-    async reserve(
-        artist: SyncArtist,
-        mode: SyncMode,
-        now: number
-    ): Promise<void> {
+    async reserve(options: ReserveOptions): Promise<void> {
+        const { artist, mode, now } = options;
         const tomorrow = toIsoString(now + DAY_MS);
 
         await this.#client.run((pb) =>
@@ -173,17 +198,18 @@ class ArtistSyncStore {
         }
 
         const weekStart = DateUtils.getWeekStart(capturedAt);
-        const stored = await this.#readWeek(artist, page, weekStart);
+        const stored = await this.#readWeek({ artist, page, weekStart });
 
         await this.#client.run((pb) => {
             const batch = pb.createBatch();
+            const writeOptions = { ...options, batch, stored };
 
-            addSnapshot(batch, options, stored);
-            addSongs(batch, options, stored);
+            addSnapshot(writeOptions);
+            addSongs(writeOptions);
             batch.collection("artists").update(artist.id, {
                 ...changes,
                 lastSuccessAt: toIsoString(capturedAt),
-                nextAttemptAt: toIsoString(weekStart + 7 * DAY_MS),
+                nextAttemptAt: toIsoString(weekStart + WEEK_MS),
                 // Only the first sync after a request goes ahead of other artists.
                 prioritized: false,
             });
@@ -201,11 +227,8 @@ class ArtistSyncStore {
     }
 
     /** What's already saved, since an artist can be synced twice in a week. */
-    async #readWeek(
-        artist: SyncArtist,
-        page: ArtistPage,
-        weekStart: number
-    ): Promise<StoredWeek> {
+    async #readWeek(options: ReadWeekOptions): Promise<StoredWeek> {
+        const { artist, page, weekStart } = options;
         const songIds = (page.songs ?? []).map((song) => song.spotifyId);
 
         const listWeek = (collection: string) =>
@@ -244,12 +267,9 @@ class ArtistSyncStore {
     }
 }
 
-const addSnapshot = (
-    batch: BatchService,
-    options: SavePageOptions,
-    stored: StoredWeek
-) => {
-    const { metrics } = options.page;
+const addSnapshot = (options: WriteOptions) => {
+    const { batch, page, stored } = options;
+    const { metrics } = page;
     const row = {
         ...getReadingFields(options),
         followers: metrics.followers ?? MISSING_METRIC,
@@ -265,16 +285,14 @@ const addSnapshot = (
 };
 
 /** Replaces this week's songs. Earlier weeks stay, even for songs that are no longer on the page. */
-const addSongs = (
-    batch: BatchService,
-    options: SavePageOptions,
-    stored: StoredWeek
-) => {
+const addSongs = (options: WriteOptions) => {
+    const { batch, page, stored } = options;
+
     for (const id of stored.songSnapshotIds) {
         batch.collection("song_snapshots").delete(id);
     }
 
-    for (const { listenCount, name, spotifyId } of options.page.songs ?? []) {
+    for (const { listenCount, name, spotifyId } of page.songs ?? []) {
         const existing = stored.songs.get(spotifyId);
         const songId = existing?.id ?? createPocketbaseRecordId();
 
@@ -293,14 +311,16 @@ const addSongs = (
     }
 };
 
+/** Names the owner set are never replaced. */
 const getNameChanges = (options: SavePageOptions) => {
     const { artist, capturedAt, page } = options;
 
-    return isEmpty(artist.displayName) || artist.metadataSource === PAGE_SOURCE
+    return isEmpty(artist.displayName) ||
+        artist.metadataSource === ARTIST_PAGE_SOURCE
         ? {
               displayName: page.displayName,
               metadataNextAttemptAt: "",
-              metadataSource: PAGE_SOURCE,
+              metadataSource: ARTIST_PAGE_SOURCE,
               metadataUpdatedAt: toIsoString(capturedAt),
           }
         : {};
@@ -312,7 +332,7 @@ const getReadingFields = (options: SavePageOptions) => {
     return {
         artist: artist.id,
         capturedAt: toIsoString(capturedAt),
-        source: PAGE_SOURCE,
+        source: ARTIST_PAGE_SOURCE,
         weekStart: toIsoString(DateUtils.getWeekStart(capturedAt)),
     };
 };
