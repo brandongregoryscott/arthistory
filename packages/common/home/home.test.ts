@@ -11,6 +11,9 @@ const LAST_WEEK = NOW - WEEK_MS;
 
 const ARCHIVED = Date.UTC(2026, 0, 12);
 
+/** Just short of the audience the home page asks for. */
+const SMALL_FOLLOWERS = 999_999;
+
 const story = (kind: StoryKind, score = 1, size = 100): Story => ({
     detail: "",
     headline: kind,
@@ -38,6 +41,13 @@ const getShelves = (artists: ArtistStories[]) =>
         shelf.kind,
         ...shelf.artists.map((selected) => selected.id),
     ]);
+
+const getFeaturedByDay = (artists: ArtistStories[], days: number) =>
+    range(days).map((day) => {
+        vi.setSystemTime(NOW + day * DAY_MS);
+
+        return selectHome(artists).featured;
+    });
 
 describe("home", () => {
     beforeEach(() => {
@@ -105,11 +115,9 @@ describe("home", () => {
 
             const getKinds = (artists: ArtistStories[]) =>
                 new Set(
-                    range(14).map((day) => {
-                        vi.setSystemTime(NOW + day * DAY_MS);
-
-                        return selectHome(artists).featured?.story.kind;
-                    })
+                    getFeaturedByDay(artists, 14).map(
+                        (featured) => featured?.story.kind
+                    )
                 );
 
             expect(getKinds([...climbers, ...news])).toStrictEqual(
@@ -127,18 +135,16 @@ describe("home", () => {
                 }),
                 artist(`year-${index}`, [story("year", 0.9)], { time: NOW }),
             ]);
-            const kinds = range(14).map((day) => {
-                vi.setSystemTime(NOW + day * DAY_MS);
-
-                return selectHome(artists).featured?.story.kind;
-            });
+            const kinds = getFeaturedByDay(artists, 14).map(
+                (featured) => featured?.story.kind
+            );
 
             expect(new Set(kinds)).toStrictEqual(new Set(["climb", "year"]));
         });
 
         it("features a small artist only when nobody bigger qualifies", () => {
             const small = artist("small", [story("milestone", 9)], {
-                followers: 999_999,
+                followers: SMALL_FOLLOWERS,
                 time: LAST_WEEK,
             });
             const big = artist("big", [story("climb")], { time: LAST_WEEK });
@@ -155,7 +161,7 @@ describe("home", () => {
                 getShelves([
                     artist("lead", [story("climb")], { time: LAST_WEEK }),
                     artist("live", events, {
-                        followers: 999_999,
+                        followers: SMALL_FOLLOWERS,
                         time: LAST_WEEK,
                     }),
                 ])
@@ -163,7 +169,7 @@ describe("home", () => {
         });
 
         it("needs a real audience for growth measured against the past", () => {
-            const small = { followers: 999_999 };
+            const small = { followers: SMALL_FOLLOWERS };
 
             expect(
                 getShelves([
@@ -182,7 +188,7 @@ describe("home", () => {
         it("shows each artist once, best first, up to four to a shelf", () => {
             const surging = range(5).map((size) =>
                 artist(`surge-${size}`, [story("surge", 1, size)], {
-                    followers: 999_999,
+                    followers: SMALL_FOLLOWERS,
                     time: LAST_WEEK,
                 })
             );
