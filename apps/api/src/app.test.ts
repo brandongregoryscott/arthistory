@@ -170,6 +170,13 @@ describe("app", () => {
         pocketbase.seed("artists", ARTIST_RECORDS);
         pocketbase.seed("snapshots", SNAPSHOT_RECORDS);
         pocketbase.seed("song_snapshots", SONG_SNAPSHOT_RECORDS);
+        // Syncing is off, so the job never reads a page here.
+        pocketbase.seed("sync_settings", [
+            { enabled: false, id: "000000000000001" },
+        ]);
+        pocketbase.seed("sync_state", [
+            { cooldownUntil: "", id: "000000000000001" },
+        ]);
 
         vi.stubEnv("POCKETBASE_URL", pocketbase.origin);
         vi.stubEnv("POCKETBASE_SUPERUSER_EMAIL", "owner@example.com");

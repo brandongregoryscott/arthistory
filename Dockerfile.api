@@ -16,7 +16,6 @@ RUN npm ci
 COPY apps/api/ apps/api/
 COPY packages/common/ packages/common/
 COPY packages/typescript-config/ packages/typescript-config/
-COPY pocketbase/hooks/parse-artist-page.ts pocketbase/hooks/parse-artist-page.ts
 COPY pocketbase/hooks/missing-metric.ts pocketbase/hooks/missing-metric.ts
 COPY tsconfig.json ./
 

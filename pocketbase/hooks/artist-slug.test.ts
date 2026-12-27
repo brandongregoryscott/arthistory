@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { SyncApp } from "./sync-app.js";
+import type { RecordApp } from "./record-app.js";
 import { TestRecord } from "../test/test-record.js";
 import { assignSlug, createSlug } from "./artist-slug.js";
 
@@ -54,7 +54,7 @@ describe("artist slugs", () => {
 
         const createApp = (used: string[]) => ({
             findRecordsByFilter: vi.fn(
-                (...args: Parameters<SyncApp["findRecordsByFilter"]>) =>
+                (...args: Parameters<RecordApp["findRecordsByFilter"]>) =>
                     used.includes(String(args[5]?.slug))
                         ? [createArtist({})]
                         : []
@@ -64,7 +64,7 @@ describe("artist slugs", () => {
         it("numbers an artist whose name is taken", () => {
             const artist = createArtist({ displayName: "Luna" });
 
-            assignSlug(createApp(["luna"]) as unknown as SyncApp, artist);
+            assignSlug(createApp(["luna"]) as unknown as RecordApp, artist);
 
             expect(artist.getString("slug")).toBe("luna-2");
         });
@@ -76,7 +76,7 @@ describe("artist slugs", () => {
                 slug: "old",
             });
 
-            assignSlug(app as unknown as SyncApp, artist);
+            assignSlug(app as unknown as RecordApp, artist);
 
             expect(artist.getString("slug")).toBe("old");
             expect(app.findRecordsByFilter).not.toHaveBeenCalled();
@@ -85,7 +85,7 @@ describe("artist slugs", () => {
         it("waits for a name", () => {
             const artist = createArtist({});
 
-            assignSlug(createApp([]) as unknown as SyncApp, artist);
+            assignSlug(createApp([]) as unknown as RecordApp, artist);
 
             expect(artist.getString("slug")).toBe("");
         });

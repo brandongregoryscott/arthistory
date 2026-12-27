@@ -1,6 +1,9 @@
 import { isError } from "lodash-es";
 import { parseArgs } from "node:util";
-import { ArtistPageClient, ArtistPageHttpError } from "../artists/artist-page";
+import {
+    ArtistPageClient,
+    ArtistPageHttpError,
+} from "../artists/artist-page-client";
 
 const main = async () => {
     const { values } = parseArgs({ options: { artist: { type: "string" } } });

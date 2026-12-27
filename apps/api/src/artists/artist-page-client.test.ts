@@ -1,14 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseArtistPage as parseSharedPage } from "../../../../pocketbase/hooks/parse-artist-page.js";
-import { readArtistName } from "../../../../pocketbase/hooks/read-artist-name.js";
 import {
     ArtistPageClient,
     ArtistPageHttpError,
-    parseArtistPage,
     parseSpotifyArtistId,
-} from "./artist-page";
+} from "./artist-page-client";
+import { parseArtistPage } from "./parse-artist-page";
 
 const ID = "6lcwlkAjBPSKnFBZjjZFJs";
 
@@ -107,7 +105,7 @@ describe("artist-page", () => {
             }
         );
 
-        it("reads embedded songs with both Node and Pocketbase base64 decoders", () => {
+        it("reads embedded songs", () => {
             const page = parseArtistPage(FIXTURE, ID);
 
             expect(page.songs).toEqual([
@@ -121,28 +119,6 @@ describe("artist-page", () => {
                     name: "東京 & Sigur Rós",
                     spotifyId: "35UO6dWrEPLmeSVXtAysS4",
                 },
-            ]);
-            expect(parseSharedPage(FIXTURE, ID)).toEqual(page);
-        });
-
-        it("passes songs through the scheduled HTTP reader using one artist-page request", () => {
-            const execute = vi.fn(
-                () => `HTTP/2 200\r\nContent-Type: text/html\r\n\r\n${FIXTURE}`
-            );
-            const result = readArtistName({
-                execute,
-                id: ID,
-                now: () => Date.now(),
-                timeoutSeconds: 20,
-            });
-
-            expect(result.songs).toEqual(parseArtistPage(FIXTURE, ID).songs);
-            expect(execute).toHaveBeenCalledOnce();
-            expect(execute.mock.calls[0]).toEqual([
-                expect.arrayContaining([
-                    "--no-location",
-                    `https://open.spotify.com/artist/${ID}`,
-                ]),
             ]);
         });
 

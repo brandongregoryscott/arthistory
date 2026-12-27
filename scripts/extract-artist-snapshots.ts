@@ -1,5 +1,6 @@
 #!/usr/bin/env -S tsx
 
+import { DateUtils } from "@repo/common";
 import { isEmpty, sortBy } from "lodash-es";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -8,7 +9,6 @@ import { DatabaseSync } from "node:sqlite";
 import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { syncDates } from "../pocketbase/hooks/sync-dates.js";
 
 type Snapshot = {
     capturedAt: string;
@@ -155,7 +155,7 @@ function extract(
             }
 
             const weekStart = new Date(
-                syncDates.monday(captured)
+                DateUtils.getWeekStart(captured)
             ).toISOString();
 
             if (!snapshots.has(weekStart)) {

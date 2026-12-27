@@ -9,11 +9,12 @@ import { ArtistModule } from "./artists/artist-module";
 import { HEALTH_ROUTE, HealthController } from "./health-controller";
 import { ShareModule } from "./share/share-module";
 import { StoryModule } from "./stories/story-module";
+import { SyncModule } from "./sync/sync-module";
 import { rateLimiters } from "./utilities/rate-limiters";
 
 @Module({
     controllers: [HealthController],
-    imports: [ArtistModule, ShareModule, StoryModule],
+    imports: [ArtistModule, ShareModule, StoryModule, SyncModule],
 })
 class AppModule implements NestModule {
     configure(consumer: MiddlewareConsumer) {

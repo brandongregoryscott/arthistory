@@ -43,17 +43,12 @@ describe("compiled Pocketbase hooks", () => {
 
     it("emits CommonJS helpers and excludes tests from deployment", () => {
         expect(sortBy(readdirSync(HOOKS))).toEqual([
+            "artist-name.js",
+            "artist-name.pb.js",
             "artist-slug.js",
             "artist-slug.pb.js",
-            "artist-sync.js",
-            "artist-sync.pb.js",
             "missing-metric.js",
-            "parse-artist-page.js",
-            "read-artist-name.js",
-            "run-sync.js",
-            "save-snapshot.js",
-            "sync-app.js",
-            "sync-dates.js",
+            "record-app.js",
             "validation.js",
             "validation.pb.js",
         ]);
@@ -92,40 +87,5 @@ describe("compiled Pocketbase hooks", () => {
         expect(next).toHaveBeenCalledOnce();
         record.getFloat = () => -2;
         expect(() => runInNewContext(source, context)).toThrow("listen count");
-    });
-
-    it("executes the compiled cron callback in isolation", () => {
-        let scheduled: Handler | undefined;
-
-        runInNewContext(
-            readFileSync(resolve(HOOKS, "artist-sync.pb.js"), "utf8"),
-            {
-                cronAdd: (
-                    _name: string,
-                    _schedule: string,
-                    handler: Handler
-                ) => {
-                    scheduled = handler;
-                },
-                onBootstrap: vi.fn(),
-                onRecordUpdateRequest: vi.fn(),
-            }
-        );
-
-        const runInTransaction = vi.fn();
-        const error = vi.fn();
-        const settings = { getInt: () => 5 };
-
-        runInNewContext(`(${String(scheduled)})()`, {
-            __hooks: HOOKS,
-            $app: {
-                findFirstRecordByData: () => settings,
-                logger: () => ({ error }),
-                runInTransaction,
-            },
-            require: loadCommonJS,
-        });
-        expect(error).not.toHaveBeenCalled();
-        expect(runInTransaction).toHaveBeenCalledTimes(2);
     });
 });

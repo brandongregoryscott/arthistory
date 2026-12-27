@@ -42,6 +42,9 @@ class ArtistSearchIndex {
 
     #nameCount = 0;
 
+    /** Kept up to date as artists are added, since every sync logs it. */
+    #namedCount = 0;
+
     #query = "";
 
     #textBytes = 0;
@@ -65,18 +68,10 @@ class ArtistSearchIndex {
     }
 
     get coverage() {
-        let named = 0;
-
-        for (const entry of this.#artists.values()) {
-            if (!isEmpty(entry.artist.displayName.trim())) {
-                named++;
-            }
-        }
-
         return {
             artists: this.#artists.size,
-            named,
-            unresolved: this.#artists.size - named,
+            named: this.#namedCount,
+            unresolved: this.#artists.size - this.#namedCount,
         };
     }
 
@@ -130,6 +125,10 @@ class ArtistSearchIndex {
 
         this.#artists.set(record.spotifyId, entry);
         this.#recordIds.set(record.id, entry);
+
+        if (!isEmpty(record.displayName.trim())) {
+            this.#namedCount += 1;
+        }
 
         if (!isEmpty(record.slug)) {
             this.#slugs.set(record.slug, entry);

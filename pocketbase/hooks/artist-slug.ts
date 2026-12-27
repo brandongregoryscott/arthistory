@@ -1,4 +1,4 @@
-import type { DataRecord, SyncApp } from "./sync-app.js";
+import type { DataRecord, RecordApp } from "./record-app.js";
 
 const MAX_BASE_LENGTH = 80;
 
@@ -42,7 +42,7 @@ const createSlug = (
 };
 
 /** Gives an artist a slug once they have a name. It then stays the same through renames, so links keep working. */
-const assignSlug = (app: SyncApp, artist: DataRecord) => {
+const assignSlug = (app: RecordApp, artist: DataRecord) => {
     if (artist.getString("slug") !== "") {
         return;
     }
