@@ -12,7 +12,7 @@ const config: KnipConfig = {
                 ".github/workflows/*.mts",
                 "pocketbase/hooks/*.pb.ts",
                 // Handlers load these by path at run time, so Knip can't tell which exports they use.
-                "pocketbase/hooks/{artist-slug,artist-sync,read-artist-name,validation}.ts",
+                "pocketbase/hooks/{artist-name,artist-slug,validation}.ts",
                 "pocketbase/migrations/*.js",
                 "scripts/*.ts",
             ],

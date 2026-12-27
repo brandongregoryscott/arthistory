@@ -2,10 +2,11 @@ import type { RecordModel } from "pocketbase";
 import { isEmpty } from "lodash-es";
 import { ClientResponseError } from "pocketbase";
 import type { PocketbaseClient } from "../storage/pocketbase-client";
-import type { ArtistPage } from "./artist-page";
 import type { ArtistRecord } from "./artist-record";
-import { ArtistPageClient, parseSpotifyArtistId } from "./artist-page";
+import type { ArtistPage } from "./parse-artist-page";
+import { ArtistPageClient, parseSpotifyArtistId } from "./artist-page-client";
 import { ARTIST_RECORD_FIELDS } from "./artist-record";
+import { ARTIST_PAGE_SOURCE } from "./parse-artist-page";
 
 type RegistryOptions = {
     client: PocketbaseClient;
@@ -94,7 +95,7 @@ class ArtistRegistry {
                     {
                         aliases: [],
                         displayName,
-                        metadataSource: "spotify-public-page",
+                        metadataSource: ARTIST_PAGE_SOURCE,
                         metadataUpdatedAt: new Date().toISOString(),
                         prioritized: isRequested,
                         searchNames: [],

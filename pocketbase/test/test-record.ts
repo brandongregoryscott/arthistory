@@ -1,19 +1,14 @@
-import type { DataRecord } from "../hooks/sync-app.js";
+import type { DataRecord } from "../hooks/record-app.js";
 
 /** An in-memory record. Lives outside `hooks/` so the build doesn't deploy it. */
 class TestRecord implements DataRecord {
-    id = "";
+    readonly stored: Record<string, unknown>;
 
-    values: Record<string, unknown> = {};
+    values: Record<string, unknown>;
 
-    constructor(readonly collection: unknown) {}
-
-    getBool(field: string) {
-        return this.values[field] === true;
-    }
-
-    getInt(field: string) {
-        return Number(this.values[field] ?? 0);
+    constructor(stored: Record<string, unknown> = {}) {
+        this.stored = stored;
+        this.values = { ...stored };
     }
 
     getString(field: string) {
@@ -21,7 +16,7 @@ class TestRecord implements DataRecord {
     }
 
     original() {
-        return this;
+        return new TestRecord(this.stored);
     }
 
     set(field: string, value: unknown) {

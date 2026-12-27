@@ -26,6 +26,16 @@ class DateUtils {
             year: "numeric",
         });
     }
+
+    /** Midnight UTC on the Monday of the week that includes `time`. */
+    static getWeekStart(time: number): number {
+        const date = new Date(time);
+
+        date.setUTCHours(0, 0, 0, 0);
+        date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+
+        return date.getTime();
+    }
 }
 
 export { DateUtils };

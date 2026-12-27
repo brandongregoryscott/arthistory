@@ -11,7 +11,7 @@ import type { ArtistSnapshotStore } from "../snapshots/artist-snapshot-store";
 import type { SongSnapshotStore } from "../snapshots/song-snapshot-store";
 import type { ArtistCache } from "./artist-cache";
 import type { ArtistRegistry } from "./artist-registry";
-import { ArtistPageHttpError } from "./artist-page";
+import { ArtistPageHttpError } from "./artist-page-client";
 import { toArtist } from "./artist-record";
 
 type ArtistServiceOptions = {
