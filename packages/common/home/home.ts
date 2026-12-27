@@ -1,6 +1,7 @@
-import { isEmpty, orderBy } from "lodash-es";
+import { compact, isEmpty, orderBy, sortBy, uniqBy, zip } from "lodash-es";
 import type { Story, StoryKind } from "../artist-history/index.js";
 import type { CurvePoint } from "../curve/index.js";
+import { hash } from "../palette/index.js";
 import { DAY_MS, isRecent } from "../readings/index.js";
 
 type HomeOf<TArtist> = {
@@ -43,9 +44,13 @@ type Home = HomeOf<ArtistCover>;
 
 type Shelf = ShelfOf<ArtistCover>;
 
+type IsEligible = (artist: ArtistStories, story: Story) => boolean;
+
 type ShelfRule = {
-    isEligible: (artist: ArtistStories, story: Story) => boolean;
+    isEligible: IsEligible;
     kind: StoryKind;
+    /** How many of the best to choose from each day. Without it, the best are always shown. */
+    rotateFrom?: number;
 };
 
 const ARTISTS_PER_SHELF = 4;
@@ -54,6 +59,14 @@ const ARTISTS_PER_SHELF = 4;
 const MIN_SHELF_FOLLOWERS = 1_000_000;
 
 const MIN_YEAR_PERCENT = 25;
+
+/** Big enough that repeats are rare, small enough that every story is still a strong one. */
+const FEATURED_POOL_SIZE = 30;
+
+/** Growth stories barely change from week to week, so their shelves take turns. */
+const GROWTH_POOL_SIZE = 20;
+
+const NEWS_KINDS: StoryKind[] = ["surge", "milestone"];
 
 const NEW_ARTIST_MS = 90 * DAY_MS;
 
@@ -66,10 +79,12 @@ const SHELF_RULES: ShelfRule[] = [
             artist.followers >= MIN_SHELF_FOLLOWERS &&
             story.size >= MIN_YEAR_PERCENT,
         kind: "year",
+        rotateFrom: GROWTH_POOL_SIZE,
     },
     {
         isEligible: (artist) => artist.followers >= MIN_SHELF_FOLLOWERS,
         kind: "climb",
+        rotateFrom: GROWTH_POOL_SIZE,
     },
     {
         // Everyone has this fallback story, but only recent arrivals are new.
@@ -80,32 +95,20 @@ const SHELF_RULES: ShelfRule[] = [
     },
 ];
 
-/** Each artist appears once. Shelves nobody qualifies for are left out. */
+/**
+ * Each artist appears once. Shelves nobody qualifies for are left out. The featured artist and
+ * the growth shelves change at midnight UTC.
+ */
 const selectHome = (artists: ArtistStories[]): HomeSelection => {
-    const [featured = null] = rankByStory(
-        artists
-            .filter((artist) => isRecent(artist.time))
-            .flatMap((artist) =>
-                artist.stories
-                    .slice(0, 1)
-                    .map((story) => toSelected(artist, story))
-            )
-    );
+    const featured = selectFeatured(artists);
     const used = new Set(featured === null ? [] : [featured.id]);
     const shelves = SHELF_RULES.map((rule) => {
-        const { isEligible, kind } = rule;
-        const selected = rankByStory(
-            artists
-                .filter((artist) => !used.has(artist.id))
-                .flatMap((artist) =>
-                    artist.stories
-                        .filter(
-                            (story) =>
-                                story.kind === kind && isEligible(artist, story)
-                        )
-                        .map((story) => toSelected(artist, story))
-                )
-        ).slice(0, ARTISTS_PER_SHELF);
+        const { isEligible, kind, rotateFrom = ARTISTS_PER_SHELF } = rule;
+        const pool = rankStories(
+            artists.filter((artist) => !used.has(artist.id)),
+            (artist, story) => story.kind === kind && isEligible(artist, story)
+        ).slice(0, rotateFrom);
+        const selected = pickForToday(pool, ARTISTS_PER_SHELF);
 
         for (const artist of selected) {
             used.add(artist.id);
@@ -123,14 +126,69 @@ const getHomeArtists = <TArtist>(home: HomeOf<TArtist>): TArtist[] => [
     ...home.shelves.flatMap((shelf) => shelf.artists),
 ];
 
+/** News comes first, topped up with growth so one big week can't lead the page until it expires. */
+const selectFeatured = (artists: ArtistStories[]): null | SelectedArtist => {
+    const recent = artists.filter((artist) => isRecent(artist.time));
+
+    const rankKinds = (...kinds: StoryKind[]) =>
+        rankStories(
+            recent,
+            (artist, story) =>
+                artist.followers >= MIN_SHELF_FOLLOWERS &&
+                kinds.includes(story.kind) &&
+                (story.kind !== "year" || story.size >= MIN_YEAR_PERCENT)
+        );
+
+    // Alternated, because climbs outscore nearly every year and would fill the pool.
+    const growth = compact(zip(rankKinds("year"), rankKinds("climb")).flat());
+    const pool = uniqBy([...rankKinds(...NEWS_KINDS), ...growth], "id").slice(
+        0,
+        FEATURED_POOL_SIZE
+    );
+    const [featured] = pickForToday(pool, 1);
+
+    // With nobody big enough, any recent story is better than an empty page.
+    return featured ?? rankStories(recent, () => true)[0] ?? null;
+};
+
+/**
+ * Picks the same artists all day, and keeps them in order. Each artist's place in the draw is
+ * their own, so someone joining or leaving the pool rarely changes the rest.
+ */
+const pickForToday = (
+    pool: SelectedArtist[],
+    count: number
+): SelectedArtist[] => {
+    const day = Math.floor(Date.now() / DAY_MS);
+    const picked = new Set(
+        sortBy(pool, (artist) => hash(`${day}:${artist.id}`))
+            .slice(0, count)
+            .map((artist) => artist.id)
+    );
+
+    return pool.filter((artist) => picked.has(artist.id));
+};
+
 const toSelected = (artist: ArtistStories, story: Story): SelectedArtist => {
     const { followers, id, name, slug, time } = artist;
 
     return { followers, id, name, slug, story, time };
 };
 
-const rankByStory = (artists: SelectedArtist[]): SelectedArtist[] =>
-    orderBy(artists, ["story.score", "story.size"], ["desc", "desc"]);
+/** Every matching story, best first. */
+const rankStories = (
+    artists: ArtistStories[],
+    isMatch: IsEligible
+): SelectedArtist[] =>
+    orderBy(
+        artists.flatMap((artist) =>
+            artist.stories
+                .filter((story) => isMatch(artist, story))
+                .map((story) => toSelected(artist, story))
+        ),
+        ["story.score", "story.size"],
+        ["desc", "desc"]
+    );
 
 export { getHomeArtists, MIN_SHELF_FOLLOWERS, selectHome };
 export type { ArtistCover, ArtistStories, Home, HomeSelection, Shelf };

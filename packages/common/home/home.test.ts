@@ -1,3 +1,4 @@
+import { range, sortBy } from "lodash-es";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Story, StoryKind } from "../artist-history/index.js";
 import type { ArtistStories } from "./home.js";
@@ -55,17 +56,95 @@ describe("home", () => {
             });
         });
 
-        it("features the best story from an artist with recent numbers", () => {
+        it("only features artists with recent numbers", () => {
             const home = selectHome([
                 artist("archived", [story("climb", 9)]),
-                artist("quiet", [story("year", 1)], { time: LAST_WEEK }),
                 artist("live", [story("climb", 2)], { time: LAST_WEEK }),
             ]);
 
             expect(home.featured?.id).toBe("live");
             expect(getHomeArtists(home).map((shown) => shown.id)).toStrictEqual(
-                ["live", "quiet", "archived"]
+                ["live", "archived"]
             );
+        });
+
+        it("gives everyone in the pool a turn, one a day", () => {
+            const artists = range(30).map((index) =>
+                artist(`live-${index}`, [story("climb", 1.6, index)], {
+                    time: NOW + 365 * DAY_MS,
+                })
+            );
+            const days = range(365).map((day) => {
+                vi.setSystemTime(NOW + day * DAY_MS);
+
+                const morning = selectHome(artists).featured?.id;
+
+                vi.setSystemTime(NOW + (day + 1) * DAY_MS - 1);
+                expect(selectHome(artists).featured?.id).toBe(morning);
+
+                return morning;
+            });
+
+            expect(new Set(days).size).toBe(30);
+        });
+
+        it("features news ahead of growth once there is enough of it", () => {
+            const climbers = range(20).map((index) =>
+                artist(`climb-${index}`, [story("climb", 9)], {
+                    time: LAST_WEEK,
+                })
+            );
+            // Their climb scores higher, but the milestone is what's new.
+            const news = range(30).map((index) =>
+                artist(
+                    `news-${index}`,
+                    [story("climb", 9), story("milestone")],
+                    { time: LAST_WEEK }
+                )
+            );
+
+            const getKinds = (artists: ArtistStories[]) =>
+                new Set(
+                    range(14).map((day) => {
+                        vi.setSystemTime(NOW + day * DAY_MS);
+
+                        return selectHome(artists).featured?.story.kind;
+                    })
+                );
+
+            expect(getKinds([...climbers, ...news])).toStrictEqual(
+                new Set(["milestone"])
+            );
+            expect(getKinds([...climbers, ...news.slice(0, 1)])).toContain(
+                "climb"
+            );
+        });
+
+        it("mixes years with climbs, though climbs score higher", () => {
+            const artists = range(20).flatMap((index) => [
+                artist(`climb-${index}`, [story("climb", 1.6)], {
+                    time: NOW,
+                }),
+                artist(`year-${index}`, [story("year", 0.9)], { time: NOW }),
+            ]);
+            const kinds = range(14).map((day) => {
+                vi.setSystemTime(NOW + day * DAY_MS);
+
+                return selectHome(artists).featured?.story.kind;
+            });
+
+            expect(new Set(kinds)).toStrictEqual(new Set(["climb", "year"]));
+        });
+
+        it("features a small artist only when nobody bigger qualifies", () => {
+            const small = artist("small", [story("milestone", 9)], {
+                followers: 999_999,
+                time: LAST_WEEK,
+            });
+            const big = artist("big", [story("climb")], { time: LAST_WEEK });
+
+            expect(selectHome([small, big]).featured?.id).toBe("big");
+            expect(selectHome([small]).featured?.id).toBe("small");
         });
 
         it("keeps old numbers off the shelves about recent events", () => {
@@ -74,8 +153,11 @@ describe("home", () => {
             expect(getShelves([artist("archived", events)])).toStrictEqual([]);
             expect(
                 getShelves([
-                    artist("lead", [story("surge", 9)], { time: LAST_WEEK }),
-                    artist("live", events, { time: LAST_WEEK }),
+                    artist("lead", [story("climb")], { time: LAST_WEEK }),
+                    artist("live", events, {
+                        followers: 999_999,
+                        time: LAST_WEEK,
+                    }),
                 ])
             ).toStrictEqual([["surge", "live"]]);
         });
@@ -98,19 +180,47 @@ describe("home", () => {
         });
 
         it("shows each artist once, best first, up to four to a shelf", () => {
-            const climbers = [1, 2, 3, 4, 5].map((size) =>
-                artist(`climb-${size}`, [story("climb", 1, size)])
+            const surging = range(5).map((size) =>
+                artist(`surge-${size}`, [story("surge", 1, size)], {
+                    followers: 999_999,
+                    time: LAST_WEEK,
+                })
             );
 
             expect(
                 getShelves([
+                    artist("lead", [story("climb")], { time: LAST_WEEK }),
                     artist("both", [story("climb", 9), story("year")]),
-                    ...climbers,
+                    ...surging,
                 ])
             ).toStrictEqual([
+                ["surge", "surge-4", "surge-3", "surge-2", "surge-1"],
                 ["year", "both"],
-                ["climb", "climb-5", "climb-4", "climb-3", "climb-2"],
             ]);
+        });
+
+        it("rotates growth shelves through the twenty best, still best first", () => {
+            const climbers = range(25).map((size) =>
+                artist(`climb-${size}`, [story("climb", 1, size)])
+            );
+            const seen = new Set<number>();
+
+            for (const day of range(60)) {
+                vi.setSystemTime(NOW + day * DAY_MS);
+
+                const sizes = selectHome(climbers).shelves.flatMap((shelf) =>
+                    shelf.artists.map((selected) => selected.story.size)
+                );
+
+                expect(sizes).toHaveLength(4);
+                expect(sizes).toStrictEqual(sortBy(sizes).toReversed());
+
+                for (const size of sizes) {
+                    seen.add(size);
+                }
+            }
+
+            expect(seen).toStrictEqual(new Set(range(5, 25)));
         });
 
         it("only calls an artist new for their first 90 days", () => {
