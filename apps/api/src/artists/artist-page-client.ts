@@ -1,6 +1,10 @@
 import { SpotifyUtils } from "@repo/common";
 import type { ArtistPage } from "./parse-artist-page";
-import { MAX_ARTIST_PAGE_BYTES, parseArtistPage } from "./parse-artist-page";
+import {
+    ArtistPageContentError,
+    MAX_ARTIST_PAGE_BYTES,
+    parseArtistPage,
+} from "./parse-artist-page";
 
 type PageHttpErrorOptions = { retryAfterMs: null | number; status: number };
 
@@ -42,7 +46,9 @@ class ArtistPageClient {
                 .includes("text/html") !== true
         ) {
             await response.body?.cancel();
-            throw new Error("Artist page response must be HTML.");
+            throw new ArtistPageContentError(
+                "Artist page response must be HTML."
+            );
         }
 
         return parseArtistPage(await readPageBody(response), id);
@@ -89,13 +95,15 @@ const readPageBody = async (response: Response) => {
 
     if (declaredSize > MAX_ARTIST_PAGE_BYTES) {
         await response.body?.cancel();
-        throw new Error("Artist page exceeds the response size limit.");
+        throw new ArtistPageContentError(
+            "Artist page exceeds the response size limit."
+        );
     }
 
     const reader = response.body?.getReader();
 
     if (reader == null) {
-        throw new Error("Artist page response is empty.");
+        throw new ArtistPageContentError("Artist page response is empty.");
     }
 
     const decoder = new TextDecoder();
@@ -114,7 +122,9 @@ const readPageBody = async (response: Response) => {
 
             if (bytes > MAX_ARTIST_PAGE_BYTES) {
                 await reader.cancel();
-                throw new Error("Artist page exceeds the response size limit.");
+                throw new ArtistPageContentError(
+                    "Artist page exceeds the response size limit."
+                );
             }
 
             html += decoder.decode(value, { stream: true });

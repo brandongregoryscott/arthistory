@@ -8,6 +8,7 @@ import type {
     SyncPolicy,
 } from "./artist-sync-store";
 import { ArtistPageHttpError } from "../artists/artist-page-client";
+import { ArtistPageContentError } from "../artists/parse-artist-page";
 
 type ArtistSyncJobOptions = {
     pages: Pick<ArtistPageClient, "read">;
@@ -27,6 +28,8 @@ type ArtistSyncResult = {
     artistId: string;
     /** Why the page couldn't be read. */
     error?: unknown;
+    /** Set when Spotify has merged this artist into another. */
+    mergedIntoId?: string;
     mode: SyncMode;
     status: "failed" | "saved" | "skipped";
 };
@@ -39,12 +42,15 @@ type ArtistSyncListeners = {
 
 type DueSync = { artist: SyncArtist; mode: SyncMode };
 
-/** How long to wait when nobody is due, syncing is off or something failed. */
+/** How long to wait when nobody is due, syncing is off or paused, or Pocketbase failed. */
 const IDLE_MS = 60 * 1000;
 
 const ERROR_COOLDOWN_MS = 5 * 60 * 1000;
 
 const THROTTLE_COOLDOWN_MS = 60 * 60 * 1000;
+
+/** This many in a row means Spotify changed its pages or is blocking us, not that one artist is odd. */
+const MAX_UNUSABLE_PAGES = 5;
 
 /**
  * Reads one artist's page at a time, for as long as the API runs. Each is saved before the next one
@@ -64,6 +70,9 @@ class ArtistSyncJob {
     #running: Promise<void> | undefined;
 
     #timer: ReturnType<typeof setTimeout> | undefined;
+
+    /** How many pages in a row loaded but couldn't be used. */
+    #unusablePages = 0;
 
     constructor(options: ArtistSyncJobOptions) {
         this.#pages = options.pages;
@@ -132,9 +141,8 @@ class ArtistSyncJob {
 
         listeners.onResult(result);
 
-        return result.status === "failed"
-            ? IDLE_MS
-            : Math.max(0, startedAt + policy.intervalMs - Date.now());
+        // A failure that pauses syncing is stored, so the next run finds it and waits.
+        return Math.max(0, startedAt + policy.intervalMs - Date.now());
     }
 
     #schedule(listeners: ArtistSyncListeners, delay: number) {
@@ -176,10 +184,23 @@ class ArtistSyncJob {
                 return { ...result, status: "skipped" };
             }
 
-            await this.#store.pauseUntil(Date.now() + getCooldown(error));
+            this.#unusablePages =
+                error instanceof ArtistPageContentError
+                    ? this.#unusablePages + 1
+                    : 0;
+
+            // One unusable page only affects its own artist, who is already due again tomorrow.
+            if (
+                !(error instanceof ArtistPageContentError) ||
+                this.#unusablePages >= MAX_UNUSABLE_PAGES
+            ) {
+                await this.#store.pauseUntil(Date.now() + getCooldown(error));
+            }
 
             return { ...result, error, status: "failed" };
         }
+
+        this.#unusablePages = 0;
 
         // The owner can change an artist while their page is being read.
         const current = await this.#store.getArtist(artist.id);
@@ -195,7 +216,9 @@ class ArtistSyncJob {
             page,
         });
 
-        return { ...result, status: "saved" };
+        return page.mergedIntoId === undefined
+            ? { ...result, status: "saved" }
+            : { ...result, mergedIntoId: page.mergedIntoId, status: "saved" };
     }
 }
 

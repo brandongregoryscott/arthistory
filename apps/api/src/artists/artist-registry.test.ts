@@ -83,6 +83,23 @@ describe("ArtistRegistry", () => {
         ).toHaveLength(1);
     });
 
+    it("adds a merged artist under the ID they're now part of", async () => {
+        const mergedIntoId = "5AyEXCtu3xnnsTGCo4RVZh";
+
+        TestUtils.stubPocketbase((_url, options) =>
+            options.method === "POST"
+                ? Response.json(JSON.parse(String(options.body)))
+                : Response.json({ items: [] })
+        );
+
+        const result = await new ArtistRegistry({
+            client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
+            pages: { read: async () => ({ ...PAGE, mergedIntoId }) },
+        }).add(ID);
+
+        expect(result.spotifyId).toBe(mergedIntoId);
+    });
+
     it("preserves a concurrent owner create", async () => {
         let lookups = 0;
         const existing = {
