@@ -187,7 +187,11 @@ class ArtistSyncStore {
     /** Saves everything in one transaction, so a failure never leaves part of a week behind. */
     async savePage(options: SavePageOptions): Promise<void> {
         const { artist, capturedAt, mode, page } = options;
-        const changes = getNameChanges(options);
+        const changes = {
+            ...getNameChanges(options),
+            // Cleared when Spotify undoes a merge.
+            mergedIntoId: page.mergedIntoId ?? "",
+        };
 
         if (mode === "names") {
             await this.#client.run((pb) =>

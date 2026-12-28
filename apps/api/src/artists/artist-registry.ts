@@ -60,7 +60,7 @@ class ArtistRegistry {
             return this.#prioritize(existing);
         }
 
-        // Checked for stored artists too: a page that can't be read pauses the whole sync job.
+        // Checked for stored artists too: a page that can't be loaded pauses the whole sync job.
         const page = await this.#pages.read(spotifyId);
         const artist =
             existing ?? (await this.#create({ isRequested: true, page }));
@@ -87,7 +87,9 @@ class ArtistRegistry {
 
     async #create(options: CreateArtistOptions): Promise<RegisteredArtist> {
         const { isRequested, page } = options;
-        const { displayName, spotifyId } = page;
+        const { displayName } = page;
+        // A merged artist's old ID would only duplicate the one they're now part of.
+        const spotifyId = page.mergedIntoId ?? page.spotifyId;
 
         try {
             return await this.#client.run((pb) =>

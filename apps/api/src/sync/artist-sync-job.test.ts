@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArtistPageClient } from "../artists/artist-page-client";
 import type { SyncArtist, SyncMode, SyncPolicy } from "./artist-sync-store";
 import { ArtistPageHttpError } from "../artists/artist-page-client";
+import { ArtistPageContentError } from "../artists/parse-artist-page";
 import { ArtistSyncJob } from "./artist-sync-job";
 
 const NOW = Date.UTC(2026, 11, 27);
@@ -200,6 +201,59 @@ describe("ArtistSyncJob", () => {
             error,
             mode: "snapshots",
             status: "failed",
+        });
+    });
+
+    it("moves on to the next artist when a page can't be used", async () => {
+        const { job, listeners, read, store } = createJob();
+        const error = new ArtistPageContentError("missing a name");
+
+        read.mockRejectedValueOnce(error);
+        job.start(listeners);
+        await vi.advanceTimersByTimeAsync(3000);
+
+        expect(store.pauseUntil).not.toHaveBeenCalled();
+        expect(
+            listeners.onResult.mock.calls.map(([result]) => result.status)
+        ).toEqual(["failed", "saved"]);
+    });
+
+    it("pauses after five unusable pages in a row", async () => {
+        const { job, listeners, read, store } = createJob();
+        const error = new ArtistPageContentError("missing initialState");
+
+        // A page that works starts the count again.
+        for (let count = 0; count < 4; count += 1) {
+            read.mockRejectedValueOnce(error);
+        }
+
+        read.mockResolvedValueOnce(PAGE);
+        read.mockRejectedValue(error);
+        job.start(listeners);
+        await vi.advanceTimersByTimeAsync(8 * 3000);
+        expect(read).toHaveBeenCalledTimes(9);
+        expect(store.pauseUntil).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(store.pauseUntil).toHaveBeenCalledExactlyOnceWith(
+            Date.now() + 5 * MINUTE_MS
+        );
+    });
+
+    it("saves a merged artist and reports who they're now part of", async () => {
+        const { job, listeners, read, store } = createJob();
+        const mergedIntoId = "5AyEXCtu3xnnsTGCo4RVZh";
+
+        read.mockResolvedValue({ ...PAGE, mergedIntoId });
+        job.start(listeners);
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(store.savePage).toHaveBeenCalledOnce();
+        expect(listeners.onResult).toHaveBeenCalledExactlyOnceWith({
+            artistId: ARTIST.id,
+            mergedIntoId,
+            mode: "snapshots",
+            status: "saved",
         });
     });
 

@@ -4,6 +4,8 @@ import { isNumber, isString, isEmpty } from "lodash-es";
 
 type ArtistPage = {
     displayName: string;
+    /** The artist Spotify merged this one into. Their page shows that artist's name and counts. */
+    mergedIntoId?: string;
     metrics: {
         followers: null | number;
         monthlyListeners: null | number;
@@ -26,7 +28,9 @@ const parseArtistPage = (html: string, id: string): ArtistPage => {
     }
 
     if (Buffer.byteLength(html) > MAX_ARTIST_PAGE_BYTES) {
-        throw new Error("Artist page exceeds the response size limit.");
+        throw new ArtistPageContentError(
+            "Artist page exceeds the response size limit."
+        );
     }
 
     const script = [
@@ -36,7 +40,9 @@ const parseArtistPage = (html: string, id: string): ArtistPage => {
     );
 
     if (script?.[2] == null || isEmpty(script[2].trim())) {
-        throw new Error("Artist page is missing initialState.");
+        throw new ArtistPageContentError(
+            "Artist page is missing initialState."
+        );
     }
 
     let state: unknown;
@@ -46,7 +52,9 @@ const parseArtistPage = (html: string, id: string): ArtistPage => {
             Buffer.from(script[2].trim(), "base64").toString("utf8")
         );
     } catch {
-        throw new Error("Artist page contains invalid initialState JSON.");
+        throw new ArtistPageContentError(
+            "Artist page contains invalid initialState JSON."
+        );
     }
 
     const uri = `spotify:artist:${id}`;
@@ -54,8 +62,13 @@ const parseArtistPage = (html: string, id: string): ArtistPage => {
         asRecord(asRecord(asRecord(state).entities).items)[uri]
     );
 
-    if (artist.uri !== uri) {
-        throw new Error(
+    // Spotify files a merged artist under the ID that was requested, with the URI of the one they're now part of.
+    const currentId = isString(artist.uri)
+        ? /^spotify:artist:([A-Za-z0-9]{22})$/.exec(artist.uri)?.[1]
+        : undefined;
+
+    if (currentId === undefined) {
+        throw new ArtistPageContentError(
             "Artist page identity did not match the requested artist."
         );
     }
@@ -67,13 +80,16 @@ const parseArtistPage = (html: string, id: string): ArtistPage => {
         isEmpty(displayName.trim()) ||
         displayName.length > MAX_DISPLAY_NAME_LENGTH
     ) {
-        throw new Error("Artist page is missing a valid display name.");
+        throw new ArtistPageContentError(
+            "Artist page is missing a valid display name."
+        );
     }
 
     const stats = asRecord(artist.stats);
 
     return {
         displayName: displayName.trim(),
+        mergedIntoId: currentId === id ? undefined : currentId,
         metrics: {
             followers: nullableCount(stats.followers),
             monthlyListeners: nullableCount(stats.monthlyListeners),
@@ -83,6 +99,14 @@ const parseArtistPage = (html: string, id: string): ArtistPage => {
         spotifyId: id,
     };
 };
+
+/** The page loaded, but it can't be used. Other artists' pages are probably fine. */
+class ArtistPageContentError extends Error {
+    static {
+        // Set here for the same reason as in ArtistPageHttpError.
+        this.prototype.name = "ArtistPageContentError";
+    }
+}
 
 // Only inspect the top tracks embedded in this artist's page; never resolve links.
 const parseSongs = (artist: Record<string, unknown>) => {
@@ -135,5 +159,10 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 const nullableCount = (value: unknown): null | number =>
     isNumber(value) && Number.isSafeInteger(value) && value >= 0 ? value : null;
 
-export { ARTIST_PAGE_SOURCE, MAX_ARTIST_PAGE_BYTES, parseArtistPage };
+export {
+    ARTIST_PAGE_SOURCE,
+    ArtistPageContentError,
+    MAX_ARTIST_PAGE_BYTES,
+    parseArtistPage,
+};
 export type { ArtistPage };

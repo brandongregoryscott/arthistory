@@ -77,7 +77,8 @@ class ArtistService {
 
             return toArtist(
                 artist,
-                this.#artistCache.list([id])[id]?.isTracked
+                this.#artistCache.list([artist.spotifyId])[artist.spotifyId]
+                    ?.isTracked
             );
         } catch (error) {
             if (error instanceof ArtistPageHttpError && error.status === 404) {

@@ -73,14 +73,29 @@ describe("parseArtistPage", () => {
         "<script id='initialState'>bm90LWpzb24=</script>",
         htmlFor({ ...artist(), profile: { name: "" } }),
         htmlFor({ ...artist(), profile: { name: "x".repeat(501) } }),
-        htmlFor({ ...artist(), uri: `spotify:artist:${OTHER_ID}` }),
+        htmlFor({ ...artist(), uri: undefined }),
+        htmlFor({ ...artist(), uri: `spotify:track:${OTHER_ID}` }),
     ])(
-        "rejects incomplete, challenge or mismatched state without leaking page data",
+        "rejects incomplete, challenge or unidentified state without leaking page data",
         (html) => {
             expect(() => parseArtistPage(html, ID)).toThrow();
             expect(() => parseArtistPage(html, ID)).toThrow(/^Artist page /);
         }
     );
+
+    it("accepts an artist Spotify merged into another, and says which", () => {
+        const page = parseArtistPage(
+            htmlFor({ ...artist(), uri: `spotify:artist:${OTHER_ID}` }),
+            ID
+        );
+
+        expect(page).toMatchObject({
+            displayName: "東京事変 & Sigur Rós",
+            mergedIntoId: OTHER_ID,
+            spotifyId: ID,
+        });
+        expect(parseArtistPage(FIXTURE, ID).mergedIntoId).toBeUndefined();
+    });
 
     it("reads embedded songs", () => {
         const page = parseArtistPage(FIXTURE, ID);
