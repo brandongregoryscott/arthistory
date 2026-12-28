@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ArtistPage } from "../artists/parse-artist-page";
 import type { SyncArtist, SyncMode } from "./artist-sync-store";
 import { TestUtils } from "../../test/test-utils";
 import { PocketbaseClient } from "../storage/pocketbase-client";
@@ -85,7 +86,8 @@ const setup = (rows: Rows = {}) => {
 const save = async (
     rows: Rows,
     artist: Partial<SyncArtist> = {},
-    mode: SyncMode = "snapshots"
+    mode: SyncMode = "snapshots",
+    page: Partial<ArtistPage> = {}
 ) => {
     const { store, writes } = setup(rows);
 
@@ -93,7 +95,7 @@ const save = async (
         artist: { ...ARTIST, ...artist },
         capturedAt: NOW,
         mode,
-        page: PAGE,
+        page: { ...PAGE, ...page },
     });
 
     return writes;
@@ -141,6 +143,7 @@ describe("ArtistSyncStore", () => {
             body: {
                 displayName: "(Sandy) Alex G",
                 lastSuccessAt: "2026-11-18T12:00:00.000Z",
+                mergedIntoId: "",
                 metadataUpdatedAt: "2026-11-18T12:00:00.000Z",
                 nextAttemptAt: "2026-11-23T00:00:00.000Z",
                 prioritized: false,
@@ -191,6 +194,7 @@ describe("ArtistSyncStore", () => {
             {
                 body: {
                     displayName: "(Sandy) Alex G",
+                    mergedIntoId: "",
                     metadataNextAttemptAt: "",
                     metadataSource: "spotify-public-page",
                     metadataUpdatedAt: "2026-11-18T12:00:00.000Z",
@@ -200,6 +204,18 @@ describe("ArtistSyncStore", () => {
             },
         ]);
     });
+
+    it.each(["names", "snapshots"] as const)(
+        "saves who a merged artist is now part of, for %s",
+        async (mode) => {
+            const mergedIntoId = "5AyEXCtu3xnnsTGCo4RVZh";
+            const writes = await save({}, { metadataSource: "owner" }, mode, {
+                mergedIntoId,
+            });
+
+            expect(writes.at(-1)?.body).toMatchObject({ mergedIntoId });
+        }
+    );
 
     it.each([
         { field: "nextAttemptAt", mode: "snapshots" },
