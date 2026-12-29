@@ -35,6 +35,15 @@ type SavePageOptions = {
     page: ArtistPage;
 };
 
+/** Who a merged artist is now part of. */
+type CurrentArtist = Pick<SyncArtist, "id" | "syncEnabled">;
+
+type HandOverOptions = {
+    artist: SyncArtist;
+    changes: Record<string, string | undefined>;
+    current: CurrentArtist;
+};
+
 type ReserveOptions = {
     artist: SyncArtist;
     mode: SyncMode;
@@ -184,7 +193,10 @@ class ArtistSyncStore {
         );
     }
 
-    /** Saves everything in one transaction, so a failure never leaves part of a week behind. */
+    /**
+     * Saves everything in one transaction, so a failure never leaves part of a week behind. An artist
+     * merged into another stored one hands their weekly updates over instead.
+     */
     async savePage(options: SavePageOptions): Promise<void> {
         const { artist, capturedAt, mode, page } = options;
         const changes = {
@@ -192,6 +204,18 @@ class ArtistSyncStore {
             // Cleared when Spotify undoes a merge.
             mergedIntoId: page.mergedIntoId ?? "",
         };
+
+        const current =
+            page.mergedIntoId === undefined
+                ? undefined
+                : await this.#findCurrent(page.mergedIntoId);
+
+        // The page's numbers belong to the artist they're now part of, who records their own.
+        if (current !== undefined) {
+            await this.#handOver({ artist, changes, current });
+
+            return;
+        }
 
         if (mode === "names") {
             await this.#client.run((pb) =>
@@ -222,12 +246,48 @@ class ArtistSyncStore {
         });
     }
 
+    async #findCurrent(spotifyId: string): Promise<CurrentArtist | undefined> {
+        const { items } = await this.#client.run((pb) =>
+            pb.collection("artists").getList<CurrentArtist>(1, 1, {
+                fields: "id,syncEnabled",
+                filter: pb.filter("spotifyId = {:spotifyId}", { spotifyId }),
+                skipTotal: true,
+            })
+        );
+
+        return items[0];
+    }
+
     async #getState(): Promise<StateRecord> {
         return this.#client.run((pb) =>
             pb
                 .collection("sync_state")
                 .getFirstListItem<StateRecord>(GLOBAL_FILTER)
         );
+    }
+
+    /** Stops updating a merged artist, and updates the one they're now part of instead. */
+    async #handOver(options: HandOverOptions): Promise<void> {
+        const { artist, changes, current } = options;
+
+        await this.#client.run((pb) => {
+            const batch = pb.createBatch();
+
+            batch.collection("artists").update(artist.id, {
+                ...changes,
+                prioritized: false,
+                syncEnabled: false,
+            });
+
+            if (artist.syncEnabled && !current.syncEnabled) {
+                batch.collection("artists").update(current.id, {
+                    nextAttemptAt: "",
+                    syncEnabled: true,
+                });
+            }
+
+            return batch.send();
+        });
     }
 
     /** What's already saved, since an artist can be synced twice in a week. */

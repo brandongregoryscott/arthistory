@@ -218,6 +218,47 @@ describe("ArtistSyncStore", () => {
     );
 
     it.each([
+        { isCurrentSynced: false, isSynced: true, turnsOn: true },
+        { isCurrentSynced: true, isSynced: true, turnsOn: false },
+        { isCurrentSynced: false, isSynced: false, turnsOn: false },
+    ])(
+        "hands weekly updates to the stored artist a merged one is now part of: %j",
+        async (testCase) => {
+            const { isCurrentSynced, isSynced, turnsOn } = testCase;
+            const current = {
+                ...ARTIST,
+                id: "artist000000002",
+                spotifyId: "5AyEXCtu3xnnsTGCo4RVZh",
+                syncEnabled: isCurrentSynced,
+            };
+            const [old, ...others] = await save(
+                { artists: [current] },
+                { syncEnabled: isSynced },
+                isSynced ? "snapshots" : "names",
+                { mergedIntoId: current.spotifyId }
+            );
+
+            // No snapshot or songs are saved for either.
+            expect(old).toMatchObject({
+                body: { mergedIntoId: current.spotifyId, syncEnabled: false },
+                method: "PATCH",
+                url: `/api/collections/artists/records/${ARTIST.id}`,
+            });
+            expect(others).toEqual(
+                turnsOn
+                    ? [
+                          expect.objectContaining({
+                              body: { nextAttemptAt: "", syncEnabled: true },
+                              method: "PATCH",
+                              url: `/api/collections/artists/records/${current.id}`,
+                          }),
+                      ]
+                    : []
+            );
+        }
+    );
+
+    it.each([
         { field: "nextAttemptAt", mode: "snapshots" },
         { field: "metadataNextAttemptAt", mode: "names" },
     ] as const)(
