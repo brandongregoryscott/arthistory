@@ -1,10 +1,4 @@
-import type {
-    Artist,
-    ArtistStories,
-    Home,
-    HomeSelection,
-    Story,
-} from "@repo/common";
+import type { ArtistStories, Home, HomeSelection, Story } from "@repo/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeService } from "./home-service";
 
@@ -37,7 +31,7 @@ describe("HomeService", () => {
     it("reuses the page for five minutes", async () => {
         const storyStore = createStore();
         const service = new HomeService({
-            listArtists: () => ({}),
+            findCurrentId: (id) => id,
             storyStore,
         });
 
@@ -61,16 +55,10 @@ describe("HomeService", () => {
             stories: [STORY],
             time: NOW,
         }));
-        const current: Artist = {
-            id: "current",
-            isTracked: true,
-            name: "Duster",
-            syncEnabled: true,
-        };
 
         storyStore.listCandidates.mockResolvedValue(candidates);
         await new HomeService({
-            listArtists: () => ({ current, old: current }),
+            findCurrentId: () => "current",
             storyStore,
         }).get();
 
@@ -83,7 +71,7 @@ describe("HomeService", () => {
     it("tries again after a failure", async () => {
         const storyStore = createStore();
         const service = new HomeService({
-            listArtists: () => ({}),
+            findCurrentId: (id) => id,
             storyStore,
         });
 

@@ -53,7 +53,7 @@ class ArtistService {
         const { id, resolution } = options;
 
         return this.#artistSnapshotStore.list({
-            ids: [this.#findCurrentId(id)],
+            ids: [this.#artistCache.findCurrentId(id)],
             resolution,
         });
     }
@@ -65,7 +65,9 @@ class ArtistService {
     async listSongSnapshots(
         options: ListSongSnapshotsOptions
     ): Promise<SongHistoryObservation[]> {
-        return this.#songSnapshotStore.list(this.#findCurrentId(options.id));
+        return this.#songSnapshotStore.list(
+            this.#artistCache.findCurrentId(options.id)
+        );
     }
 
     searchArtists(name: string): Artist[] {
@@ -75,7 +77,7 @@ class ArtistService {
     async trackArtist(id: string): Promise<Artist> {
         try {
             const artist = await this.#artistRegistry.track(
-                this.#findCurrentId(id)
+                this.#artistCache.findCurrentId(id)
             );
 
             this.#artistCache.save(artist);
@@ -92,11 +94,6 @@ class ArtistService {
 
             throw error;
         }
-    }
-
-    /** Old links and saved comparisons can still have a merged artist's ID. */
-    #findCurrentId(id: string): string {
-        return this.#artistCache.list([id])[id]?.id ?? id;
     }
 }
 

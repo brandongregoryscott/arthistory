@@ -27,7 +27,7 @@ import { StoryStore } from "./story-store";
             provide: HomeService,
             useFactory: (artistCache: ArtistCache, storyStore: StoryStore) =>
                 new HomeService({
-                    listArtists: (ids) => artistCache.list(ids),
+                    findCurrentId: (id) => artistCache.findCurrentId(id),
                     storyStore,
                 }),
         },

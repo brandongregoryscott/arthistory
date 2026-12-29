@@ -49,6 +49,11 @@ class ArtistCache {
         return this.#readyIndex().findBySlug(slug);
     }
 
+    /** Old links and saved comparisons can still have a merged artist's ID. */
+    findCurrentId(id: string): string {
+        return this.list([id])[id]?.id ?? id;
+    }
+
     list(ids: string[]) {
         return this.#readyIndex().list(ids);
     }

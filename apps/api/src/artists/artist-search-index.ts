@@ -144,14 +144,24 @@ class ArtistSearchIndex {
     }
 
     finish() {
-        // Searching finds the artist a merged one is now part of, not both.
-        const current = [...this.#artists.values()].filter(
-            (entry) => this.#findCurrent(entry) === entry
-        );
+        const namesByArtist = new Map<IndexedArtist, string[]>();
+
+        // Searching a merged artist's old name finds who they're now part of.
+        for (const entry of this.#artists.values()) {
+            const current = this.#findCurrent(entry);
+            const names = namesByArtist.get(current) ?? [];
+
+            namesByArtist.set(current, [...names, ...entry.names]);
+        }
+
+        const searchable = [...namesByArtist].map(([entry, names]) => ({
+            ...entry,
+            names: uniq(names),
+        }));
 
         // sortBy compares code points, which would misplace accented and lowercase names.
         // eslint-disable-next-line collation/prefer-lodash
-        const entries = current.sort((left, right) => {
+        const entries = searchable.sort((left, right) => {
             const name = left.artist.displayName.localeCompare(
                 right.artist.displayName
             );
