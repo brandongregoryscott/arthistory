@@ -10,6 +10,11 @@ type ReadAllOptions<TRecord> = {
     getFilter: (pb: Pocketbase, cursor: string) => string;
 } & Pick<RecordListOptions, "expand" | "fields" | "signal">;
 
+type FindFirstOptions = {
+    collection: string;
+    getFilter: (pb: Pocketbase) => string;
+} & Pick<RecordListOptions, "fields" | "sort">;
+
 /** Rows to ask for at a time when reading a whole collection. */
 const PAGE_SIZE = 500;
 
@@ -44,6 +49,21 @@ class PocketbaseClient {
 
     get origin() {
         return new URL(this.#config.url).origin;
+    }
+
+    async findFirst<TRecord>(
+        options: FindFirstOptions
+    ): Promise<TRecord | undefined> {
+        const { collection, getFilter, ...listOptions } = options;
+        const { items } = await this.run((pb) =>
+            pb.collection(collection).getList<TRecord>(1, 1, {
+                ...listOptions,
+                filter: getFilter(pb),
+                skipTotal: true,
+            })
+        );
+
+        return items[0];
     }
 
     /** Every matching row, a page at a time. Continues from the last row, so changes in between never shift the pages. */

@@ -4,7 +4,6 @@ import { isEmpty } from "lodash-es";
 import type { ArtistPage } from "../artists/parse-artist-page";
 import type { PocketbaseClient } from "../storage/pocketbase-client";
 import { MISSING_METRIC } from "../../../../pocketbase/hooks/missing-metric.js";
-import { findArtistBySpotifyId } from "../artists/find-artist-by-spotify-id";
 import { ARTIST_PAGE_SOURCE } from "../artists/parse-artist-page";
 import { createPocketbaseRecordId } from "../utilities/create-pocketbase-record-id";
 
@@ -96,24 +95,21 @@ class ArtistSyncStore {
         mode: SyncMode,
         now: number
     ): Promise<SyncArtist | undefined> {
-        const { items } = await this.#client.run((pb) =>
-            pb.collection("artists").getList<SyncArtist>(1, 1, {
-                fields: ARTIST_FIELDS,
-                filter: pb.filter(
+        return this.#client.findFirst<SyncArtist>({
+            collection: "artists",
+            fields: ARTIST_FIELDS,
+            getFilter: (pb) =>
+                pb.filter(
                     mode === "names"
                         ? "displayName = '' && (metadataNextAttemptAt = '' || metadataNextAttemptAt <= {:now})"
                         : "syncEnabled = true && (nextAttemptAt = '' || nextAttemptAt <= {:now})",
                     { now: new Date(now) }
                 ),
-                skipTotal: true,
-                sort:
-                    mode === "names"
-                        ? "metadataNextAttemptAt,id"
-                        : "-prioritized,nextAttemptAt,id",
-            })
-        );
-
-        return items[0];
+            sort:
+                mode === "names"
+                    ? "metadataNextAttemptAt,id"
+                    : "-prioritized,nextAttemptAt,id",
+        });
     }
 
     async getArtist(id: string): Promise<SyncArtist> {
@@ -253,10 +249,11 @@ class ArtistSyncStore {
     async #findMergedInto(
         spotifyId: string
     ): Promise<MergedIntoArtist | undefined> {
-        return findArtistBySpotifyId<MergedIntoArtist>({
-            client: this.#client,
+        return this.#client.findFirst<MergedIntoArtist>({
+            collection: "artists",
             fields: "id,syncEnabled",
-            spotifyId,
+            getFilter: (pb) =>
+                pb.filter("spotifyId = {:spotifyId}", { spotifyId }),
         });
     }
 

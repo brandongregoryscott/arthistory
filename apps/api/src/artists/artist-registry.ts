@@ -6,7 +6,6 @@ import type { ArtistRecord } from "./artist-record";
 import type { ArtistPage } from "./parse-artist-page";
 import { ArtistPageClient, parseSpotifyArtistId } from "./artist-page-client";
 import { ARTIST_RECORD_FIELDS } from "./artist-record";
-import { findArtistBySpotifyId } from "./find-artist-by-spotify-id";
 import { ARTIST_PAGE_SOURCE } from "./parse-artist-page";
 
 type RegistryOptions = {
@@ -133,10 +132,11 @@ class ArtistRegistry {
     }
 
     async #find(spotifyId: string) {
-        return findArtistBySpotifyId<RegisteredArtist>({
-            client: this.#client,
+        return this.#client.findFirst<RegisteredArtist>({
+            collection: "artists",
             fields: FIELDS,
-            spotifyId,
+            getFilter: (pb) =>
+                pb.filter("spotifyId = {:spotifyId}", { spotifyId }),
         });
     }
 
