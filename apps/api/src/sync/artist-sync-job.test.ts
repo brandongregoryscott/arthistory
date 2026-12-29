@@ -151,9 +151,13 @@ describe("ArtistSyncJob", () => {
     });
 
     it.each([
-        ["syncing is off", { enabledModes: [] }],
-        ["it's cooling down", { cooldownUntil: NOW + 5 * MINUTE_MS }],
-    ])("checks again every minute while %s", async (_reason, policy) => {
+        { label: "syncing is off", policy: { enabledModes: [] } },
+        {
+            label: "it's cooling down",
+            policy: { cooldownUntil: NOW + 5 * MINUTE_MS },
+        },
+    ])("checks again every minute while $label", async (testCase) => {
+        const { policy } = testCase;
         const { job, listeners, store } = createJob(policy);
 
         job.start(listeners);

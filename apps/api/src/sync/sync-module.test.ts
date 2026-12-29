@@ -40,9 +40,16 @@ describe("artist sync logs", () => {
     });
 
     it.each([
-        [new ArtistPageHttpError({ retryAfterMs: null, status: 429 }), 429],
-        [new Error("Artist page is missing initialState."), 0],
-    ])("say why a page failed: %s", (error, httpStatus) => {
+        {
+            error: new ArtistPageHttpError({ retryAfterMs: null, status: 429 }),
+            httpStatus: 429,
+        },
+        {
+            error: new Error("Artist page is missing initialState."),
+            httpStatus: 0,
+        },
+    ])("say why a page failed: $error.message", (testCase) => {
+        const { error, httpStatus } = testCase;
         const warn = vi.spyOn(logger, "warn");
 
         report({ ...RESULT, error, status: "failed" });

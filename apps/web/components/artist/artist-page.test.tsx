@@ -62,11 +62,12 @@ describe("artist page", () => {
     });
 
     it.each([
-        ["ID", OLD_ID],
-        ["slug", "duster-2"],
+        { idOrSlug: OLD_ID, label: "ID" },
+        { idOrSlug: "duster-2", label: "slug" },
     ])(
-        "sends a merged artist's old %s to who they're now part of",
-        async (_label, idOrSlug) => {
+        "sends a merged artist's old $label to who they're now part of",
+        async (testCase) => {
+            const { idOrSlug } = testCase;
             const { router } = renderApp(
                 `/artists/${idOrSlug}`,
                 createApi({
