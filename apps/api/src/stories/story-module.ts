@@ -1,5 +1,7 @@
 import type { OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common";
 import { Inject, Module } from "@nestjs/common";
+import { ArtistCache } from "../artists/artist-cache";
+import { ArtistModule } from "../artists/artist-module";
 import { logger } from "../logging/logger";
 import { ArtistSnapshotStore } from "../snapshots/artist-snapshot-store";
 import { SnapshotModule } from "../snapshots/snapshot-module";
@@ -12,7 +14,7 @@ import { StoryStore } from "./story-store";
 
 @Module({
     controllers: [HomeController],
-    imports: [SnapshotModule, StorageModule],
+    imports: [ArtistModule, SnapshotModule, StorageModule],
     providers: [
         {
             inject: [PocketbaseClient],
@@ -21,10 +23,13 @@ import { StoryStore } from "./story-store";
                 new StoryStore({ client }),
         },
         {
-            inject: [StoryStore],
+            inject: [ArtistCache, StoryStore],
             provide: HomeService,
-            useFactory: (storyStore: StoryStore) =>
-                new HomeService({ storyStore }),
+            useFactory: (artistCache: ArtistCache, storyStore: StoryStore) =>
+                new HomeService({
+                    findCurrentId: (id) => artistCache.findCurrentId(id),
+                    storyStore,
+                }),
         },
         {
             inject: [ArtistSnapshotStore, StoryStore],

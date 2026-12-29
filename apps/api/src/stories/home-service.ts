@@ -3,12 +3,16 @@ import { getRecentCutoff, selectHome } from "@repo/common";
 import type { StoryStore } from "./story-store";
 
 type HomeServiceOptions = {
+    /** Who a merged artist is now part of. Everyone else is themselves. */
+    findCurrentId: (id: string) => string;
     storyStore: Pick<StoryStore, "addCurves" | "listCandidates">;
 };
 
 const CACHE_MS = 5 * 60 * 1000;
 
 class HomeService {
+    readonly #findCurrentId: HomeServiceOptions["findCurrentId"];
+
     readonly #storyStore: HomeServiceOptions["storyStore"];
 
     #expiresAt = 0;
@@ -16,6 +20,7 @@ class HomeService {
     #home: Promise<Home> | undefined;
 
     constructor(options: HomeServiceOptions) {
+        this.#findCurrentId = options.findCurrentId;
         this.#storyStore = options.storyStore;
     }
 
@@ -39,7 +44,12 @@ class HomeService {
         const candidates =
             await this.#storyStore.listCandidates(getRecentCutoff());
 
-        return this.#storyStore.addCurves(selectHome(candidates));
+        // Even if who they're now part of isn't a candidate yet, since a merged artist's link leads there.
+        const current = candidates.filter(
+            ({ id }) => this.#findCurrentId(id) === id
+        );
+
+        return this.#storyStore.addCurves(selectHome(current));
     }
 }
 

@@ -1,8 +1,16 @@
-import type { Home } from "@repo/common";
+import type { ArtistStories, Home, HomeSelection, Story } from "@repo/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeService } from "./home-service";
 
 const NOW = Date.UTC(2026, 11, 24);
+
+const STORY: Story = {
+    detail: "",
+    headline: "Growing",
+    kind: "climb",
+    score: 1,
+    size: 100,
+};
 
 const EMPTY_HOME: Home = { featured: null, shelves: [] };
 
@@ -16,13 +24,16 @@ describe("HomeService", () => {
     });
 
     const createStore = () => ({
-        addCurves: vi.fn(async () => EMPTY_HOME),
-        listCandidates: vi.fn(async () => []),
+        addCurves: vi.fn(async (_selection: HomeSelection) => EMPTY_HOME),
+        listCandidates: vi.fn(async (): Promise<ArtistStories[]> => []),
     });
 
     it("reuses the page for five minutes", async () => {
         const storyStore = createStore();
-        const service = new HomeService({ storyStore });
+        const service = new HomeService({
+            findCurrentId: (id) => id,
+            storyStore,
+        });
 
         await Promise.all([service.get(), service.get()]);
         vi.advanceTimersByTime(299999);
@@ -34,9 +45,35 @@ describe("HomeService", () => {
         expect(storyStore.listCandidates).toHaveBeenCalledTimes(2);
     });
 
+    it("leaves out artists who were merged into another", async () => {
+        const storyStore = createStore();
+        const candidates = ["old", "current"].map((id) => ({
+            firstTime: Date.UTC(2020, 0, 20),
+            followers: 2_000_000,
+            id,
+            name: "Duster",
+            stories: [STORY],
+            time: NOW,
+        }));
+
+        storyStore.listCandidates.mockResolvedValue(candidates);
+        await new HomeService({
+            findCurrentId: () => "current",
+            storyStore,
+        }).get();
+
+        const [selection] = storyStore.addCurves.mock.calls[0] ?? [];
+
+        expect(selection?.featured?.id).toBe("current");
+        expect(JSON.stringify(selection)).not.toContain('"old"');
+    });
+
     it("tries again after a failure", async () => {
         const storyStore = createStore();
-        const service = new HomeService({ storyStore });
+        const service = new HomeService({
+            findCurrentId: (id) => id,
+            storyStore,
+        });
 
         storyStore.listCandidates.mockRejectedValueOnce(
             new Error("unavailable")
