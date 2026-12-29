@@ -13,9 +13,10 @@ const PAGE_SIZE = 1000;
 const BATCH_SIZE = 100;
 
 // Skip unnamed artists whose name lookup already failed once, since a failed
-// page read puts the whole sync job into a cooldown.
+// page read puts the whole sync job into a cooldown. Skip merged artists too,
+// since the sync job turns them off again.
 const ELIGIBLE_FILTER =
-    "syncEnabled = false && (displayName != '' || metadataNextAttemptAt = '')";
+    "syncEnabled = false && mergedIntoId = '' && (displayName != '' || metadataNextAttemptAt = '')";
 
 const FIELDS = "id,spotifyId";
 

@@ -13,6 +13,8 @@ type SyncMode = "names" | "snapshots";
 type SyncArtist = {
     displayName: string;
     id: string;
+    /** The Spotify ID of the artist this one was merged into. Empty for everyone else. */
+    mergedIntoId: string;
     metadataNextAttemptAt: string;
     metadataSource: string;
     nextAttemptAt: string;
@@ -33,6 +35,15 @@ type SavePageOptions = {
     capturedAt: number;
     mode: SyncMode;
     page: ArtistPage;
+};
+
+/** Who a merged artist is now part of. */
+type MergedIntoArtist = Pick<SyncArtist, "id" | "syncEnabled">;
+
+type HandOverOptions = {
+    artist: SyncArtist;
+    changes: Record<string, string | undefined>;
+    mergedInto: MergedIntoArtist;
 };
 
 type ReserveOptions = {
@@ -68,7 +79,7 @@ type WriteOptions = {
 } & SavePageOptions;
 
 const ARTIST_FIELDS =
-    "id,spotifyId,displayName,metadataSource,syncEnabled,nextAttemptAt,metadataNextAttemptAt";
+    "id,spotifyId,displayName,metadataSource,syncEnabled,nextAttemptAt,metadataNextAttemptAt,mergedIntoId";
 
 const GLOBAL_FILTER = "key = 'global'";
 
@@ -84,24 +95,21 @@ class ArtistSyncStore {
         mode: SyncMode,
         now: number
     ): Promise<SyncArtist | undefined> {
-        const { items } = await this.#client.run((pb) =>
-            pb.collection("artists").getList<SyncArtist>(1, 1, {
-                fields: ARTIST_FIELDS,
-                filter: pb.filter(
+        return this.#client.findFirst<SyncArtist>({
+            collection: "artists",
+            fields: ARTIST_FIELDS,
+            getFilter: (pb) =>
+                pb.filter(
                     mode === "names"
                         ? "displayName = '' && (metadataNextAttemptAt = '' || metadataNextAttemptAt <= {:now})"
                         : "syncEnabled = true && (nextAttemptAt = '' || nextAttemptAt <= {:now})",
                     { now: new Date(now) }
                 ),
-                skipTotal: true,
-                sort:
-                    mode === "names"
-                        ? "metadataNextAttemptAt,id"
-                        : "-prioritized,nextAttemptAt,id",
-            })
-        );
-
-        return items[0];
+            sort:
+                mode === "names"
+                    ? "metadataNextAttemptAt,id"
+                    : "-prioritized,nextAttemptAt,id",
+        });
     }
 
     async getArtist(id: string): Promise<SyncArtist> {
@@ -184,14 +192,30 @@ class ArtistSyncStore {
         );
     }
 
-    /** Saves everything in one transaction, so a failure never leaves part of a week behind. */
+    /**
+     * Saves everything in one transaction, so a failure never leaves part of a week behind. An artist
+     * merged into another stored one hands their weekly updates over instead.
+     */
     async savePage(options: SavePageOptions): Promise<void> {
         const { artist, capturedAt, mode, page } = options;
         const changes = {
             ...getNameChanges(options),
-            // Cleared when Spotify undoes a merge.
+            // Cleared when Spotify undoes a merge. An artist who handed their updates over isn't read
+            // again, so theirs only clears once someone turns syncing back on.
             mergedIntoId: page.mergedIntoId ?? "",
         };
+
+        const mergedInto =
+            page.mergedIntoId === undefined
+                ? undefined
+                : await this.#findMergedInto(page.mergedIntoId);
+
+        // The page's numbers belong to the artist they're now part of, who records their own.
+        if (mergedInto !== undefined) {
+            await this.#handOver({ artist, changes, mergedInto });
+
+            return;
+        }
 
         if (mode === "names") {
             await this.#client.run((pb) =>
@@ -222,12 +246,47 @@ class ArtistSyncStore {
         });
     }
 
+    async #findMergedInto(
+        spotifyId: string
+    ): Promise<MergedIntoArtist | undefined> {
+        return this.#client.findFirst<MergedIntoArtist>({
+            collection: "artists",
+            fields: "id,syncEnabled",
+            getFilter: (pb) =>
+                pb.filter("spotifyId = {:spotifyId}", { spotifyId }),
+        });
+    }
+
     async #getState(): Promise<StateRecord> {
         return this.#client.run((pb) =>
             pb
                 .collection("sync_state")
                 .getFirstListItem<StateRecord>(GLOBAL_FILTER)
         );
+    }
+
+    /** Stops updating a merged artist, and updates the one they're now part of instead. */
+    async #handOver(options: HandOverOptions): Promise<void> {
+        const { artist, changes, mergedInto } = options;
+
+        await this.#client.run((pb) => {
+            const batch = pb.createBatch();
+
+            batch.collection("artists").update(artist.id, {
+                ...changes,
+                prioritized: false,
+                syncEnabled: false,
+            });
+
+            if (artist.syncEnabled && !mergedInto.syncEnabled) {
+                batch.collection("artists").update(mergedInto.id, {
+                    nextAttemptAt: "",
+                    syncEnabled: true,
+                });
+            }
+
+            return batch.send();
+        });
     }
 
     /** What's already saved, since an artist can be synced twice in a week. */

@@ -12,6 +12,7 @@ const MINUTE_MS = 60 * 1000;
 const ARTIST: SyncArtist = {
     displayName: "Alex G",
     id: "artist-record",
+    mergedIntoId: "",
     metadataNextAttemptAt: "",
     metadataSource: "spotify-public-page",
     nextAttemptAt: "2026-12-21 00:00:00.000Z",
@@ -254,6 +255,22 @@ describe("ArtistSyncJob", () => {
             mergedIntoId,
             mode: "snapshots",
             status: "saved",
+        });
+    });
+
+    it("reports an artist whose merge was undone", async () => {
+        const { job, listeners, store } = createJob();
+        const mergedIntoId = "5AyEXCtu3xnnsTGCo4RVZh";
+
+        store.getArtist.mockResolvedValue({ ...ARTIST, mergedIntoId });
+        job.start(listeners);
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(listeners.onResult).toHaveBeenCalledExactlyOnceWith({
+            artistId: ARTIST.id,
+            mode: "snapshots",
+            status: "saved",
+            unmergedFromId: mergedIntoId,
         });
     });
 

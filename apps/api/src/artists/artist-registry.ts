@@ -62,8 +62,15 @@ class ArtistRegistry {
 
         // Checked for stored artists too: a page that can't be loaded pauses the whole sync job.
         const page = await this.#pages.read(spotifyId);
+        const mergedInto =
+            page.mergedIntoId === undefined
+                ? undefined
+                : await this.#find(page.mergedIntoId);
+        // The sync job would only turn a merged artist off again.
         const artist =
-            existing ?? (await this.#create({ isRequested: true, page }));
+            mergedInto ??
+            existing ??
+            (await this.#create({ isRequested: true, page }));
 
         if (artist.syncEnabled) {
             return this.#prioritize(artist);
@@ -125,15 +132,12 @@ class ArtistRegistry {
     }
 
     async #find(spotifyId: string) {
-        const result = await this.#client.run((pb) =>
-            pb.collection("artists").getList<RegisteredArtist>(1, 1, {
-                fields: FIELDS,
-                filter: pb.filter("spotifyId = {:spotifyId}", { spotifyId }),
-                skipTotal: true,
-            })
-        );
-
-        return result.items[0];
+        return this.#client.findFirst<RegisteredArtist>({
+            collection: "artists",
+            fields: FIELDS,
+            getFilter: (pb) =>
+                pb.filter("spotifyId = {:spotifyId}", { spotifyId }),
+        });
     }
 
     /** Only for artists still waiting on their first sync, who have no next attempt yet. */
