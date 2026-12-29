@@ -36,9 +36,9 @@ describe("ArtistSearchIndex", () => {
 
     it("resolves a merged artist's ID and slug to who they're now part of", () => {
         const index = new ArtistSearchIndex();
-        const [oldest, older, current] = [1, 2, 3].map((number) =>
-            artist(number, "Luna")
-        ) as [ArtistRecord, ArtistRecord, ArtistRecord];
+        const oldest = artist(1, "Luna");
+        const older = artist(2, "Luna");
+        const current = artist(3, "Luna");
 
         index.add({
             ...oldest,

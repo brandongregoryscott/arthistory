@@ -140,13 +140,7 @@ class ArtistSearchIndex {
     findBySlug(slug: string): Artist | undefined {
         const entry = this.#slugs.get(slug);
 
-        if (entry === undefined) {
-            return undefined;
-        }
-
-        const { artist, hasHistory } = this.#findCurrent(entry);
-
-        return toArtist(artist, hasHistory);
+        return entry === undefined ? undefined : this.#toCurrentArtist(entry);
     }
 
     finish() {
@@ -191,9 +185,7 @@ class ArtistSearchIndex {
             const entry = this.#artists.get(id);
 
             if (entry != null) {
-                const { artist, hasHistory } = this.#findCurrent(entry);
-
-                result[id] = toArtist(artist, hasHistory);
+                result[id] = this.#toCurrentArtist(entry);
             }
         }
 
@@ -273,6 +265,12 @@ class ArtistSearchIndex {
             seen.add(next);
             current = next;
         }
+    }
+
+    #toCurrentArtist(entry: IndexedArtist): Artist {
+        const { artist, hasHistory } = this.#findCurrent(entry);
+
+        return toArtist(artist, hasHistory);
     }
 }
 
