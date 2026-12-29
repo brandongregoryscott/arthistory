@@ -34,7 +34,7 @@ describe("ArtistSearchIndex", () => {
         expect(index.search("!!!")[0]?.slug).toBeUndefined();
     });
 
-    it("resolves a merged artist's ID and slug to who they're now part of", () => {
+    it("resolves a merged artist's ID, slug and name to who they're now part of", () => {
         const index = new ArtistSearchIndex();
         const oldest = artist(1, "Luna");
         const older = artist(2, "Luna");
@@ -54,6 +54,11 @@ describe("ArtistSearchIndex", () => {
             isTracked: true,
             slug: "luna-3",
         };
+
+        index.finish();
+        expect(index.search("Luna")).toEqual([
+            expect.objectContaining(expected),
+        ]);
 
         expect(index.findBySlug("luna")).toMatchObject(expected);
         expect(index.list([oldest.spotifyId])).toMatchObject({
@@ -84,6 +89,10 @@ describe("ArtistSearchIndex", () => {
             [second, second],
             [third, third],
         ]);
+
+        index.finish();
+        expect(index.search("Luna")).toHaveLength(1);
+        expect(index.search("Duster")).toHaveLength(2);
     });
 
     it("finds Duster from Dustr with exact/prefix/substring results before fuzzy matches", () => {

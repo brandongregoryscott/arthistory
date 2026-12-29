@@ -1,14 +1,17 @@
-import type { Home } from "@repo/common";
+import type { Artist, Home } from "@repo/common";
 import { getRecentCutoff, selectHome } from "@repo/common";
 import type { StoryStore } from "./story-store";
 
 type HomeServiceOptions = {
+    listArtists: (ids: string[]) => Record<string, Artist>;
     storyStore: Pick<StoryStore, "addCurves" | "listCandidates">;
 };
 
 const CACHE_MS = 5 * 60 * 1000;
 
 class HomeService {
+    readonly #listArtists: HomeServiceOptions["listArtists"];
+
     readonly #storyStore: HomeServiceOptions["storyStore"];
 
     #expiresAt = 0;
@@ -16,6 +19,7 @@ class HomeService {
     #home: Promise<Home> | undefined;
 
     constructor(options: HomeServiceOptions) {
+        this.#listArtists = options.listArtists;
         this.#storyStore = options.storyStore;
     }
 
@@ -39,7 +43,13 @@ class HomeService {
         const candidates =
             await this.#storyStore.listCandidates(getRecentCutoff());
 
-        return this.#storyStore.addCurves(selectHome(candidates));
+        const artists = this.#listArtists(candidates.map(({ id }) => id));
+        // A merged artist lists as the one they're now part of, who has a place of their own.
+        const current = candidates.filter(
+            ({ id }) => (artists[id]?.id ?? id) === id
+        );
+
+        return this.#storyStore.addCurves(selectHome(current));
     }
 }
 

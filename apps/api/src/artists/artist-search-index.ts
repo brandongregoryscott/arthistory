@@ -144,9 +144,14 @@ class ArtistSearchIndex {
     }
 
     finish() {
+        // Searching finds the artist a merged one is now part of, not both.
+        const current = [...this.#artists.values()].filter(
+            (entry) => this.#findCurrent(entry) === entry
+        );
+
         // sortBy compares code points, which would misplace accented and lowercase names.
         // eslint-disable-next-line collation/prefer-lodash
-        const entries = [...this.#artists.values()].sort((left, right) => {
+        const entries = current.sort((left, right) => {
             const name = left.artist.displayName.localeCompare(
                 right.artist.displayName
             );
