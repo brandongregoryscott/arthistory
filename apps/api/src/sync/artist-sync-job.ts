@@ -32,6 +32,8 @@ type ArtistSyncResult = {
     mergedIntoId?: string;
     mode: SyncMode;
     status: "failed" | "saved" | "skipped";
+    /** Set when Spotify has undone a merge: the artist this one was part of until now. */
+    unmergedFromId?: string;
 };
 
 type ArtistSyncListeners = {
@@ -216,9 +218,15 @@ class ArtistSyncJob {
             page,
         });
 
-        return page.mergedIntoId === undefined
-            ? { ...result, status: "saved" }
-            : { ...result, mergedIntoId: page.mergedIntoId, status: "saved" };
+        const isUnmerged =
+            page.mergedIntoId === undefined && !isEmpty(current.mergedIntoId);
+
+        return {
+            ...result,
+            mergedIntoId: page.mergedIntoId,
+            status: "saved",
+            unmergedFromId: isUnmerged ? current.mergedIntoId : undefined,
+        };
     }
 }
 

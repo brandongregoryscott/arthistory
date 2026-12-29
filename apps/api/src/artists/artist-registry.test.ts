@@ -235,6 +235,53 @@ describe("ArtistRegistry", () => {
             ]);
         });
 
+        it("turns syncing on for who a merged artist is now part of", async () => {
+            const mergedIntoId = "5AyEXCtu3xnnsTGCo4RVZh";
+            const stored = [
+                { id: "111111111111111", spotifyId: ID },
+                { id: "222222222222222", spotifyId: mergedIntoId },
+            ].map((artist) => ({
+                ...artist,
+                displayName: "Alex G",
+                syncEnabled: false,
+            }));
+            const updated: string[] = [];
+
+            TestUtils.stubPocketbase((url, options) => {
+                const { pathname, searchParams } = new URL(url);
+
+                if (options.method === "PATCH") {
+                    updated.push(pathname);
+
+                    return Response.json({
+                        ...stored.find(({ id }) => pathname.endsWith(id)),
+                        ...JSON.parse(String(options.body)),
+                    });
+                }
+
+                const filter = searchParams.get("filter") ?? "";
+
+                return Response.json({
+                    items: stored.filter(({ spotifyId }) =>
+                        filter.includes(spotifyId)
+                    ),
+                });
+            });
+
+            const artist = await new ArtistRegistry({
+                client: new PocketbaseClient(TestUtils.POCKETBASE_CONFIG),
+                pages: { read: async () => ({ ...PAGE, mergedIntoId }) },
+            }).track(ID);
+
+            expect(artist).toMatchObject({
+                spotifyId: mergedIntoId,
+                syncEnabled: true,
+            });
+            expect(updated).toEqual([
+                "/api/collections/artists/records/222222222222222",
+            ]);
+        });
+
         it("only prioritizes an artist who is waiting for their first sync", async () => {
             const { pages, registry, writes } = setup({
                 displayName: "Alex G",

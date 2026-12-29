@@ -15,6 +15,7 @@ const NOW = Date.UTC(2026, 10, 18, 12);
 const ARTIST: SyncArtist = {
     displayName: "Alex G",
     id: "artist000000001",
+    mergedIntoId: "",
     metadataNextAttemptAt: "2026-11-15 00:00:00.000Z",
     metadataSource: "spotify-public-page",
     nextAttemptAt: "2026-11-16 00:00:00.000Z",
@@ -217,46 +218,73 @@ describe("ArtistSyncStore", () => {
         }
     );
 
-    it.each([
-        { isCurrentSynced: false, isSynced: true, turnsOn: true },
-        { isCurrentSynced: true, isSynced: true, turnsOn: false },
-        { isCurrentSynced: false, isSynced: false, turnsOn: false },
-    ])(
-        "hands weekly updates to the stored artist a merged one is now part of: %j",
-        async (testCase) => {
-            const { isCurrentSynced, isSynced, turnsOn } = testCase;
-            const current = {
-                ...ARTIST,
-                id: "artist000000002",
-                spotifyId: "5AyEXCtu3xnnsTGCo4RVZh",
-                syncEnabled: isCurrentSynced,
-            };
-            const [old, ...others] = await save(
-                { artists: [current] },
-                { syncEnabled: isSynced },
-                isSynced ? "snapshots" : "names",
-                { mergedIntoId: current.spotifyId }
+    describe("when an artist was merged into a stored one", () => {
+        const MERGED_INTO = {
+            ...ARTIST,
+            id: "artist000000002",
+            spotifyId: "5AyEXCtu3xnnsTGCo4RVZh",
+        };
+
+        /** The only write to the old artist. Their snapshot and songs aren't saved. */
+        const TURNED_OFF = expect.objectContaining({
+            body: expect.objectContaining({
+                mergedIntoId: MERGED_INTO.spotifyId,
+                prioritized: false,
+                syncEnabled: false,
+            }),
+            method: "PATCH",
+            url: `/api/collections/artists/records/${ARTIST.id}`,
+        });
+
+        const saveMerged = async (
+            mode: SyncMode,
+            artist: Partial<SyncArtist>,
+            mergedInto: Partial<SyncArtist>
+        ) =>
+            save(
+                { artists: [{ ...MERGED_INTO, ...mergedInto }] },
+                artist,
+                mode,
+                { mergedIntoId: MERGED_INTO.spotifyId }
             );
 
-            // No snapshot or songs are saved for either.
-            expect(old).toMatchObject({
-                body: { mergedIntoId: current.spotifyId, syncEnabled: false },
-                method: "PATCH",
-                url: `/api/collections/artists/records/${ARTIST.id}`,
-            });
-            expect(others).toEqual(
-                turnsOn
-                    ? [
-                          expect.objectContaining({
-                              body: { nextAttemptAt: "", syncEnabled: true },
-                              method: "PATCH",
-                              url: `/api/collections/artists/records/${current.id}`,
-                          }),
-                      ]
-                    : []
+        it("turns the other artist's weekly updates on", async () => {
+            const writes = await saveMerged(
+                "snapshots",
+                { syncEnabled: true },
+                { syncEnabled: false }
             );
-        }
-    );
+
+            expect(writes).toEqual([
+                TURNED_OFF,
+                expect.objectContaining({
+                    body: { nextAttemptAt: "", syncEnabled: true },
+                    method: "PATCH",
+                    url: `/api/collections/artists/records/${MERGED_INTO.id}`,
+                }),
+            ]);
+        });
+
+        it("leaves the other artist alone when they're already updated", async () => {
+            const writes = await saveMerged(
+                "snapshots",
+                { syncEnabled: true },
+                { syncEnabled: true }
+            );
+
+            expect(writes).toEqual([TURNED_OFF]);
+        });
+
+        it("doesn't turn the other artist on after only a name lookup", async () => {
+            const writes = await saveMerged(
+                "names",
+                { displayName: "", syncEnabled: false },
+                { syncEnabled: false }
+            );
+
+            expect(writes).toEqual([TURNED_OFF]);
+        });
+    });
 
     it.each([
         { field: "nextAttemptAt", mode: "snapshots" },

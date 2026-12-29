@@ -4,6 +4,7 @@ import { isEmpty } from "lodash-es";
 import type { ArtistPage } from "../artists/parse-artist-page";
 import type { PocketbaseClient } from "../storage/pocketbase-client";
 import { MISSING_METRIC } from "../../../../pocketbase/hooks/missing-metric.js";
+import { findArtistBySpotifyId } from "../artists/find-artist-by-spotify-id";
 import { ARTIST_PAGE_SOURCE } from "../artists/parse-artist-page";
 import { createPocketbaseRecordId } from "../utilities/create-pocketbase-record-id";
 
@@ -13,6 +14,8 @@ type SyncMode = "names" | "snapshots";
 type SyncArtist = {
     displayName: string;
     id: string;
+    /** The Spotify ID of the artist this one was merged into. Empty for everyone else. */
+    mergedIntoId: string;
     metadataNextAttemptAt: string;
     metadataSource: string;
     nextAttemptAt: string;
@@ -36,12 +39,12 @@ type SavePageOptions = {
 };
 
 /** Who a merged artist is now part of. */
-type CurrentArtist = Pick<SyncArtist, "id" | "syncEnabled">;
+type MergedIntoArtist = Pick<SyncArtist, "id" | "syncEnabled">;
 
 type HandOverOptions = {
     artist: SyncArtist;
     changes: Record<string, string | undefined>;
-    current: CurrentArtist;
+    mergedInto: MergedIntoArtist;
 };
 
 type ReserveOptions = {
@@ -77,7 +80,7 @@ type WriteOptions = {
 } & SavePageOptions;
 
 const ARTIST_FIELDS =
-    "id,spotifyId,displayName,metadataSource,syncEnabled,nextAttemptAt,metadataNextAttemptAt";
+    "id,spotifyId,displayName,metadataSource,syncEnabled,nextAttemptAt,metadataNextAttemptAt,mergedIntoId";
 
 const GLOBAL_FILTER = "key = 'global'";
 
@@ -201,18 +204,19 @@ class ArtistSyncStore {
         const { artist, capturedAt, mode, page } = options;
         const changes = {
             ...getNameChanges(options),
-            // Cleared when Spotify undoes a merge.
+            // Cleared when Spotify undoes a merge. An artist who handed their updates over isn't read
+            // again, so theirs only clears once someone turns syncing back on.
             mergedIntoId: page.mergedIntoId ?? "",
         };
 
-        const current =
+        const mergedInto =
             page.mergedIntoId === undefined
                 ? undefined
-                : await this.#findCurrent(page.mergedIntoId);
+                : await this.#findMergedInto(page.mergedIntoId);
 
         // The page's numbers belong to the artist they're now part of, who records their own.
-        if (current !== undefined) {
-            await this.#handOver({ artist, changes, current });
+        if (mergedInto !== undefined) {
+            await this.#handOver({ artist, changes, mergedInto });
 
             return;
         }
@@ -246,16 +250,14 @@ class ArtistSyncStore {
         });
     }
 
-    async #findCurrent(spotifyId: string): Promise<CurrentArtist | undefined> {
-        const { items } = await this.#client.run((pb) =>
-            pb.collection("artists").getList<CurrentArtist>(1, 1, {
-                fields: "id,syncEnabled",
-                filter: pb.filter("spotifyId = {:spotifyId}", { spotifyId }),
-                skipTotal: true,
-            })
-        );
-
-        return items[0];
+    async #findMergedInto(
+        spotifyId: string
+    ): Promise<MergedIntoArtist | undefined> {
+        return findArtistBySpotifyId<MergedIntoArtist>({
+            client: this.#client,
+            fields: "id,syncEnabled",
+            spotifyId,
+        });
     }
 
     async #getState(): Promise<StateRecord> {
@@ -268,7 +270,7 @@ class ArtistSyncStore {
 
     /** Stops updating a merged artist, and updates the one they're now part of instead. */
     async #handOver(options: HandOverOptions): Promise<void> {
-        const { artist, changes, current } = options;
+        const { artist, changes, mergedInto } = options;
 
         await this.#client.run((pb) => {
             const batch = pb.createBatch();
@@ -279,8 +281,8 @@ class ArtistSyncStore {
                 syncEnabled: false,
             });
 
-            if (artist.syncEnabled && !current.syncEnabled) {
-                batch.collection("artists").update(current.id, {
+            if (artist.syncEnabled && !mergedInto.syncEnabled) {
+                batch.collection("artists").update(mergedInto.id, {
                     nextAttemptAt: "",
                     syncEnabled: true,
                 });
