@@ -7,6 +7,7 @@ import {
     getArtistPalette,
     getArtistName,
 } from "@repo/common";
+import { Navigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useTitle } from "react-use";
 import { HeroLoading } from "@/components/hero-loading";
@@ -18,6 +19,7 @@ import {
     useListSongSnapshots,
     useTrackArtistView,
 } from "@/hooks";
+import { getArtistLink } from "@/utils/get-artist-link";
 import { ArtistDetails } from "./artist-details";
 import { ArtistHero } from "./artist-hero";
 import { ArtistLoadError } from "./artist-load-error";
@@ -53,6 +55,7 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
         };
     }, [snapshots]);
     const artist = artists?.[id];
+    const isMerged = artist !== undefined && artist.id !== id;
     const error = artistError ?? snapshotsError;
     const palette = getArtistPalette(id);
     const topSongs = getTopSongs(songSnapshots);
@@ -70,10 +73,15 @@ const ArtistPage: React.FC<ArtistPageProps> = (props) => {
             !isArtistLoading &&
             !isHistoryLoading &&
             !areSongsLoading &&
+            !isMerged &&
             error === null,
         isSyncEnabled: artist?.syncEnabled === true,
         readingCount: points.length,
     });
+
+    if (isMerged) {
+        return <Navigate {...getArtistLink(artist)} replace={true} />;
+    }
 
     if (isArtistLoading || isHistoryLoading) {
         return (

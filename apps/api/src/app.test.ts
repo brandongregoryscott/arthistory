@@ -67,6 +67,9 @@ const SNAPSHOTS = "1111111111111111111111";
 /** The artist in the page fixture, who isn't stored to begin with. */
 const ALEX_G = "6lcwlkAjBPSKnFBZjjZFJs";
 
+/** Duster's old ID, from before Spotify merged them. */
+const OLD_DUSTER = "0DusterDusterDuster000";
+
 const WEB_URL = "https://web.example.com";
 
 const SHELL =
@@ -97,6 +100,17 @@ const ARTIST_RECORDS: FakeRecord[] = [
         prioritized: false,
         slug: "snapshots",
         spotifyId: SNAPSHOTS,
+        syncEnabled: false,
+    },
+    {
+        aliases: [],
+        displayName: "Former name",
+        id: "000000000000003",
+        mergedIntoId: DUSTER,
+        nextAttemptAt: "",
+        prioritized: false,
+        slug: "former-name",
+        spotifyId: OLD_DUSTER,
         syncEnabled: false,
     },
 ];
@@ -308,6 +322,21 @@ describe("app", () => {
                 },
             ],
             error: null,
+        });
+    });
+
+    test("answers for the artist a merged one is now part of", async () => {
+        for (const path of ["/snapshots", "/songs/snapshots"]) {
+            expect((await get(`/artists/${OLD_DUSTER}${path}`)).body).toEqual(
+                (await get(`/artists/${DUSTER}${path}`)).body
+            );
+        }
+
+        expect((await get(`/artists?ids=${OLD_DUSTER}`)).body).toMatchObject({
+            data: { [OLD_DUSTER]: { id: DUSTER } },
+        });
+        expect((await get("/artists/slugs/former-name")).body).toMatchObject({
+            data: { id: DUSTER },
         });
     });
 

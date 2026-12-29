@@ -10,6 +10,7 @@ const artist = (
     aliases,
     displayName: name,
     id: String(number).padStart(15, "0"),
+    mergedIntoId: "",
     slug: "",
     spotifyId: String(number).padStart(22, "0"),
     syncEnabled: false,
@@ -31,6 +32,58 @@ describe("ArtistSearchIndex", () => {
         expect(index.findBySlug("luna-2")?.id).toBe(artist(3, "").spotifyId);
         expect(index.findBySlug("")).toBeUndefined();
         expect(index.search("!!!")[0]?.slug).toBeUndefined();
+    });
+
+    it("resolves a merged artist's ID and slug to who they're now part of", () => {
+        const index = new ArtistSearchIndex();
+        const [oldest, older, current] = [1, 2, 3].map((number) =>
+            artist(number, "Luna")
+        ) as [ArtistRecord, ArtistRecord, ArtistRecord];
+
+        index.add({
+            ...oldest,
+            mergedIntoId: older.spotifyId,
+            slug: "luna",
+        });
+        index.add({ ...older, mergedIntoId: current.spotifyId });
+        index.add({ ...current, slug: "luna-3" });
+        index.markHistory(current.id);
+
+        const expected = {
+            id: current.spotifyId,
+            isTracked: true,
+            slug: "luna-3",
+        };
+
+        expect(index.findBySlug("luna")).toMatchObject(expected);
+        expect(index.list([oldest.spotifyId])).toMatchObject({
+            [oldest.spotifyId]: expected,
+        });
+    });
+
+    it("keeps merged artists as they are when there's nobody to resolve them to", () => {
+        const index = new ArtistSearchIndex();
+        const ids = [1, 2, 3].map((number) => artist(number, "").spotifyId);
+        const [first = "", second = "", third = ""] = ids;
+
+        // The first isn't merged into anyone stored. The others point at each other.
+        index.add({
+            ...artist(1, "Luna"),
+            mergedIntoId: artist(9, "").spotifyId,
+        });
+        index.add({ ...artist(2, "Duster"), mergedIntoId: third });
+        index.add({ ...artist(3, "Duster"), mergedIntoId: second });
+
+        expect(
+            Object.entries(index.list(ids)).map(([id, { id: found }]) => [
+                id,
+                found,
+            ])
+        ).toEqual([
+            [first, first],
+            [second, second],
+            [third, third],
+        ]);
     });
 
     it("finds Duster from Dustr with exact/prefix/substring results before fuzzy matches", () => {

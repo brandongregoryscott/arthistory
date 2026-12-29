@@ -7,6 +7,8 @@ import type { ApiStub } from "../../test/render-app";
 import { renderApp } from "../../test/render-app";
 import { TestArtist } from "../../test/test-artist";
 
+const OLD_ID = "0DusterDusterDuster000";
+
 const createApi = (changes: ApiStub = {}): ApiStub => ({
     "/artists": { [TestArtist.ID]: TestArtist.create() },
     "/home": { featured: null, shelves: [] },
@@ -58,6 +60,32 @@ describe("artist page", () => {
 
         expect(await findHeading("Duster")).toBeDefined();
     });
+
+    it.each([
+        ["ID", OLD_ID],
+        ["slug", "duster-2"],
+    ])(
+        "sends a merged artist's old %s to who they're now part of",
+        async (_label, idOrSlug) => {
+            const { router } = renderApp(
+                `/artists/${idOrSlug}`,
+                createApi({
+                    "/artists": {
+                        [OLD_ID]: TestArtist.create(),
+                        [TestArtist.ID]: TestArtist.create(),
+                    },
+                    "/artists/slugs/duster-2": TestArtist.create(),
+                })
+            );
+
+            expect(await findHeading("Duster")).toBeDefined();
+            expect(router.state.location.pathname).toBe("/artists/duster");
+            expect(Analytics.track).toHaveBeenCalledExactlyOnceWith(
+                "Artist Viewed",
+                expect.objectContaining({ artistId: TestArtist.ID })
+            );
+        }
+    );
 
     it("says when no artist has the slug", async () => {
         renderApp("/artists/nobody", {});

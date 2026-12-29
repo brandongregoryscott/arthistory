@@ -114,7 +114,7 @@ class ShareService {
             return undefined;
         }
 
-        const loading = this.#loadArtist(id, artist);
+        const loading = this.#loadArtist(artist);
 
         this.#artists.delete(id);
         this.#artists.set(id, loading);
@@ -135,8 +135,10 @@ class ShareService {
         }
     }
 
-    async #loadArtist(id: string, artist: Artist): Promise<SharedArtist> {
+    async #loadArtist(artist: Artist): Promise<SharedArtist> {
         const { listSnapshots, webUrl } = this.#options;
+        // Not always the ID asked for, since merged artists list as the one they're now part of.
+        const { id } = artist;
         const name = getArtistName(artist);
         const points = toHistoryPoints(await listSnapshots(id));
         const latest = points.at(-1);

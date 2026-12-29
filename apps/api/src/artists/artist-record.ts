@@ -6,6 +6,8 @@ type ArtistRecord = {
     aliases: null | string[];
     displayName: string;
     id: string;
+    /** The Spotify ID of the artist Spotify merged this one into, who may not be stored. Empty for everyone else. */
+    mergedIntoId: string;
     /** Empty until the artist has a name. */
     slug: string;
     spotifyId: string;
@@ -14,7 +16,7 @@ type ArtistRecord = {
 
 /** The fields to request from Pocketbase for an `ArtistRecord`. */
 const ARTIST_RECORD_FIELDS =
-    "id,spotifyId,slug,displayName,aliases,syncEnabled";
+    "id,spotifyId,slug,displayName,aliases,syncEnabled,mergedIntoId";
 
 const toArtist = (artist: ArtistRecord, hasHistory = false): Artist => ({
     id: artist.spotifyId,

@@ -140,9 +140,13 @@ class ArtistSearchIndex {
     findBySlug(slug: string): Artist | undefined {
         const entry = this.#slugs.get(slug);
 
-        return entry === undefined
-            ? undefined
-            : toArtist(entry.artist, entry.hasHistory);
+        if (entry === undefined) {
+            return undefined;
+        }
+
+        const { artist, hasHistory } = this.#findCurrent(entry);
+
+        return toArtist(artist, hasHistory);
     }
 
     finish() {
@@ -179,6 +183,7 @@ class ArtistSearchIndex {
         });
     }
 
+    /** Keyed by the IDs asked for. A merged artist's ID has the artist they're now part of. */
     list(ids: string[]): Record<string, Artist> {
         const result: Record<string, Artist> = {};
 
@@ -186,7 +191,9 @@ class ArtistSearchIndex {
             const entry = this.#artists.get(id);
 
             if (entry != null) {
-                result[id] = toArtist(entry.artist, entry.hasHistory);
+                const { artist, hasHistory } = this.#findCurrent(entry);
+
+                result[id] = toArtist(artist, hasHistory);
             }
         }
 
@@ -244,6 +251,28 @@ class ArtistSearchIndex {
             .map((result) =>
                 toArtist(result.item.artist, result.item.hasHistory)
             );
+    }
+
+    /** Who a merged artist is now part of, if that artist is stored. Everyone else is themselves. */
+    #findCurrent(entry: IndexedArtist): IndexedArtist {
+        const seen = new Set([entry]);
+        let current = entry;
+
+        while (true) {
+            const next = this.#artists.get(current.artist.mergedIntoId);
+
+            if (next === undefined) {
+                return current;
+            }
+
+            // Out-of-date merges can point at each other.
+            if (seen.has(next)) {
+                return entry;
+            }
+
+            seen.add(next);
+            current = next;
+        }
     }
 }
 
