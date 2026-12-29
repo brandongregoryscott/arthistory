@@ -75,6 +75,18 @@ describe("ShareService", () => {
         await expect(service.getPage(ID, vi.fn())).resolves.toBe(page);
     });
 
+    it("describes who a merged artist is now part of", async () => {
+        const mergedId = "5AyEXCtu3xnnsTGCo4RVZh";
+        const { options, service } = createService({
+            [mergedId]: createArtist(),
+        });
+
+        await expect(service.getPage(mergedId, vi.fn())).resolves.toContain(
+            `content="https://example.com/artists/${ID}/preview.png?v=${NOW}"`
+        );
+        expect(options.listSnapshots).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
     it("serves the plain page for artists it can't describe", async () => {
         const { options, service } = createService({});
 

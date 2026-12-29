@@ -1,21 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ArtistRecord } from "./artist-record";
 import { TestUtils } from "../../test/test-utils";
 import { PocketbaseClient } from "../storage/pocketbase-client";
 import { ArtistCache } from "./artist-cache";
 
-type RecordData = {
-    aliases: null | string[];
-    displayName: string;
-    id: string;
-    slug: string;
-    spotifyId: string;
-    syncEnabled: boolean;
-};
-
-const record = (number: number): RecordData => ({
+const record = (number: number): ArtistRecord => ({
     aliases: [],
     displayName: number === 1 ? "Duster" : `Artist ${number}`,
     id: String(number).padStart(15, "0"),
+    mergedIntoId: "",
     slug: "",
     spotifyId: String(number).padStart(22, "0"),
     syncEnabled: false,
