@@ -8,19 +8,21 @@ const isTaken = () => false;
 describe("artist slugs", () => {
     describe("createSlug", () => {
         it.each([
-            ["KATSEYE", "katseye"],
-            ["Beyoncé", "beyonce"],
-            ["Guns N' Roses", "guns-n-roses"],
-            ["César Menotti & Fabiano", "cesar-menotti-fabiano"],
-            ["$uicideboy$", "suicideboys"],
-            ["Mø", "mo"],
-            ["𝐋𝐮𝐧𝐚™", "lunatm"],
-            ["上田麗奈", "上田麗奈"],
-            ["방탄소년단", "방탄소년단"],
-            ["  (Sandy) Alex G ", "sandy-alex-g"],
-            ["!!!", ""],
-            ["", ""],
-        ])("turns %j into %j", (name, slug) => {
+            { name: "KATSEYE", slug: "katseye" },
+            { name: "Beyoncé", slug: "beyonce" },
+            { name: "Guns N' Roses", slug: "guns-n-roses" },
+            { name: "César Menotti & Fabiano", slug: "cesar-menotti-fabiano" },
+            { name: "$uicideboy$", slug: "suicideboys" },
+            { name: "Mø", slug: "mo" },
+            { name: "𝐋𝐮𝐧𝐚™", slug: "lunatm" },
+            { name: "上田麗奈", slug: "上田麗奈" },
+            { name: "방탄소년단", slug: "방탄소년단" },
+            { name: "  (Sandy) Alex G ", slug: "sandy-alex-g" },
+            { name: "!!!", slug: "" },
+            { name: "", slug: "" },
+        ])("turns $name into $slug", (testCase) => {
+            const { name, slug } = testCase;
+
             expect(createSlug(name, isTaken)).toBe(slug);
         });
 

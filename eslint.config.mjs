@@ -268,6 +268,7 @@ const CONFIG = defineConfig([
                 { casing: "kebab-case", ignore: ["index.ts"] },
             ],
             "collation/group-exports": "error",
+            "collation/no-array-test-cases": "error",
             "collation/no-default-export": "error",
             "collation/no-dependency-reexports": "error",
             "collation/no-destructured-parameter": "error",
