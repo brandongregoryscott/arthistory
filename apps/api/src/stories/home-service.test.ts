@@ -28,21 +28,37 @@ describe("HomeService", () => {
         listCandidates: vi.fn(async (): Promise<ArtistStories[]> => []),
     });
 
-    it("reuses the page for five minutes", async () => {
+    it("chooses the page again every five minutes", async () => {
         const storyStore = createStore();
         const service = new HomeService({
             findCurrentId: (id) => id,
             storyStore,
         });
 
-        await Promise.all([service.get(), service.get()]);
-        vi.advanceTimersByTime(299999);
-        await service.get();
+        service.start(vi.fn());
+        await vi.advanceTimersByTimeAsync(299999);
         expect(storyStore.listCandidates).toHaveBeenCalledOnce();
 
-        vi.advanceTimersByTime(1);
-        await service.get();
+        await vi.advanceTimersByTimeAsync(1);
         expect(storyStore.listCandidates).toHaveBeenCalledTimes(2);
+
+        service.stop();
+        await vi.advanceTimersByTimeAsync(300000);
+        expect(storyStore.listCandidates).toHaveBeenCalledTimes(2);
+    });
+
+    it("serves the last page while choosing the next", async () => {
+        const storyStore = createStore();
+        const service = new HomeService({
+            findCurrentId: (id) => id,
+            storyStore,
+        });
+
+        await service.refresh();
+        storyStore.listCandidates.mockReturnValue(new Promise(() => {}));
+        void service.refresh();
+
+        await expect(service.get()).resolves.toBe(EMPTY_HOME);
     });
 
     it("leaves out artists who were merged into another", async () => {

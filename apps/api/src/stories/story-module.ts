@@ -42,14 +42,27 @@ import { StoryStore } from "./story-store";
     ],
 })
 class StoryModule implements OnApplicationBootstrap, OnModuleDestroy {
+    readonly #homeService: HomeService;
+
     readonly #storyJob: StoryJob;
 
-    constructor(@Inject(StoryJob) storyJob: StoryJob) {
+    constructor(
+        @Inject(HomeService) homeService: HomeService,
+        @Inject(StoryJob) storyJob: StoryJob
+    ) {
+        this.#homeService = homeService;
         this.#storyJob = storyJob;
     }
 
     /** Runs once every module is ready, so the job never competes with the first cache load. */
     onApplicationBootstrap() {
+        this.#homeService.start((error) => {
+            logger.error(
+                { err: error, event: "home.refresh-failed" },
+                "Home page refresh failed"
+            );
+        });
+
         this.#storyJob.start({
             onError: (error) => {
                 logger.error(
@@ -69,6 +82,7 @@ class StoryModule implements OnApplicationBootstrap, OnModuleDestroy {
     }
 
     onModuleDestroy() {
+        this.#homeService.stop();
         this.#storyJob.stop();
     }
 }
